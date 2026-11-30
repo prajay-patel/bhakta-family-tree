@@ -178,6 +178,37 @@ svg#tree{width:100%;height:100%;display:block}
 .sp-item .m{font-size:.72rem;color:var(--ink-soft);margin-top:1px}
 .sp-empty{font-size:.78rem;color:var(--mist)}
 
+/* "Are you related?" panel (reuses the search-panel frame) */
+.rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
+.rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem}
+.rel-pick label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.rel-pick input{width:100%;font:inherit;font-size:.84rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.38rem .55rem;outline:none}
+.rel-pick input:focus{border-color:var(--forest);background:var(--surface)}
+.rel-choices{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.2rem}
+.rel-choices button{font:inherit;font-size:.74rem;padding:.2rem .5rem;border-radius:12px;border:1px solid var(--gold);background:var(--surface);color:var(--ink);cursor:pointer}
+.rel-err{font-size:.74rem;color:var(--rust)}
+.rel-actions{display:flex;gap:.5rem;margin:.4rem 0 .9rem}
+.rel-actions .primary{background:var(--forest-bg);color:var(--on-primary);border-color:var(--forest-bg)}
+.rel-actions .primary:hover{background:var(--forest-l)}
+.rel-result{border-top:.5px solid var(--parchment-d);padding-top:.8rem}
+.rel-head{font-family:'Playfair Display',serif;font-size:1.02rem;color:var(--ink);line-height:1.35}
+.rel-head b{color:var(--forest);font-weight:600}
+.rel-gu{font-size:.8rem;color:var(--ink-soft);margin-top:.25rem}
+.rel-gu b{color:var(--gold);font-weight:600}
+.rel-kind{display:inline-block;font-size:.68rem;padding:1px 8px;border-radius:10px;margin-top:.45rem;background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
+.rel-kind.none{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
+.rel-note{font-size:.78rem;line-height:1.5;margin-top:.5rem;color:var(--ink-soft)}
+.rel-steps{list-style:none;margin:.7rem 0 .2rem;padding:0;border-left:2px solid var(--gold);margin-left:.4rem}
+.rel-steps li{position:relative;padding:.18rem 0 .18rem .75rem;font-size:.8rem}
+.rel-steps li::before{content:'';position:absolute;left:-5px;top:.55rem;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--gold)}
+.rel-steps .rel-w{color:var(--mist);font-size:.72rem}
+.rel-steps button{font:inherit;background:none;border:none;padding:0;color:var(--forest);font-weight:500;cursor:pointer;text-align:left}
+.rel-steps button:hover{text-decoration:underline}
+#relChip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;background:var(--forest-bg);color:var(--on-primary);border-radius:20px;padding:.35rem .5rem .35rem .9rem;font-size:.78rem;display:flex;align-items:center;gap:.6rem;box-shadow:0 2px 10px rgba(0,0,0,.15);max-width:calc(100% - 24px)}
+#relChip[hidden]{display:none}
+#relChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#relChip button{font:inherit;font-size:.74rem;border:none;border-radius:14px;padding:.2rem .65rem;background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary);cursor:pointer;white-space:nowrap}
+
 /* Toast */
 #toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--forest-bg) 92%,transparent);color:var(--on-primary);padding:6px 14px;border-radius:20px;font-size:12px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
@@ -219,6 +250,7 @@ svg#tree{width:100%;height:100%;display:block}
     <option value="">All villages (gaam)</option>
   </select>
   <button class="tb-btn" id="btnAdvanced" onclick="toggleAdvanced()" title="Search by location, emigration, age and more">⚲ Advanced<span class="tb-count" id="advCount" hidden></span></button>
+  <button class="tb-btn" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related">⚭ Are you related?</button>
   <div class="topbar-sep"></div>
   <button class="tb-btn branch-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
   <button class="tb-btn branch-btn"        id="btnMaternal"  onclick="setFilter('maternal',this)">Maternal</button>
@@ -314,6 +346,35 @@ svg#tree{width:100%;height:100%;display:block}
     </div>
   </div>
 
+  <!-- "Are you related?" panel -->
+  <div id="relPanel" class="search-panel hidden" aria-label="Are you related?">
+    <div class="cp-header">
+      <div class="cp-title">⚭ Are you related?</div>
+      <button class="cp-close" onclick="closeRelated()" aria-label="Close">✕</button>
+    </div>
+    <div class="sp-body">
+      <p class="rel-intro">Pick two people to see whether — and how — they're connected in the tree.</p>
+      <div class="rel-pick">
+        <label for="relA">First person</label>
+        <input type="text" id="relA" list="relPeople" placeholder="Start typing a name…" autocomplete="off"/>
+        <div class="rel-choices" id="relAChoices"></div>
+      </div>
+      <div class="rel-pick">
+        <label for="relB">Second person</label>
+        <input type="text" id="relB" list="relPeople" placeholder="Start typing a name…" autocomplete="off"/>
+        <div class="rel-choices" id="relBChoices"></div>
+      </div>
+      <datalist id="relPeople"></datalist>
+      <div class="rel-err" id="relErr"></div>
+      <div class="rel-actions">
+        <button class="sp-btn primary" onclick="checkRelated()">Check</button>
+        <button class="sp-btn" onclick="swapRelated()" title="Swap the two people">⇅ Swap</button>
+      </div>
+      <div class="rel-result" id="relResult" hidden></div>
+    </div>
+  </div>
+  <div id="relChip" hidden><span id="relChipText"></span><button onclick="clearRelPath()">✕ Show whole tree</button></div>
+
   <!-- Advanced search panel -->
   <div id="searchPanel" class="search-panel hidden" aria-label="Advanced search">
     <div class="cp-header">
@@ -399,6 +460,7 @@ svg#tree{width:100%;height:100%;display:block}
 </div>
 <div id="toast"></div>
 
+<script src="js/kinship.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
 const DECODE_KEY = 137;
@@ -430,6 +492,8 @@ const criteria = { village: '', name: '', location: '', country: '',
                    ageMin: '', ageMax: '', bornFrom: '', bornTo: '',
                    status: '', gender: '', stubs: true, context: true };
 let matchIds = null;   // ids that satisfy the current search (null = no search)
+let relPathIds = null; // people on an "Are you related?" path shown on the tree (null = off)
+let kinGraph = null;
 let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
 
 async function loadData() {
@@ -473,11 +537,15 @@ async function loadData() {
       computeNodeDegrees();
       populateSearchOptions();
       populateConnectorsPanel();
+      initRelated();
       initZoom();
       buildLayout();  // buildLayout calls render() then centerGraph()
       // viewer.html?focus=<id> — opened from the family map
       const focusId = new URLSearchParams(location.search).get('focus');
       if (focusId && nodeMap[focusId]) focusOnNode(focusId);
+      // viewer.html?related=<idA>,<idB> — a shared "Are you related?" result
+      const rel = (new URLSearchParams(location.search).get('related') || '').split(',');
+      if (rel.length === 2 && nodeMap[rel[0]] && nodeMap[rel[1]]) openRelated(rel[0], rel[1], true);
       return;
 
     } catch(e) {
@@ -548,7 +616,7 @@ function populateConnectorsPanel() {
 
 function toggleConnectors() {
   document.getElementById('connectorsPanel').classList.toggle('hidden');
-  closeAdvanced();
+  closeAdvanced(); closeRelated();
 }
 function closeConnectors() {
   document.getElementById('connectorsPanel').classList.add('hidden');
@@ -563,6 +631,8 @@ function focusOnNode(id) {
     document.querySelectorAll('.branch-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('btnAll')?.classList.add('active');
     resetCriteria();
+    relPathIds = null;
+    document.getElementById('relChip').hidden = true;
     currentGenDepth = 6;
     const slider = document.getElementById('genSlider');
     if (slider) slider.value = 6;
@@ -816,6 +886,8 @@ function redrawMoved(grp) {
   drawEdges(edgeGroup, getFocusNeighbours(focusNodeId));
 }
 function getVisibleIds() {
+  // "Are you related?" path mode: just the people on the path
+  if (relPathIds) { matchIds = new Set([relSel.a, relSel.b]); return new Set(relPathIds); }
   const ids = new Set();
   let candidates = G.nodes;
 
@@ -1110,7 +1182,7 @@ function render() {
     const isDimmed  = focusNodeId && !focusedNeighbours.has(n.id);
 
     const isMatch   = matchIds && matchIds.has(n.id);
-    const isContext = matchIds && !isMatch && !isDimmed && !isFocused;
+    const isContext = matchIds && !relPathIds && !isMatch && !isDimmed && !isFocused;
     const cls = `node-g ${isStub ? 'stub' : 'confirmed'}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}${isMatch ? ' match' : ''}${isContext ? ' context' : ''}`;
     const g = nodeGroup.append('g').attr('class', cls)
       .attr('data-id', n.id)
@@ -1459,9 +1531,176 @@ function toggleAdvanced() {
   const panel = document.getElementById('searchPanel');
   const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (opening) { closeConnectors(); updateSearchResults(); }
+  if (opening) { closeConnectors(); closeRelated(); updateSearchResults(); }
 }
 function closeAdvanced() { document.getElementById('searchPanel').classList.add('hidden'); }
+
+// ── Are you related? ──────────────────────────────────────────
+// Logic lives in js/kinship.js; this wires it to the panel and the tree.
+const relSel = { a: null, b: null };
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let relLabelToId = {};
+
+function personLabel(n) {
+  const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+  const by = displayBirthInfo(n);
+  const extra = [by && `b. ${String(by).slice(-4)}`, villageOf(n)].filter(Boolean).join(', ');
+  return extra ? `${name} (${extra})` : name;
+}
+
+function initRelated() {
+  kinGraph = buildKinGraph(G.nodes, G.edges);
+  relLabelToId = {};
+  const counts = {};
+  const labels = G.nodes.map(n => { const l = personLabel(n); counts[l] = (counts[l] || 0) + 1; return [n, l]; });
+  const dl = document.getElementById('relPeople');
+  dl.innerHTML = '';
+  labels.sort((x, y) => x[1].localeCompare(y[1])).forEach(([n, l]) => {
+    const label = counts[l] > 1 ? `${l} #${n.id.slice(0, 4)}` : l;   // keep identical labels apart
+    relLabelToId[label] = n.id;
+    dl.appendChild(new Option(label, label));
+  });
+  ['relA', 'relB'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') checkRelated(); }));
+}
+
+// Typed text → one person's id, or a list of people to choose between
+function resolvePerson(text) {
+  const t = (text || '').trim();
+  if (!t) return { error: 'empty' };
+  if (relLabelToId[t]) return { id: relLabelToId[t] };
+  const hits = G.nodes.filter(n => nameMatches(n, t));
+  if (hits.length === 1) return { id: hits[0].id };
+  if (!hits.length) return { error: `Nobody called “${t}” is in the tree yet.` };
+  return { choices: hits.slice(0, 12) };
+}
+
+function showChoices(slot, people) {
+  const box = document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices');
+  box.innerHTML = '';
+  (people || []).forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = personLabel(n);
+    b.addEventListener('click', () => {
+      relSel[slot] = n.id;
+      document.getElementById(slot === 'a' ? 'relA' : 'relB').value = b.textContent;
+      relLabelToId[b.textContent] = n.id;
+      box.innerHTML = '';
+      if (relSel.a && relSel.b) checkRelated();
+    });
+    box.appendChild(b);
+  });
+}
+
+function checkRelated() {
+  const err = document.getElementById('relErr');
+  err.textContent = '';
+  const ra = resolvePerson(document.getElementById('relA').value);
+  const rb = resolvePerson(document.getElementById('relB').value);
+  showChoices('a', ra.choices); showChoices('b', rb.choices);
+  if (ra.error === 'empty' || rb.error === 'empty') { err.textContent = 'Choose two people.'; return; }
+  if (ra.error || rb.error) { err.textContent = ra.error || rb.error; return; }
+  if (ra.choices || rb.choices) { err.textContent = 'More than one person matches — pick one below the name.'; return; }
+  relSel.a = ra.id; relSel.b = rb.id;
+  renderRelated(findRelationship(kinGraph, nodeMap, ra.id, rb.id));
+}
+
+function swapRelated() {
+  const a = document.getElementById('relA'), b = document.getElementById('relB');
+  [a.value, b.value] = [b.value, a.value];
+  if (a.value && b.value) checkRelated();
+}
+
+const relName = id => { const n = nodeMap[id] || {}; return n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown'; };
+const relFirst = id => (nodeMap[id] || {}).first_name || relName(id).split(' ')[0];
+
+function renderRelated(r) {
+  const box = document.getElementById('relResult');
+  box.hidden = false;
+  box.innerHTML = '';
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const A = esc(relFirst(relSel.a)), B = esc(relFirst(relSel.b));
+  if (r.kind === 'same') { box.appendChild(el('div', 'rel-head', 'That’s the same person.')); return; }
+  if (r.kind === 'none') {
+    box.appendChild(el('div', 'rel-head', `No connection found between <b>${A}</b> and <b>${B}</b>.`));
+    box.appendChild(el('span', 'rel-kind none', 'Not connected in the tree'));
+    box.appendChild(el('p', 'rel-note', 'They may belong to separate family branches that haven’t been linked yet. If you know how they’re related, adding the relatives in between will connect them. <a href="index.html" style="color:var(--forest)">Add family members →</a>'));
+    return;
+  }
+  if (r.kind === 'chain') {
+    box.appendChild(el('div', 'rel-head', `<b>${A}</b> and <b>${B}</b> are connected through family and marriage.`));
+    box.appendChild(el('span', 'rel-kind', `${r.steps.length} links apart`));
+  } else {
+    box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
+    if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
+    box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? 'Related by blood' : 'Related by marriage'));
+    if (r.commonAncestors && r.commonAncestors.length && !r.commonAncestors.includes(relSel.a) && !r.commonAncestors.includes(relSel.b))
+      box.appendChild(el('p', 'rel-note', `Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}: ${r.commonAncestors.map(id => esc(relName(id))).join(' and ')}`));
+  }
+  // Step-by-step path
+  const ol = el('ol', 'rel-steps');
+  const item = (id, words) => {
+    const li = el('li');
+    if (words) li.appendChild(el('span', 'rel-w', words + ' '));
+    const b = el('button'); b.type = 'button'; b.textContent = relName(id);
+    b.addEventListener('click', () => { showRelPath(r); focusOnNode(id); });
+    li.appendChild(b); ol.appendChild(li);
+  };
+  item(r.chain[0]);
+  r.steps.forEach(s => item(s.to, `${relFirst(s.from)}’s ${s.rel}`));
+  box.appendChild(ol);
+  const acts = el('div', 'rel-actions');
+  const show = el('button', 'sp-btn primary', 'Show on tree'); show.addEventListener('click', () => showRelPath(r));
+  const share = el('button', 'sp-btn', 'Copy link'); share.addEventListener('click', () => copyRelLink());
+  acts.append(show, share);
+  box.appendChild(acts);
+}
+
+function showRelPath(r) {
+  relPathIds = r.chain.slice();
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  document.getElementById('relChipText').textContent = `${relFirst(relSel.a)} ↔ ${relFirst(relSel.b)}${r.en ? ': ' + r.en : ''}`;
+  document.getElementById('relChip').hidden = false;
+  if (window.matchMedia('(max-width:600px)').matches) closeRelated();
+  needsCenter = true;
+  buildLayout();
+}
+
+function clearRelPath() {
+  relPathIds = null;
+  document.getElementById('relChip').hidden = true;
+  needsCenter = true;
+  buildLayout();
+}
+
+function copyRelLink() {
+  const url = new URL(location.href);
+  url.search = `?related=${encodeURIComponent(relSel.a)},${encodeURIComponent(relSel.b)}`;
+  const done = () => toast('Link copied');
+  if (navigator.clipboard) navigator.clipboard.writeText(url.toString()).then(done, () => prompt('Copy this link:', url.toString()));
+  else prompt('Copy this link:', url.toString());
+}
+
+function openRelated(a, b, showPath) {
+  document.getElementById('relPanel').classList.remove('hidden');
+  closeConnectors(); closeAdvanced();
+  document.getElementById('relA').value = personLabel(nodeMap[a]);
+  document.getElementById('relB').value = personLabel(nodeMap[b]);
+  relLabelToId[personLabel(nodeMap[a])] = a; relLabelToId[personLabel(nodeMap[b])] = b;
+  relSel.a = a; relSel.b = b;
+  const r = findRelationship(kinGraph, nodeMap, a, b);
+  renderRelated(r);
+  if (showPath && r.chain.length > 1) showRelPath(r);
+}
+
+function toggleRelated() {
+  const panel = document.getElementById('relPanel');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden');
+  if (opening) { closeConnectors(); closeAdvanced(); setTimeout(() => document.getElementById('relA').focus(), 260); }
+}
+function closeRelated() { document.getElementById('relPanel').classList.add('hidden'); }
 
 // ── Zoom controls ─────────────────────────────────────────────
 function zoomBy(factor) {
