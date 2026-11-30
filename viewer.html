@@ -180,7 +180,16 @@ svg#tree{width:100%;height:100%;display:block}
 
 /* "Are you related?" panel (reuses the search-panel frame) */
 .rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
-.rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem}
+.rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem;position:relative}
+/* Name suggestions dropdown (typeahead) */
+.ta-list{position:absolute;left:0;right:0;top:100%;margin-top:3px;min-width:240px;max-height:min(320px,60vh);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:40;padding:4px;list-style:none}
+.ta-list[hidden]{display:none}
+.ta-item{padding:.4rem .55rem;border-radius:6px;cursor:pointer;line-height:1.3}
+.ta-item .n{font-size:.84rem;color:var(--ink);font-weight:500}
+.ta-item .m{font-size:.7rem;color:var(--ink-soft)}
+.ta-item mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+.ta-item.active,.ta-item:hover{background:color-mix(in srgb,var(--forest) 10%,var(--surface))}
+.ta-empty{padding:.45rem .55rem;font-size:.76rem;color:var(--mist)}
 .rel-pick label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
 .rel-pick input{width:100%;font:inherit;font-size:.84rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.38rem .55rem;outline:none}
 .rel-pick input:focus{border-color:var(--forest);background:var(--surface)}
@@ -244,7 +253,7 @@ svg#tree{width:100%;height:100%;display:block}
   <div class="topbar-sep"></div>
   <div class="search-wrap">
     <span class="search-icon">⌕</span>
-    <input type="text" id="searchInput" placeholder="Search name…" oninput="onSearch(this.value)"/>
+    <input type="text" id="searchInput" placeholder="Search name…" autocomplete="off" oninput="onSearch(this.value)"/>
   </div>
   <select id="villageFilter" class="tb-select" onchange="setVillage(this.value)" aria-label="Filter by village (gaam)" title="Show people from a village (gaam)">
     <option value="">All villages (gaam)</option>
@@ -356,15 +365,14 @@ svg#tree{width:100%;height:100%;display:block}
       <p class="rel-intro">Pick two people to see whether — and how — they're connected in the tree.</p>
       <div class="rel-pick">
         <label for="relA">First person</label>
-        <input type="text" id="relA" list="relPeople" placeholder="Start typing a name…" autocomplete="off"/>
+        <input type="text" id="relA" placeholder="Start typing a name…" autocomplete="off"/>
         <div class="rel-choices" id="relAChoices"></div>
       </div>
       <div class="rel-pick">
         <label for="relB">Second person</label>
-        <input type="text" id="relB" list="relPeople" placeholder="Start typing a name…" autocomplete="off"/>
+        <input type="text" id="relB" placeholder="Start typing a name…" autocomplete="off"/>
         <div class="rel-choices" id="relBChoices"></div>
       </div>
-      <datalist id="relPeople"></datalist>
       <div class="rel-err" id="relErr"></div>
       <div class="rel-actions">
         <button class="sp-btn primary" onclick="checkRelated()">Check</button>
@@ -1553,14 +1561,115 @@ function initRelated() {
   relLabelToId = {};
   const counts = {};
   const labels = G.nodes.map(n => { const l = personLabel(n); counts[l] = (counts[l] || 0) + 1; return [n, l]; });
-  const dl = document.getElementById('relPeople');
-  dl.innerHTML = '';
-  labels.sort((x, y) => x[1].localeCompare(y[1])).forEach(([n, l]) => {
+  labels.forEach(([n, l]) => {
     const label = counts[l] > 1 ? `${l} #${n.id.slice(0, 4)}` : l;   // keep identical labels apart
     relLabelToId[label] = n.id;
-    dl.appendChild(new Option(label, label));
   });
-  ['relA', 'relB'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') checkRelated(); }));
+  [['relA', 'a'], ['relB', 'b']].forEach(([id, slot]) => {
+    const input = document.getElementById(id);
+    attachTypeahead(input, n => {
+      const label = personLabel(n);
+      input.value = label; relLabelToId[label] = n.id; relSel[slot] = n.id;
+      document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices').innerHTML = '';
+      const other = document.getElementById(slot === 'a' ? 'relB' : 'relA');
+      if (other.value.trim()) checkRelated(); else other.focus();
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') checkRelated(); });
+  });
+  // Top-bar search: picking a suggestion jumps to that person
+  attachTypeahead(document.getElementById('searchInput'), n => {
+    const input = document.getElementById('searchInput');
+    input.value = '';
+    onSearch('');
+    focusOnNode(n.id);
+  });
+}
+
+// ── Name suggestions (typeahead) ──────────────────────────────
+// A dropdown of matching people under a text box: up/down + Enter, click
+// or tap to pick; Esc closes. Names starting with the typed text come first.
+let taSeq = 0;
+function attachTypeahead(input, onPick) {
+  const list = document.createElement('ul');
+  list.className = 'ta-list'; list.hidden = true; list.id = `ta-${++taSeq}`;
+  list.setAttribute('role', 'listbox');
+  input.parentElement.appendChild(list);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'false');
+  let items = [], active = -1;
+
+  const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const setActive = i => {
+    active = i;
+    [...list.children].forEach((li, j) => li.classList.toggle('active', j === i));
+    const li = list.children[i];
+    if (li && li.id) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+  };
+  const pick = i => { const n = items[i]; if (!n) return; close(); onPick(n); };
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    items = q ? suggestPeople(q) : [];
+    list.innerHTML = '';
+    if (!q) { close(); return; }
+    if (!items.length) {
+      const li = document.createElement('li'); li.className = 'ta-empty';
+      li.textContent = 'No one by that name yet';
+      list.appendChild(li);
+    }
+    items.forEach((n, i) => {
+      const li = document.createElement('li');
+      li.className = 'ta-item'; li.id = `${list.id}-${i}`; li.setAttribute('role', 'option');
+      const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+      const by = displayBirthInfo(n);
+      const meta = [by && `b. ${String(by).slice(-4)}`, isDeceasedNode(n) && 'deceased', villageOf(n), n.alias && `“${n.alias}”`, n.is_stub && 'stub']
+        .filter(Boolean).join(' · ');
+      li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
+      li.addEventListener('mousedown', e => { e.preventDefault(); pick(i); });   // before the box loses focus
+      list.appendChild(li);
+    });
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    setActive(items.length ? 0 : -1);
+  });
+  input.addEventListener('keydown', e => {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(items.length - 1, active + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(0, active - 1)); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(active); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+}
+
+// People whose name matches the typed text, best matches first
+function suggestPeople(q, limit = 8) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const scored = [];
+  G.nodes.forEach(n => {
+    const name = (n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ')).toLowerCase();
+    const words = name.split(/\s+/);
+    const extra = [n.alias, n.maiden_name].filter(Boolean).join(' ').toLowerCase();
+    const extraWords = extra.split(/\s+/).filter(Boolean);
+    let score = null;
+    if (name.startsWith(toks.join(' '))) score = 0;
+    else if (toks.every(t => words.some(w => w.startsWith(t)))) score = 1;
+    else if (name.includes(q.toLowerCase())) score = 2;
+    else if (toks.every(t => extraWords.some(w => w.startsWith(t)) || words.some(w => w.startsWith(t)))) score = 3;
+    if (score !== null) scored.push({ n, score, name });
+  });
+  scored.sort((a, b) => a.score - b.score || (n => n.is_stub ? 1 : 0)(a.n) - (n => n.is_stub ? 1 : 0)(b.n) || a.name.localeCompare(b.name));
+  return scored.slice(0, limit).map(x => x.n);
+}
+
+// Bold the typed text inside a name (each typed word at the start of a name word)
+function highlightMatch(name, q) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return name.split(/(\s+)/).map(part => {
+    const t = toks.find(t => part.toLowerCase().startsWith(t));
+    return t ? `<mark>${esc(part.slice(0, t.length))}</mark>${esc(part.slice(t.length))}` : esc(part);
+  }).join('');
 }
 
 // Typed text → one person's id, or a list of people to choose between
