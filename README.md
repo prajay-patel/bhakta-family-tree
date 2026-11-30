@@ -102,7 +102,11 @@ licensing or partnership enquiries, please open an issue or get in touch.
 
 Family data submitted through this form is stored privately in the curator's
 Google Sheet and is not included in this repository at any point. The tree
-data visible in the viewer is encoded before being committed here.
+published here has two tiers: a public file with only what's needed to
+recognise people (names, birth/death years, villages, relationships), and a
+separate file of family details (full dates, maiden names, town-level places,
+notes) encrypted with AES-256 and unlocked with a family passphrase via the
+**🔒 Family details** button on the tree and map.
 
 See the [Privacy Notice](PRIVACY.md) for full details on what is collected,
 how it is stored, and your rights — including how to request access,
