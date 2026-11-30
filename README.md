@@ -42,7 +42,7 @@ The interactive tree is at:
 [https://prajay-patel.github.io/bhakta-family-tree/viewer.html](https://prajay-patel.github.io/bhakta-family-tree/viewer.html)
 
 In the viewer you can:
-- Search by name
+- Search by name — suggestions pop up as you type; pick one to jump straight to that person
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
 - **Are you related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
