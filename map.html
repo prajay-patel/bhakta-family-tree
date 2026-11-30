@@ -23,6 +23,9 @@ body{display:flex;flex-direction:column}
 .tb-spacer{flex:1}
 .tb-link{font-size:.8rem;color:var(--gold);text-decoration:none;white-space:nowrap}
 .tb-link:hover{text-decoration:underline}
+.tb-unlock{font:inherit;font-size:.78rem;background:color-mix(in srgb,var(--on-primary) 10%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);color:var(--on-primary);border-radius:var(--radius);padding:.26rem .65rem;cursor:pointer;white-space:nowrap}
+.tb-unlock[hidden]{display:none}
+.tb-unlock.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
 .tb-link.current{color:var(--on-primary);font-weight:500}
 
 .layout{flex:1;min-height:0;display:flex}
@@ -103,6 +106,7 @@ select.ctl:focus{border-color:var(--forest)}
   <a class="tb-link current" href="map.html" aria-current="page">Map</a>
   <a class="tb-link" href="history.html">Our History</a>
   <a class="tb-link" href="index.html">+ Add member</a>
+  <button class="tb-unlock" id="btnUnlock" hidden title="Show town-level places (family passphrase)">🔒 Family details</button>
   <span data-theme-slot></span>
 </div>
 
@@ -165,6 +169,7 @@ select.ctl:focus{border-color:var(--forest)}
     <div class="sec">
       <div class="privacy">
         <b>Privacy.</b> Places are only ever shown as a village, town or country — never an address — and are worked out on this page without sending them to any outside service.
+        Birthplaces and homes are shown by <b>country only</b> unless you unlock family details with the family passphrase.
         <b>Living relatives are never named on the map</b>; they're only counted. Their birthplace and home appear at town level only when at least 3 relatives share that town; otherwise at state or region level when at least 3 share that; otherwise just the country.
         Villages without a known exact location are shown at their district town and marked approximate.
       </div>
@@ -176,6 +181,7 @@ select.ctl:focus{border-color:var(--forest)}
 <script src="js/villages.js"></script>
 <script src="js/places.js"></script>
 <script src="js/treedata.js"></script>
+<script src="js/unlock.js"></script>
 <script>
 // ── Settings ─────────────────────────────────────────────────
 const MIN_LIVING_PER_TOWN = 3;   // living people's town- and region-level points need this many to show
@@ -230,12 +236,14 @@ function resolvePlace(text, skipVillage) {
 }
 function placesOf(n) {
   const g = n.geo || {};
-  const emig = g.emigrated || (n.country_emigrated ? (p => p && countryPoint(p.cc))(resolvePlace(n.country_emigrated, true)) : null);
+  // The public data gives birthplace and home as a country code only
+  const fix = p => p && (p.lat == null ? (p.cc ? countryPoint(p.cc) : null) : p);
+  const emig = fix(g.emigrated) || (n.country_emigrated ? (p => p && countryPoint(p.cc))(resolvePlace(n.country_emigrated, true)) : null);
   return {
-    village: g.village || resolveVillage(n.village_origin || n.village_of_origin),
-    birth: g.birth || resolvePlace(n.birth_place),
+    village: fix(g.village) || resolveVillage(n.village_origin || n.village_of_origin),
+    birth: (g.birth && g.birth.lat != null ? g.birth : null) || resolvePlace(n.birth_place) || fix(g.birth),
     emigrated: emig,
-    current: g.current || resolvePlace(n.current_location),
+    current: (g.current && g.current.lat != null ? g.current : null) || resolvePlace(n.current_location) || fix(g.current),
   };
 }
 const keyOf = p => p.precision === 'country' ? `c:${p.cc}`
@@ -656,26 +664,39 @@ function setText(id, t) { const el = document.getElementById(id); if (el) el.tex
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // ── Init ─────────────────────────────────────────────────────
-(async () => {
-  const [{ nodes }, countries, districts] = await Promise.all([
-    loadTreeData(), fetchFeatures('data/geo/countries.json'), fetchFeatures('data/geo/districts_south_gujarat.json')]);
-  GEO.countries = countries; GEO.districts = districts;
-  const raw = nodes.map(n => ({ n, pl: placesOf(n) }));
+let NODES = [];
+// (Re)build everything from the loaded people — again after unlocking
+async function prepare() {
+  const raw = NODES.map(n => ({ n, pl: placesOf(n) }));
   // States/provinces only for countries where someone has a town-level place
   const ccs = new Set(raw.flatMap(({ pl }) => Object.values(pl).filter(p => p && p.precision !== 'country').map(p => p.cc)));
-  await Promise.all([...ccs].map(async cc => { GEO.regions[cc] = await fetchFeatures(`data/geo/admin1/${cc}.json`); }));
+  await Promise.all([...ccs].filter(cc => !GEO.regions[cc]).map(async cc => { GEO.regions[cc] = await fetchFeatures(`data/geo/admin1/${cc}.json`); }));
   buildPeople(raw);
   const villages = {};
   people.forEach(p => { if (p.village) villages[p.village] = (villages[p.village] || 0) + 1; });
   const sel = document.getElementById('villageSel');
+  while (sel.options.length > 1) sel.remove(1);
   Object.keys(villages).sort().forEach(v => sel.appendChild(new Option(`${v} (${villages[v]})`, v)));
+  sel.value = villages[state.village] ? state.village : '';
+  state.village = sel.value;
   const years = people.filter(p => p.stops.length && p.born).map(p => p.born);
   if (years.length) { slider.min = Math.floor(Math.min(...years) / 10) * 10; slider.max = THIS_YEAR; slider.value = THIS_YEAR; }
+  stopPlay(); state.year = null; setText('yearLabel', 'Everyone');
   const unmapped = people.filter(p => !p.stops.length && !p.stub).length;
   setText('unmapped', unmapped ? `${unmapped} ${unmapped === 1 ? 'person has' : 'people have'} no village or place recorded yet, so ${unmapped === 1 ? "isn't" : "aren't"} on the map.` : '');
   lastZoomedIn = map.getZoom() >= REGION_ZOOM;
+  state.selected = null; document.getElementById('detailSec').hidden = true;
   draw();
+}
+
+(async () => {
+  const [{ nodes }, countries, districts] = await Promise.all([
+    loadTreeData(), fetchFeatures('data/geo/countries.json'), fetchFeatures('data/geo/districts_south_gujarat.json')]);
+  GEO.countries = countries; GEO.districts = districts;
+  NODES = nodes;
+  await prepare();
   fitTo(people.filter(p => p.stops.length));
+  FamilyUnlock.init(document.getElementById('btnUnlock'), async data => { applyPrivate(NODES, data); await prepare(); });
 })();
 </script>
 </body>

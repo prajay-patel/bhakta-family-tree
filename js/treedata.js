@@ -42,3 +42,74 @@ async function loadTreeData() {
   }
   return { nodes: [], edges: [] };
 }
+
+// ── Private details (passphrase-encrypted) ───────────────────
+// data/family_private.enc holds full dates, maiden names, town-level places
+// and notes, encrypted by the private repo's encode_tree.py with AES-256-GCM
+// (key from the family passphrase via PBKDF2-SHA256). Decrypted here with
+// the browser's built-in Web Crypto. The derived key — never the passphrase —
+// is kept in sessionStorage so the tree and map stay unlocked until the tab
+// is closed.
+const PRIVATE_URL = 'data/family_private.enc';
+const UNLOCK_STORE = 'bft-unlock-v2';
+let privateEnvelope;   // undefined = not fetched, null = no private file
+
+async function fetchPrivateEnvelope() {
+  if (privateEnvelope !== undefined) return privateEnvelope;
+  try {
+    const r = await fetch(PRIVATE_URL, { cache: 'no-cache' });
+    privateEnvelope = r.ok ? await r.json() : null;
+    if (privateEnvelope && privateEnvelope.v !== 2) privateEnvelope = null;
+  } catch (e) { privateEnvelope = null; }
+  return privateEnvelope;
+}
+const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const bytesToB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+
+async function decryptPrivate(env, rawKey) {
+  const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: b64ToBytes(env.iv), additionalData: new TextEncoder().encode(env.aad || '') },
+    key, b64ToBytes(env.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// Passphrase → private data ({ people: { id: {...} } }). Throws on a wrong passphrase.
+async function unlockWithPassphrase(passphrase) {
+  const env = await fetchPrivateEnvelope();
+  if (!env) throw new Error('no-private-file');
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveBits']);
+  const raw = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: b64ToBytes(env.salt), iterations: env.iter }, base, 256);
+  let data;
+  try { data = await decryptPrivate(env, raw); }
+  catch (e) { throw new Error('wrong-passphrase'); }
+  try { sessionStorage.setItem(UNLOCK_STORE, JSON.stringify({ salt: env.salt, key: bytesToB64(raw) })); } catch (e) { /* storage blocked */ }
+  return data;
+}
+
+// Already unlocked earlier in this tab? Returns the private data or null.
+async function unlockFromSession() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(UNLOCK_STORE) || 'null'); } catch (e) { saved = null; }
+  if (!saved) return null;
+  const env = await fetchPrivateEnvelope();
+  if (!env || env.salt !== saved.salt) { lockSession(); return null; }   // file re-encrypted since
+  try { return await decryptPrivate(env, b64ToBytes(saved.key)); }
+  catch (e) { lockSession(); return null; }
+}
+
+function lockSession() { try { sessionStorage.removeItem(UNLOCK_STORE); } catch (e) { /* ignore */ } }
+
+// Merge private details into the loaded people
+function applyPrivate(nodes, data) {
+  const people = (data && data.people) || {};
+  nodes.forEach(n => {
+    const p = people[n.id];
+    if (!p) return;
+    const { geo, ...rest } = p;
+    Object.assign(n, rest);
+    if (geo) n.geo = Object.assign({}, n.geo || {}, geo);
+    n._unlocked = true;
+  });
+}

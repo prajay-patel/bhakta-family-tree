@@ -56,31 +56,40 @@ Google Sheet described above.
 
 Only the tree curator (Prajay Patel) can access the raw submissions.
 
-The processed family tree — which shows names, approximate dates, and
-relationships — may be shared with other family members via the viewer page
-(`viewer.html`). If you would prefer certain information not appear in the
-shared viewer, please note this when submitting or contact the curator directly.
+The processed family tree is published on this website in two tiers:
+
+- **Public — anyone visiting the site.** Enough to recognise who someone is:
+  names and nickname, gender, birth and death **year**, village (gaam), gotra,
+  country emigrated to, and family links. On the family map, birthplaces and
+  homes appear by country only.
+- **Family details — only with the family passphrase.** Full dates of birth
+  and death, maiden names, town-level birthplace and current home, and notes.
+  These are stored in a separate file encrypted with AES-256 (the same
+  standard banks use); the key is derived from a passphrase the curator shares
+  privately with a few family members. Without the passphrase the file cannot
+  be read. Once entered, the details stay visible only in that browser tab
+  until it is closed, and the passphrase itself is never saved.
+
+Never published at all: submitters' names and email addresses, submission
+timestamps, and the curator's internal matching information.
+
+If you would prefer certain information not appear on the site, please note
+this when submitting or contact the curator directly.
 
 ---
 
-## What the public viewer shows differently for living people
+## Dates of birth
 
-The viewer applies one extra protection beyond what's described above:
-
-- **For someone who has passed away**, the viewer shows their full birth
-  and death dates, exactly as submitted. This is standard practice in
-  genealogy — precise dates carry real historical value and there's no
-  ongoing risk once someone is deceased.
-- **For someone still living**, the viewer only ever shows their birth
-  **year** — never the exact day and month. An exact date of birth
-  alongside a full name is commonly used to verify identity (banks,
-  government services, etc.), so it's deliberately left out of anything
-  publicly visible, even though the full date may have been submitted
-  and is stored privately in the curator's records.
-
-This applies everywhere in the viewer, including the URL used by the
-"Add / update info" button — the full date of birth for a living person
-is never passed into a visible link or shown on screen.
+- **On the public site**, everyone's dates appear as a **year** only. An
+  exact date of birth alongside a full name is commonly used to verify
+  identity (banks, government services, etc.), and so is a mother's maiden
+  name — so neither is ever in the public data.
+- **With the family passphrase**, full dates are shown (for a deceased person
+  this is standard genealogical practice; for a living person it is limited
+  to the few family members who hold the passphrase).
+- The "Add / update info" button only ever passes a birth **year** in its
+  link, even when family details are unlocked, because links can end up in
+  browser history.
 
 ### The family map (`map.html`)
 

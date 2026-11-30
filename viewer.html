@@ -81,6 +81,9 @@ svg#tree{width:100%;height:100%;display:block}
 .pd-deceased{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
 .pd-living{background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
 #panelClose{float:right;background:none;border:none;cursor:pointer;color:var(--ink-soft);font-size:14px;line-height:1;margin:-2px -4px 0 0}
+.pd-notes{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d);font-size:11.5px;line-height:1.45;color:var(--ink-soft);white-space:pre-line;max-height:140px;overflow-y:auto}
+.pd-locked{margin-top:8px;font-size:10.5px;color:var(--mist)}
+.pd-locked button{font:inherit;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
 .pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:11px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
 .pd-add-btn:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
 
@@ -260,6 +263,7 @@ svg#tree{width:100%;height:100%;display:block}
   </select>
   <button class="tb-btn" id="btnAdvanced" onclick="toggleAdvanced()" title="Search by location, emigration, age and more">⚲ Advanced<span class="tb-count" id="advCount" hidden></span></button>
   <button class="tb-btn" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related">⚭ Are you related?</button>
+  <button class="tb-btn" id="btnUnlock" hidden title="Show full dates, maiden names, birthplaces and more (family passphrase)">🔒 Family details</button>
   <div class="topbar-sep"></div>
   <button class="tb-btn branch-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
   <button class="tb-btn branch-btn"        id="btnMaternal"  onclick="setFilter('maternal',this)">Maternal</button>
@@ -293,10 +297,14 @@ svg#tree{width:100%;height:100%;display:block}
     <div class="pd-row"><span class="pd-label">Died</span><span class="pd-val" id="pdDied">—</span></div>
     <div class="pd-row"><span class="pd-label">Village</span><span class="pd-val" id="pdVillage">—</span></div>
     <div class="pd-row"><span class="pd-label">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
-    <div class="pd-row"><span class="pd-label">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
+    <div class="pd-row" id="pdLocationRow"><span class="pd-label">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
+    <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
+    <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
     <div class="pd-row"><span class="pd-label">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
     <div class="pd-row" id="pdGotraRow"><span class="pd-label">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
     <div class="pd-row"><span class="pd-label">Sources</span><span class="pd-val" id="pdSources">—</span></div>
+    <div class="pd-notes" id="pdNotes" hidden></div>
+    <div class="pd-locked" id="pdLocked" hidden>🔒 More details for family members — <button type="button" onclick="document.getElementById('btnUnlock').click()">unlock</button></div>
     <a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a>
   </div>
 
@@ -468,6 +476,8 @@ svg#tree{width:100%;height:100%;display:block}
 </div>
 <div id="toast"></div>
 
+<script src="js/treedata.js"></script>
+<script src="js/unlock.js"></script>
 <script src="js/kinship.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
@@ -546,6 +556,7 @@ async function loadData() {
       populateSearchOptions();
       populateConnectorsPanel();
       initRelated();
+      FamilyUnlock.init(document.getElementById('btnUnlock'), onPrivateUnlocked);
       initZoom();
       buildLayout();  // buildLayout calls render() then centerGraph()
       // viewer.html?focus=<id> — opened from the family map
@@ -1277,7 +1288,7 @@ function displayBirthInfo(n) {
   if (n.dob_unknown) return null;
   const raw = n.dob || (n.birth_year ? String(n.birth_year) : '');
   if (!raw) return null;
-  if (isLiving) {
+  if (isLiving && !n._unlocked) {   // unlocked = family member with the passphrase
     const yearMatch = String(raw).match(/(\d{4})/);
     return yearMatch ? yearMatch[1] : raw;
   }
@@ -1299,10 +1310,19 @@ function openPanel(n) {
   set('pdVillage', n.village_origin || n.village_of_origin);
   set('pdCountry', n.country_emigrated);
   set('pdLocation', n.current_location);
+  document.getElementById('pdLocationRow').hidden = !n.current_location;
+  set('pdBirthPlace', n.birth_place);
+  document.getElementById('pdBirthPlaceRow').hidden = !n.birth_place;
+  set('pdMaiden', n.maiden_name);
+  document.getElementById('pdMaidenRow').hidden = !n.maiden_name;
+  const notes = document.getElementById('pdNotes');
+  notes.textContent = n.notes || ''; notes.hidden = !n.notes;
+  document.getElementById('pdLocked').hidden = isStub || n._unlocked || document.getElementById('btnUnlock').hidden;
   set('pdGotra',   n.gotra);
   document.getElementById('pdGotraRow').hidden = !n.gotra;
   set('pdBranch',  n.relation_branch || n.branch);
-  set('pdSources', n._submission_count ? `${n._submission_count} submission${n._submission_count>1?'s':''}` : '1 submission');
+  const nsrc = n.source_count || n._submission_count || 1;
+  set('pdSources', `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
   // Build add.html URL with all known node data. Uses the same
   // privacy-restricted dob (year-only for living people) since this
   // shows up in the browser address bar and history before add.html
@@ -1310,7 +1330,7 @@ function openPanel(n) {
   const addParams = new URLSearchParams({
     node:    n.id || n.node_id || '',
     name:    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '',
-    dob:     dob || '',
+    dob:     (dob && String(dob).match(/\d{4}/)) ? String(dob).match(/\d{4}/)[0] : '',   // year only, even when unlocked
     village: n.village_origin || n.village_of_origin || '',
     branch:  n.relation_branch || n.branch || '',
     rel:     n.relation_key || '',
@@ -1801,6 +1821,15 @@ function openRelated(a, b, showPath) {
   const r = findRelationship(kinGraph, nodeMap, a, b);
   renderRelated(r);
   if (showPath && r.chain.length > 1) showRelPath(r);
+}
+
+// Family passphrase entered (or remembered in this tab): merge private details
+function onPrivateUnlocked(data) {
+  applyPrivate(G.nodes, data);
+  buildLayout();
+  updateSearchResults();
+  if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
+  toast('Family details unlocked');
 }
 
 function toggleRelated() {
