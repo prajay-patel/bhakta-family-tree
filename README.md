@@ -42,9 +42,10 @@ The interactive tree is at:
 [https://prajay-patel.github.io/bhakta-family-tree/viewer.html](https://prajay-patel.github.io/bhakta-family-tree/viewer.html)
 
 In the viewer you can:
-- Search by name
+- Search by name — suggestions pop up as you type; pick one to jump straight to that person
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
+- **Are you related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Filter by branch (maternal / paternal / in-law)
 - Adjust how many generations to show with the slider
 - Click any person to see their details and add more information
@@ -101,7 +102,11 @@ licensing or partnership enquiries, please open an issue or get in touch.
 
 Family data submitted through this form is stored privately in the curator's
 Google Sheet and is not included in this repository at any point. The tree
-data visible in the viewer is encoded before being committed here.
+published here has two tiers: a public file with only what's needed to
+recognise people (names, birth/death years, villages, relationships), and a
+separate file of family details (full dates, maiden names, town-level places,
+notes) encrypted with AES-256 and unlocked with a family passphrase via the
+**🔒 Family details** button on the tree and map.
 
 See the [Privacy Notice](PRIVACY.md) for full details on what is collected,
 how it is stored, and your rights — including how to request access,
