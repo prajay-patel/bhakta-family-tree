@@ -166,6 +166,19 @@ legend{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:
 /* Village & places block (outside the birth-date fieldset so "date unknown" never hides it) */
 .places-block{margin:.2rem 0 1rem}
 
+/* Optional photo on the form */
+.photo-field{margin:.4rem 0 1rem}
+.photo-field>label{display:block;font-size:.8rem;font-weight:500;color:var(--ink);margin-bottom:.35rem}
+.photo-row{display:flex;gap:.8rem;align-items:flex-start}
+.photo-preview{width:72px;height:72px;flex-shrink:0;border-radius:8px;border:1px dashed var(--mist);background:var(--parchment);display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:var(--mist);overflow:hidden}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+.photo-ctl{display:flex;flex-direction:column;gap:.35rem;min-width:0;flex:1}
+.photo-pick{display:inline-block;align-self:flex-start;cursor:pointer}
+.photo-remove{align-self:flex-start;font:inherit;font-size:.75rem;background:none;border:none;color:var(--rust);text-decoration:underline;cursor:pointer;padding:0}
+.photo-consent{display:flex;gap:.45rem;align-items:flex-start;font-size:.78rem;color:var(--ink);line-height:1.4;cursor:pointer}
+.photo-consent input{margin-top:.15rem;accent-color:var(--forest)}
+.photo-field .photo-consent,.photo-field .photo-pick{text-transform:none;letter-spacing:normal;font-weight:400}
+
 /* Person summary */
 .person-summary{background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.75rem .9rem;font-size:.83rem;color:var(--ink-soft);margin-bottom:.5rem;line-height:1.75}
 .person-summary strong{color:var(--ink);font-weight:500}

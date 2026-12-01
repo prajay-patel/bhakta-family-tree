@@ -54,6 +54,8 @@ window.addEventListener('DOMContentLoaded', () => {
   populateStubRelSelect();
   attachVillageHint('sVillageOrigin');
   attachVillageHint('villageOrigin');
+  PhotoField.attach('sPhotoField', 's');
+  PhotoField.attach('pPhotoField', 'p');
 });
 
 function attachVillageHint(inputId) {
@@ -161,6 +163,7 @@ function collectSelfRecord() {
     villageOrigin:    v('sVillageOrigin')  || null,
     countryEmigrated: v('sCountryEmigrated') || null,
     currentLocation:  v('sCurrentLocation') || null,
+    photo:            PhotoField.get('s'),
     dod:              document.getElementById('sDodUnknown')?.checked
                         ? null
                         : buildDate(v('sDodDay'), v('sDodMonth'), v('sDodYear')) || null,
@@ -188,6 +191,7 @@ function collectSelfRecord() {
 }
 
 function saveSelfAndContinue() {
+  if (PhotoField.check('s')) { showSelfSub(1); return; }
   session.selfRecord = collectSelfRecord();
   refreshSessionUI();
   showPhase('phase-session');
@@ -352,6 +356,7 @@ function clearPersonForm() {
   document.getElementById('childList').innerHTML  = '';
   const vh = document.getElementById('villageOrigin-hint');
   if (vh) vh.hidden = true;
+  PhotoField.clear('p');
 }
 
 function showSubSection(n) {
@@ -519,6 +524,7 @@ function buildPersonSummary() {
   if (v('villageOrigin'))   lines.push(`<strong>Village:</strong> ${v('villageOrigin')}`);
   if (v('countryEmigrated'))lines.push(`<strong>Emigrated to:</strong> ${v('countryEmigrated')}`);
   if (v('currentLocation')) lines.push(`<strong>Lives in:</strong> ${v('currentLocation')}`);
+  if (PhotoField.get('p'))  lines.push(`<strong>Photo:</strong> attached${PhotoField.get('p').consent ? '' : ' (tick the permission box)'}`);
   if (v('pGotra'))          lines.push(`<strong>Gotra:</strong> ${v('pGotra')}`);
   if (document.getElementById('dodUnknown')?.checked) lines.push(`<strong>Deceased:</strong> date unknown`);
   const fName = [v('fatherFirst'), v('fatherLast')].filter(Boolean).join(' ');
@@ -562,6 +568,7 @@ function collectPerson() {
     approxAge:        v('approxAge')||null, birthPlace: v('birthPlace')||null,
     villageOrigin:    v('villageOrigin')||null, countryEmigrated: v('countryEmigrated')||null,
     currentLocation:  v('currentLocation')||null,
+    photo:            PhotoField.get('p'),
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
     father: { firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null },
@@ -579,6 +586,7 @@ function prefillPersonForm(p) {
   set('pGender', p.gender);   set('approxAge', p.approxAge);
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
   set('countryEmigrated', p.countryEmigrated); set('currentLocation', p.currentLocation); set('pNotes', p.notes);
+  PhotoField.set('p', p.photo || null);
   set('customRelation', p.customRelation);
   set('fatherFirst',  p.father?.firstName); set('fatherLast',  p.father?.lastName);
   set('fatherDOB',    p.father?.dob);       set('fatherVillage', p.father?.village);
@@ -605,12 +613,12 @@ function savePerson() {
 }
 
 function saveAndReturn() {
-  if (!validateIdentity()) { showSubSection(2); return; }
+  if (!validateIdentity() || PhotoField.check('p')) { showSubSection(2); return; }
   savePerson(); refreshSessionUI(); showPhase('phase-session');
 }
 
 function saveAndAnother() {
-  if (!validateIdentity()) { showSubSection(2); return; }
+  if (!validateIdentity() || PhotoField.check('p')) { showSubSection(2); return; }
   savePerson(); refreshSessionUI(); openPersonForm();
 }
 

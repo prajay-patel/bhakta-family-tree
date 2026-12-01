@@ -1,6 +1,12 @@
 const SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwoGZRuIQafbjYNhMdnHiANgGVhVwwfzFDJCGwT5lhk82KH3DHpiLHOh6rjhzV80Xru3g/exec';
-function flattenForSheet(data) {
+function flattenForSheet(full) {
+  // The photo is sent as its own field (saved to the curator's Drive by the
+  // Apps Script), never inside raw_json — it would overflow a sheet cell.
+  const { photo, ...data } = full;
+  data.hasPhoto = !!(photo && photo.data);
   return {
+    photo_data: photo && photo.data && photo.consent ? photo.data : '',
+    photo_consent: photo && photo.consent ? '1' : '',
     submitted_at: data.submittedAt||'', first_name: data.firstName||'',
     alias: data.alias||'', middle_name: data.middleName||'',
     last_name: data.lastName||'', maiden_name: data.maidenName||'',

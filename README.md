@@ -23,6 +23,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Country of emigration** — a dropdown with all known Bhakta family destinations (Kenya, Uganda, Zambia, UK, USA, Canada…)
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
+- **Photo (optional)** — add a photo of the person; it's shrunk on your phone before sending, the curator approves it, and only family members with the family passphrase can see it
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
 - **Confirmation email** — you'll receive a summary of what you submitted
 
@@ -45,6 +46,7 @@ In the viewer you can:
 - Search by name — suggestions pop up as you type; pick one to jump straight to that person
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
+- **Photos** — with family details unlocked, a person's photo appears at the top of their panel. Relatives can add a photo on the form; the curator approves each one, and photos are only ever published encrypted (passphrase-only).
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Filter by branch (maternal / paternal / in-law)
 - Adjust how many generations to show with the slider

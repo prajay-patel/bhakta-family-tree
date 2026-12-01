@@ -190,6 +190,7 @@
           </select>
         </div>
       </div>
+      <div id="aPhotoField"></div>
 
       <!-- ── Dates & places ── -->
       <div class="section-divider">Dates &amp; places</div>
@@ -415,6 +416,7 @@
 <script src="js/relations.js"></script>
 <script src="js/villages.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/photo.js"></script>
 <script>
 // ── Parse URL params ──────────────────────────────────────────
 const params = new URLSearchParams(window.location.search);
@@ -500,7 +502,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const vEl = document.getElementById('aVillageOrigin');
   if (vEl && typeof attachVillageAutocomplete === 'function') {
     attachVillageAutocomplete(vEl);
-  }
+  }  PhotoField.attach('aPhotoField', 'a');
 });
 
 // ── Dynamic rows ──────────────────────────────────────────────
@@ -551,6 +553,7 @@ async function submitUpdate() {
   }
   document.getElementById('aSubmitterNameErr').textContent = '';
   document.getElementById('aSubmitterName').classList.remove('invalid');
+  if (PhotoField.check('a')) { document.getElementById('aPhotoField').scrollIntoView({ block: 'center' }); return; }
 
   showPhase('phase-submitting');
 
@@ -586,6 +589,7 @@ async function submitUpdate() {
     villageOrigin: v('aVillageOrigin')   || null,
     countryEmigrated: v('aCountryEmigrated') || null,
     currentLocation: v('aCurrentLocation') || null,
+    photo:        PhotoField.get('a'),
     dod, dodUnknown: document.getElementById('aDodUnknown').checked,
 
     // Parents

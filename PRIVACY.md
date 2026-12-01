@@ -25,6 +25,9 @@ When you submit the form, the following may be collected:
 - Village or ancestral origin
 - Country of emigration
 - The town or country someone currently lives in (never a street address)
+- Optionally, a photo of the person. The person sending it must confirm it
+  is of that person and that they have permission to share it. Photos are
+  shrunk on the sender's device before being sent.
 - Gotra (patrilineal clan)
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
 - Any notes or stories you choose to add
@@ -62,8 +65,8 @@ The processed family tree is published on this website in two tiers:
   names and nickname, gender, birth and death **year**, village (gaam), gotra,
   country emigrated to, and family links. On the family map, birthplaces and
   homes appear by country only.
-- **Family details — only with the family passphrase.** Full dates of birth
-  and death, maiden names, town-level birthplace and current home, and notes.
+- **Family details — only with the family passphrase.** Photos, full dates of
+  birth and death, maiden names, town-level birthplace and current home, and notes.
   These are stored in a separate file encrypted with AES-256 (the same
   standard banks use); the key is derived from a passphrase the curator shares
   privately with a few family members. Without the passphrase the file cannot
@@ -72,6 +75,12 @@ The processed family tree is published on this website in two tiers:
 
 Never published at all: submitters' names and email addresses, submission
 timestamps, and the curator's internal matching information.
+
+**Photos** are saved to a private folder in the curator's Google Drive and are
+not published until the curator has looked at and approved each one. Approved
+photos are shrunk to a small size and published only in encrypted form, so
+they can be seen only by family members with the passphrase. To have a photo
+removed, contact the curator — it is taken down on the next update.
 
 If you would prefer certain information not appear on the site, please note
 this when submitting or contact the curator directly.

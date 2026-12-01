@@ -113,3 +113,35 @@ function applyPrivate(nodes, data) {
     n._unlocked = true;
   });
 }
+
+// ── Photos (passphrase-only) ─────────────────────────────────
+// data/photos/<id>.bin = 12-byte IV + AES-256-GCM ciphertext of a small JPEG.
+// The key arrives inside the decrypted private data (photo_key), so photos
+// can only be seen after unlocking. Decrypted photos are cached as blob URLs.
+let photoKey = null;
+const photoCache = new Map();
+
+async function setPhotoKey(data) {
+  photoKey = null;
+  if (data && data.photo_key) {
+    photoKey = await crypto.subtle.importKey('raw', b64ToBytes(data.photo_key), 'AES-GCM', false, ['decrypt']);
+  }
+}
+
+// Photo id → object URL for an <img>, or null if it can't be shown
+async function loadPhoto(id) {
+  if (!photoKey || !id || !/^[0-9a-f]{8,64}$/.test(id)) return null;
+  if (photoCache.has(id)) return photoCache.get(id);
+  const job = (async () => {
+    try {
+      const r = await fetch(`data/photos/${id}.bin`);
+      if (!r.ok) return null;
+      const buf = new Uint8Array(await r.arrayBuffer());
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: buf.slice(0, 12), additionalData: new TextEncoder().encode(id) }, photoKey, buf.slice(12));
+      return URL.createObjectURL(new Blob([plain], { type: 'image/jpeg' }));
+    } catch (e) { return null; }
+  })();
+  photoCache.set(id, job);
+  return job;
+}

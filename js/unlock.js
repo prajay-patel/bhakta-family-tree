@@ -36,7 +36,7 @@ const FamilyUnlock = (() => {
     dlg = el('div', { class: 'fu-back', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fuTitle' }, `
       <form class="fu-box" autocomplete="off">
         <h2 id="fuTitle">🔒 Unlock family details</h2>
-        <p>Full dates, maiden names, birthplaces, where people live now and notes are only shown to family members with the passphrase. Ask the tree curator if you need it. It stays unlocked in this browser tab until you close it.</p>
+        <p>Photos, full dates, maiden names, birthplaces, where people live now and notes are only shown to family members with the passphrase. Ask the tree curator if you need it. It stays unlocked in this browser tab until you close it.</p>
         <input type="password" id="fuPass" placeholder="Family passphrase" aria-label="Family passphrase" autocomplete="current-password"/>
         <label class="fu-show"><input type="checkbox" id="fuShow" style="width:auto"/> Show passphrase</label>
         <div class="fu-err" id="fuErr" role="alert"></div>
@@ -67,7 +67,8 @@ const FamilyUnlock = (() => {
   function open() { dlg.hidden = false; setTimeout(() => dlg.querySelector('#fuPass').focus(), 30); }
   function close() { dlg.hidden = true; dlg.querySelector('#fuErr').textContent = ''; btn && btn.focus(); }
 
-  function done(data) {
+  async function done(data) {
+    await setPhotoKey(data);
     unlocked = true;
     btn.textContent = '🔓 Lock details';
     btn.title = 'Hide family details again in this tab';
