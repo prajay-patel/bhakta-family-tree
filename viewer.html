@@ -181,7 +181,7 @@ svg#tree{width:100%;height:100%;display:block}
 .sp-item .m{font-size:.72rem;color:var(--ink-soft);margin-top:1px}
 .sp-empty{font-size:.78rem;color:var(--mist)}
 
-/* "Are you related?" panel (reuses the search-panel frame) */
+/* "Are we related?" panel (reuses the search-panel frame) */
 .rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
 .rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem;position:relative}
 /* Name suggestions dropdown (typeahead) */
@@ -262,7 +262,7 @@ svg#tree{width:100%;height:100%;display:block}
     <option value="">All villages (gaam)</option>
   </select>
   <button class="tb-btn" id="btnAdvanced" onclick="toggleAdvanced()" title="Search by location, emigration, age and more">⚲ Advanced<span class="tb-count" id="advCount" hidden></span></button>
-  <button class="tb-btn" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related">⚭ Are you related?</button>
+  <button class="tb-btn" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related">⚭ Are we related?</button>
   <button class="tb-btn" id="btnUnlock" hidden title="Show full dates, maiden names, birthplaces and more (family passphrase)">🔒 Family details</button>
   <div class="topbar-sep"></div>
   <button class="tb-btn branch-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
@@ -363,10 +363,10 @@ svg#tree{width:100%;height:100%;display:block}
     </div>
   </div>
 
-  <!-- "Are you related?" panel -->
-  <div id="relPanel" class="search-panel hidden" aria-label="Are you related?">
+  <!-- "Are we related?" panel -->
+  <div id="relPanel" class="search-panel hidden" aria-label="Are we related?">
     <div class="cp-header">
-      <div class="cp-title">⚭ Are you related?</div>
+      <div class="cp-title">⚭ Are we related?</div>
       <button class="cp-close" onclick="closeRelated()" aria-label="Close">✕</button>
     </div>
     <div class="sp-body">
@@ -510,7 +510,7 @@ const criteria = { village: '', name: '', location: '', country: '',
                    ageMin: '', ageMax: '', bornFrom: '', bornTo: '',
                    status: '', gender: '', stubs: true, context: true };
 let matchIds = null;   // ids that satisfy the current search (null = no search)
-let relPathIds = null; // people on an "Are you related?" path shown on the tree (null = off)
+let relPathIds = null; // people on an "Are we related?" path shown on the tree (null = off)
 let kinGraph = null;
 let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
 
@@ -562,7 +562,7 @@ async function loadData() {
       // viewer.html?focus=<id> — opened from the family map
       const focusId = new URLSearchParams(location.search).get('focus');
       if (focusId && nodeMap[focusId]) focusOnNode(focusId);
-      // viewer.html?related=<idA>,<idB> — a shared "Are you related?" result
+      // viewer.html?related=<idA>,<idB> — a shared "Are we related?" result
       const rel = (new URLSearchParams(location.search).get('related') || '').split(',');
       if (rel.length === 2 && nodeMap[rel[0]] && nodeMap[rel[1]]) openRelated(rel[0], rel[1], true);
       return;
@@ -905,7 +905,7 @@ function redrawMoved(grp) {
   drawEdges(edgeGroup, getFocusNeighbours(focusNodeId));
 }
 function getVisibleIds() {
-  // "Are you related?" path mode: just the people on the path
+  // "Are we related?" path mode: just the people on the path
   if (relPathIds) { matchIds = new Set([relSel.a, relSel.b]); return new Set(relPathIds); }
   const ids = new Set();
   let candidates = G.nodes;
@@ -1563,7 +1563,7 @@ function toggleAdvanced() {
 }
 function closeAdvanced() { document.getElementById('searchPanel').classList.add('hidden'); }
 
-// ── Are you related? ──────────────────────────────────────────
+// ── Are we related? ──────────────────────────────────────────
 // Logic lives in js/kinship.js; this wires it to the panel and the tree.
 const relSel = { a: null, b: null };
 function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
