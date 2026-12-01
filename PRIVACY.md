@@ -24,6 +24,7 @@ When you submit the form, the following may be collected:
   members you describe
 - Village or ancestral origin
 - Country of emigration
+- The town or country someone currently lives in (never a street address)
 - Gotra (patrilineal clan)
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
 - Any notes or stories you choose to add
@@ -55,31 +56,57 @@ Google Sheet described above.
 
 Only the tree curator (Prajay Patel) can access the raw submissions.
 
-The processed family tree — which shows names, approximate dates, and
-relationships — may be shared with other family members via the viewer page
-(`viewer.html`). If you would prefer certain information not appear in the
-shared viewer, please note this when submitting or contact the curator directly.
+The processed family tree is published on this website in two tiers:
+
+- **Public — anyone visiting the site.** Enough to recognise who someone is:
+  names and nickname, gender, birth and death **year**, village (gaam), gotra,
+  country emigrated to, and family links. On the family map, birthplaces and
+  homes appear by country only.
+- **Family details — only with the family passphrase.** Full dates of birth
+  and death, maiden names, town-level birthplace and current home, and notes.
+  These are stored in a separate file encrypted with AES-256 (the same
+  standard banks use); the key is derived from a passphrase the curator shares
+  privately with a few family members. Without the passphrase the file cannot
+  be read. Once entered, the details stay visible only in that browser tab
+  until it is closed, and the passphrase itself is never saved.
+
+Never published at all: submitters' names and email addresses, submission
+timestamps, and the curator's internal matching information.
+
+If you would prefer certain information not appear on the site, please note
+this when submitting or contact the curator directly.
 
 ---
 
-## What the public viewer shows differently for living people
+## Dates of birth
 
-The viewer applies one extra protection beyond what's described above:
+- **On the public site**, everyone's dates appear as a **year** only. An
+  exact date of birth alongside a full name is commonly used to verify
+  identity (banks, government services, etc.), and so is a mother's maiden
+  name — so neither is ever in the public data.
+- **With the family passphrase**, full dates are shown (for a deceased person
+  this is standard genealogical practice; for a living person it is limited
+  to the few family members who hold the passphrase).
+- The "Add / update info" button only ever passes a birth **year** in its
+  link, even when family details are unlocked, because links can end up in
+  browser history.
 
-- **For someone who has passed away**, the viewer shows their full birth
-  and death dates, exactly as submitted. This is standard practice in
-  genealogy — precise dates carry real historical value and there's no
-  ongoing risk once someone is deceased.
-- **For someone still living**, the viewer only ever shows their birth
-  **year** — never the exact day and month. An exact date of birth
-  alongside a full name is commonly used to verify identity (banks,
-  government services, etc.), so it's deliberately left out of anything
-  publicly visible, even though the full date may have been submitted
-  and is stored privately in the curator's records.
+### The family map (`map.html`)
 
-This applies everywhere in the viewer, including the URL used by the
-"Add / update info" button — the full date of birth for a living person
-is never passed into a visible link or shown on screen.
+The map shows villages of origin, birthplaces, where people settled, and the
+routes between them. It adds further protections:
+
+- **Living people are never named on the map** — they are only counted.
+- A living person's birthplace or current home is shown at town level only
+  when **at least 3 living relatives** share that town; otherwise at state or
+  region level when at least 3 share that state or region; otherwise only the
+  country is shown.
+- Shaded countries, states and districts show only **how many** relatives are
+  there, never who.
+- Places are only ever a village, town or country — never an address.
+- Place names are matched to map positions **offline** (from a built-in list
+  derived from GeoNames), so no family place names are sent to any mapping or
+  geocoding service.
 
 ---
 
@@ -127,7 +154,10 @@ dimension and no disclosure to an indefinite number of persons.
 This site uses no cookies, no analytics, no advertising, and no tracking of
 any kind. The only external connection made when using this form is to
 Google's servers (to receive your submission) and to Google Fonts (to load
-the Playfair Display and Inter typefaces).
+the Playfair Display and Inter typefaces). The family map also loads map
+images from CARTO's map tile servers; those requests reveal only which part of
+the world is being viewed, never any family information. Country, state and
+district borders are stored on this site itself.
 
 ---
 

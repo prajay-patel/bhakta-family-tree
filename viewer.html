@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5"/>
 <script src="js/theme.js"></script>
-  <title>Bhakta Family Tree Project — Viewer</title>
+  <title>Bhakta Family Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -16,9 +16,10 @@
   --mist:#A8B8A0;--radius:6px;--t:.15s ease}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
+body{display:flex;flex-direction:column}
 
 /* Top bar */
-.topbar{height:54px;background:var(--forest-bg);display:flex;align-items:center;gap:.6rem;padding:0 1rem;flex-shrink:0;position:relative;z-index:20}
+.topbar{min-height:54px;background:var(--forest-bg);display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .6rem;padding:.45rem 1rem;flex-shrink:0;position:relative;z-index:20}
 .topbar-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--on-primary);flex-shrink:0}
 .topbar-sep{width:1px;height:22px;background:color-mix(in srgb,var(--on-primary) 20%,transparent);flex-shrink:0}
 .search-wrap{position:relative;flex:0 0 200px}
@@ -30,13 +31,18 @@ html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:1
 .tb-btn:hover{background:color-mix(in srgb,var(--on-primary) 20%,transparent)}
 .tb-btn.active{background:color-mix(in srgb,var(--gold) 35%,transparent);border-color:var(--gold)}
 .tb-spacer{flex:1}
+.tb-select{background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.78rem;padding:.28rem .5rem;max-width:170px;outline:none;cursor:pointer;font-family:inherit}
+.tb-select option{color:var(--ink);background:var(--surface)}
+.tb-select.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
+.tb-btn .tb-count[hidden]{display:none}
+.tb-btn .tb-count{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.68rem;line-height:16px;text-align:center}
 .gen-label{font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
 #genSlider{width:90px;accent-color:var(--gold)}
 .add-link{font-size:.78rem;color:var(--gold);text-decoration:none;white-space:nowrap}
 .add-link:hover{text-decoration:underline}
 
 /* Canvas */
-#canvas{width:100%;height:calc(100vh - 54px);overflow:hidden;cursor:grab;touch-action:none;position:relative}
+#canvas{width:100%;flex:1;min-height:0;overflow:hidden;overflow:clip;cursor:grab;touch-action:none;position:relative}
 #canvas.grabbing{cursor:grabbing}
 svg#tree{width:100%;height:100%;display:block}
 
@@ -47,6 +53,8 @@ svg#tree{width:100%;height:100%;display:block}
 .node-g.stub rect{fill:var(--parchment);stroke:var(--mist);stroke-dasharray:5 3}
 .node-g.focused rect{stroke:var(--gold);stroke-width:2}
 .node-g.dimmed{opacity:.2}
+.node-g.match rect{stroke:var(--gold);stroke-width:1.8}
+.node-g.context{opacity:.55}
 #canvas.arranging .node-g{cursor:move}
 .node-g.dragging rect{stroke:var(--gold);stroke-width:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
 .tb-btn[hidden]{display:none}
@@ -73,6 +81,9 @@ svg#tree{width:100%;height:100%;display:block}
 .pd-deceased{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
 .pd-living{background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
 #panelClose{float:right;background:none;border:none;cursor:pointer;color:var(--ink-soft);font-size:14px;line-height:1;margin:-2px -4px 0 0}
+.pd-notes{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d);font-size:11.5px;line-height:1.45;color:var(--ink-soft);white-space:pre-line;max-height:140px;overflow-y:auto}
+.pd-locked{margin-top:8px;font-size:10.5px;color:var(--mist)}
+.pd-locked button{font:inherit;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
 .pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:11px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
 .pd-add-btn:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
 
@@ -140,6 +151,76 @@ svg#tree{width:100%;height:100%;display:block}
 .connectors-toggle-btn{position:absolute;bottom:16px;right:60px;background:var(--gold);color:var(--on-accent);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter',sans-serif}
 .connectors-toggle-btn:hover{background:color-mix(in srgb,var(--gold) 85%,#000)}
 
+/* Advanced search panel — slides in from the right like Key Connectors */
+.search-panel{position:absolute;top:0;right:0;width:310px;height:100%;background:var(--surface);border-left:1px solid var(--parchment-d);z-index:16;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:-2px 0 12px rgba(0,0,0,.08)}
+.search-panel.hidden{transform:translateX(310px);box-shadow:none}
+.sp-body{padding:.9rem 1rem;overflow-y:auto;flex:1;font-size:12.5px;color:var(--ink-soft)}
+.sp-field{display:flex;flex-direction:column;gap:3px;margin-bottom:.65rem}
+.sp-field label,.sp-label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.sp-field input,.sp-field select{width:100%;font:inherit;font-size:.82rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.34rem .5rem;outline:none}
+.sp-field input:focus,.sp-field select:focus{border-color:var(--forest);background:var(--surface)}
+.sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.sp-seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--parchment-d);border-radius:var(--radius);overflow:hidden;background:var(--parchment)}
+.sp-seg label{position:relative;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:400}
+.sp-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sp-seg span{display:block;text-align:center;font-size:.8rem;padding:.36rem .3rem;color:var(--ink-soft);border-left:1px solid var(--parchment-d)}
+.sp-seg label:first-child span{border-left:none}
+.sp-seg input:checked + span{background:var(--forest-bg);color:var(--on-primary);font-weight:500}
+.sp-seg input:focus-visible + span{outline:2px solid var(--gold);outline-offset:-2px}
+.sp-hint{font-size:.7rem;color:var(--mist);font-style:italic}
+.sp-check{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-soft);margin-bottom:.4rem;cursor:pointer}
+.sp-check input{accent-color:var(--forest)}
+.sp-actions{display:flex;gap:.5rem;margin:.3rem 0 .9rem}
+.sp-btn{flex:1;font:inherit;font-size:.78rem;padding:.38rem .6rem;border-radius:var(--radius);cursor:pointer;border:1px solid var(--forest);background:var(--surface);color:var(--forest)}
+.sp-btn:hover{background:color-mix(in srgb,var(--forest) 8%,var(--surface))}
+.sp-summary{font-size:.78rem;color:var(--ink);font-weight:500;margin-bottom:.45rem;padding-top:.6rem;border-top:.5px solid var(--parchment-d)}
+.sp-results{display:flex;flex-direction:column;gap:.35rem}
+.sp-item{display:block;width:100%;text-align:left;font:inherit;padding:.45rem .6rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--parchment);cursor:pointer;color:inherit}
+.sp-item:hover{border-color:var(--gold);background:var(--surface)}
+.sp-item .n{font-size:.84rem;font-weight:500;color:var(--ink)}
+.sp-item .m{font-size:.72rem;color:var(--ink-soft);margin-top:1px}
+.sp-empty{font-size:.78rem;color:var(--mist)}
+
+/* "Are we related?" panel (reuses the search-panel frame) */
+.rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
+.rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem;position:relative}
+/* Name suggestions dropdown (typeahead) */
+.ta-list{position:absolute;left:0;right:0;top:100%;margin-top:3px;min-width:240px;max-height:min(320px,60vh);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:40;padding:4px;list-style:none}
+.ta-list[hidden]{display:none}
+.ta-item{padding:.4rem .55rem;border-radius:6px;cursor:pointer;line-height:1.3}
+.ta-item .n{font-size:.84rem;color:var(--ink);font-weight:500}
+.ta-item .m{font-size:.7rem;color:var(--ink-soft)}
+.ta-item mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+.ta-item.active,.ta-item:hover{background:color-mix(in srgb,var(--forest) 10%,var(--surface))}
+.ta-empty{padding:.45rem .55rem;font-size:.76rem;color:var(--mist)}
+.rel-pick label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.rel-pick input{width:100%;font:inherit;font-size:.84rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.38rem .55rem;outline:none}
+.rel-pick input:focus{border-color:var(--forest);background:var(--surface)}
+.rel-choices{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.2rem}
+.rel-choices button{font:inherit;font-size:.74rem;padding:.2rem .5rem;border-radius:12px;border:1px solid var(--gold);background:var(--surface);color:var(--ink);cursor:pointer}
+.rel-err{font-size:.74rem;color:var(--rust)}
+.rel-actions{display:flex;gap:.5rem;margin:.4rem 0 .9rem}
+.rel-actions .primary{background:var(--forest-bg);color:var(--on-primary);border-color:var(--forest-bg)}
+.rel-actions .primary:hover{background:var(--forest-l)}
+.rel-result{border-top:.5px solid var(--parchment-d);padding-top:.8rem}
+.rel-head{font-family:'Playfair Display',serif;font-size:1.02rem;color:var(--ink);line-height:1.35}
+.rel-head b{color:var(--forest);font-weight:600}
+.rel-gu{font-size:.8rem;color:var(--ink-soft);margin-top:.25rem}
+.rel-gu b{color:var(--gold);font-weight:600}
+.rel-kind{display:inline-block;font-size:.68rem;padding:1px 8px;border-radius:10px;margin-top:.45rem;background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
+.rel-kind.none{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
+.rel-note{font-size:.78rem;line-height:1.5;margin-top:.5rem;color:var(--ink-soft)}
+.rel-steps{list-style:none;margin:.7rem 0 .2rem;padding:0;border-left:2px solid var(--gold);margin-left:.4rem}
+.rel-steps li{position:relative;padding:.18rem 0 .18rem .75rem;font-size:.8rem}
+.rel-steps li::before{content:'';position:absolute;left:-5px;top:.55rem;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--gold)}
+.rel-steps .rel-w{color:var(--mist);font-size:.72rem}
+.rel-steps button{font:inherit;background:none;border:none;padding:0;color:var(--forest);font-weight:500;cursor:pointer;text-align:left}
+.rel-steps button:hover{text-decoration:underline}
+#relChip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;background:var(--forest-bg);color:var(--on-primary);border-radius:20px;padding:.35rem .5rem .35rem .9rem;font-size:.78rem;display:flex;align-items:center;gap:.6rem;box-shadow:0 2px 10px rgba(0,0,0,.15);max-width:calc(100% - 24px)}
+#relChip[hidden]{display:none}
+#relChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#relChip button{font:inherit;font-size:.74rem;border:none;border-radius:14px;padding:.2rem .65rem;background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary);cursor:pointer;white-space:nowrap}
+
 /* Toast */
 #toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--forest-bg) 92%,transparent);color:var(--on-primary);padding:6px 14px;border-radius:20px;font-size:12px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
@@ -157,6 +238,9 @@ svg#tree{width:100%;height:100%;display:block}
   .gen-label,.topbar-sep{display:none}
   .connectors-panel{width:calc(100vw - 24px)}
   .connectors-panel.hidden{transform:translateX(calc(100vw - 24px))}
+  .search-panel{width:100vw}
+  .search-panel.hidden{transform:translateX(100vw)}
+  .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
   .history-toggle-btn{bottom:16px;left:16px;font-size:.72rem;padding:.36rem .7rem}
   .connectors-toggle-btn{bottom:16px;right:16px;font-size:.72rem;padding:.36rem .7rem}
@@ -168,17 +252,23 @@ svg#tree{width:100%;height:100%;display:block}
 
 <!-- Top bar -->
 <div class="topbar">
-  <span class="topbar-title">❧ Bhakta Family Tree Project</span>
+  <span class="topbar-title">❧ Bhakta Family Tree</span>
   <div class="topbar-sep"></div>
   <div class="search-wrap">
     <span class="search-icon">⌕</span>
-    <input type="text" id="searchInput" placeholder="Search name…" oninput="onSearch(this.value)"/>
+    <input type="text" id="searchInput" placeholder="Search name…" autocomplete="off" oninput="onSearch(this.value)"/>
   </div>
+  <select id="villageFilter" class="tb-select" onchange="setVillage(this.value)" aria-label="Filter by village (gaam)" title="Show people from a village (gaam)">
+    <option value="">All villages (gaam)</option>
+  </select>
+  <button class="tb-btn" id="btnAdvanced" onclick="toggleAdvanced()" title="Search by location, emigration, age and more">⚲ Advanced<span class="tb-count" id="advCount" hidden></span></button>
+  <button class="tb-btn" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related">⚭ Are we related?</button>
+  <button class="tb-btn" id="btnUnlock" hidden title="Show full dates, maiden names, birthplaces and more (family passphrase)">🔒 Family details</button>
   <div class="topbar-sep"></div>
-  <button class="tb-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
-  <button class="tb-btn"        id="btnMaternal"  onclick="setFilter('maternal',this)">Maternal</button>
-  <button class="tb-btn"        id="btnPaternal"  onclick="setFilter('paternal',this)">Paternal</button>
-  <button class="tb-btn"        id="btnInlaw"     onclick="setFilter('inlaw',this)">In-law</button>
+  <button class="tb-btn branch-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
+  <button class="tb-btn branch-btn"        id="btnMaternal"  onclick="setFilter('maternal',this)">Maternal</button>
+  <button class="tb-btn branch-btn"        id="btnPaternal"  onclick="setFilter('paternal',this)">Paternal</button>
+  <button class="tb-btn branch-btn"        id="btnInlaw"     onclick="setFilter('inlaw',this)">In-law</button>
   <div class="topbar-sep"></div>
   <span class="gen-label">Generations</span>
   <input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)"/>
@@ -189,6 +279,7 @@ svg#tree{width:100%;height:100%;display:block}
   <button class="tb-btn" id="btnArrange" onclick="toggleArrange()" title="Drag people to rearrange the tree">✥ Arrange</button>
   <button class="tb-btn" id="btnResetLayout" onclick="resetArrangement()" title="Undo your manual arrangement" hidden>↺ Reset layout</button>
   <div class="tb-spacer"></div>
+  <a class="add-link" href="map.html">Family map</a>
   <a class="add-link" href="index.html">+ Add member</a>
   <a class="add-link" href="history.html" target="_blank" rel="noopener" style="color:var(--gold)">Our History</a>
   <a class="add-link" href="PRIVACY.md" target="_blank" rel="noopener" style="opacity:.7">Privacy</a>
@@ -205,10 +296,15 @@ svg#tree{width:100%;height:100%;display:block}
     <div class="pd-row"><span class="pd-label">Born</span><span class="pd-val" id="pdBorn">—</span></div>
     <div class="pd-row"><span class="pd-label">Died</span><span class="pd-val" id="pdDied">—</span></div>
     <div class="pd-row"><span class="pd-label">Village</span><span class="pd-val" id="pdVillage">—</span></div>
-    <div class="pd-row"><span class="pd-label">Country</span><span class="pd-val" id="pdCountry">—</span></div>
-    <div class="pd-row"><span class="pd-label">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
+    <div class="pd-row"><span class="pd-label">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
+    <div class="pd-row" id="pdLocationRow"><span class="pd-label">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
+    <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
+    <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
     <div class="pd-row"><span class="pd-label">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
+    <div class="pd-row" id="pdGotraRow"><span class="pd-label">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
     <div class="pd-row"><span class="pd-label">Sources</span><span class="pd-val" id="pdSources">—</span></div>
+    <div class="pd-notes" id="pdNotes" hidden></div>
+    <div class="pd-locked" id="pdLocked" hidden>🔒 More details for family members — <button type="button" onclick="document.getElementById('btnUnlock').click()">unlock</button></div>
     <a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a>
   </div>
 
@@ -267,6 +363,97 @@ svg#tree{width:100%;height:100%;display:block}
     </div>
   </div>
 
+  <!-- "Are we related?" panel -->
+  <div id="relPanel" class="search-panel hidden" aria-label="Are we related?">
+    <div class="cp-header">
+      <div class="cp-title">⚭ Are we related?</div>
+      <button class="cp-close" onclick="closeRelated()" aria-label="Close">✕</button>
+    </div>
+    <div class="sp-body">
+      <p class="rel-intro">Pick two people to see whether — and how — they're connected in the tree.</p>
+      <div class="rel-pick">
+        <label for="relA">First person</label>
+        <input type="text" id="relA" placeholder="Start typing a name…" autocomplete="off"/>
+        <div class="rel-choices" id="relAChoices"></div>
+      </div>
+      <div class="rel-pick">
+        <label for="relB">Second person</label>
+        <input type="text" id="relB" placeholder="Start typing a name…" autocomplete="off"/>
+        <div class="rel-choices" id="relBChoices"></div>
+      </div>
+      <div class="rel-err" id="relErr"></div>
+      <div class="rel-actions">
+        <button class="sp-btn primary" onclick="checkRelated()">Check</button>
+        <button class="sp-btn" onclick="swapRelated()" title="Swap the two people">⇅ Swap</button>
+      </div>
+      <div class="rel-result" id="relResult" hidden></div>
+    </div>
+  </div>
+  <div id="relChip" hidden><span id="relChipText"></span><button onclick="clearRelPath()">✕ Show whole tree</button></div>
+
+  <!-- Advanced search panel -->
+  <div id="searchPanel" class="search-panel hidden" aria-label="Advanced search">
+    <div class="cp-header">
+      <div class="cp-title">⚲ Advanced search</div>
+      <button class="cp-close" onclick="closeAdvanced()" aria-label="Close">✕</button>
+    </div>
+    <div class="sp-body">
+      <div class="sp-field">
+        <label for="advName">Name</label>
+        <input type="text" id="advName" placeholder="Any part of a name" oninput="onAdvancedInput()"/>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" id="advStatusLabel">Dead or alive</span>
+        <div class="sp-seg" role="radiogroup" aria-labelledby="advStatusLabel">
+          <label><input type="radio" name="advStatus" value="" checked onchange="onAdvancedInput()"/><span>Either</span></label>
+          <label><input type="radio" name="advStatus" value="living" onchange="onAdvancedInput()"/><span>Alive</span></label>
+          <label><input type="radio" name="advStatus" value="deceased" onchange="onAdvancedInput()"/><span>Deceased</span></label>
+        </div>
+      </div>
+      <div class="sp-field">
+        <label for="advVillage">Village (gaam)</label>
+        <select id="advVillage" onchange="setVillage(this.value)"><option value="">Any village</option></select>
+      </div>
+      <div class="sp-field">
+        <label for="advLocation">Currently lives in</label>
+        <input type="text" id="advLocation" placeholder="City or country, e.g. Leicester" oninput="onAdvancedInput()"/>
+        <span class="sp-hint">Uses the country emigrated to when no current location was given.</span>
+      </div>
+      <div class="sp-field">
+        <label for="advCountry">Emigrated to</label>
+        <select id="advCountry" onchange="onAdvancedInput()"><option value="">Any country</option></select>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label">Age</span>
+        <div class="sp-pair">
+          <input type="number" id="advAgeMin" min="0" max="130" placeholder="From" aria-label="Minimum age" oninput="onAdvancedInput()"/>
+          <input type="number" id="advAgeMax" min="0" max="130" placeholder="To" aria-label="Maximum age" oninput="onAdvancedInput()"/>
+        </div>
+        <span class="sp-hint">Age today, or age at death for those who have passed.</span>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label">Born between</span>
+        <div class="sp-pair">
+          <input type="number" id="advBornFrom" min="1700" max="2100" placeholder="Year" aria-label="Born from year" oninput="onAdvancedInput()"/>
+          <input type="number" id="advBornTo" min="1700" max="2100" placeholder="Year" aria-label="Born to year" oninput="onAdvancedInput()"/>
+        </div>
+      </div>
+      <div class="sp-field">
+        <label for="advGender">Gender</label>
+        <select id="advGender" onchange="onAdvancedInput()">
+          <option value="">Any</option><option value="female">Female</option><option value="male">Male</option>
+        </select>
+      </div>
+      <label class="sp-check"><input type="checkbox" id="advStubs" checked onchange="onAdvancedInput()"/>Include placeholder (stub) people</label>
+      <label class="sp-check"><input type="checkbox" id="advContext" checked onchange="onAdvancedInput()"/>Show their close relatives on the tree</label>
+      <div class="sp-actions">
+        <button class="sp-btn" onclick="clearCriteria()">Clear all</button>
+      </div>
+      <div class="sp-summary" id="advSummary">Set any filter above to find people.</div>
+      <div class="sp-results" id="advResults"></div>
+    </div>
+  </div>
+
   <button class="history-toggle-btn" onclick="toggleHistory()" title="Our Family History">❧ History</button>
   <button class="connectors-toggle-btn" onclick="toggleConnectors()" title="Key Connectors">★ Connectors</button>
   <div class="zoom-btns">
@@ -289,6 +476,9 @@ svg#tree{width:100%;height:100%;display:block}
 </div>
 <div id="toast"></div>
 
+<script src="js/treedata.js"></script>
+<script src="js/unlock.js"></script>
+<script src="js/kinship.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
 const DECODE_KEY = 137;
@@ -315,6 +505,13 @@ let currentFilter = 'all';
 let currentGenDepth = 6;
 let focusNodeId = null;
 let searchTerm = '';
+// Village drop-down + advanced search. Empty string = no filter.
+const criteria = { village: '', name: '', location: '', country: '',
+                   ageMin: '', ageMax: '', bornFrom: '', bornTo: '',
+                   status: '', gender: '', stubs: true, context: true };
+let matchIds = null;   // ids that satisfy the current search (null = no search)
+let relPathIds = null; // people on an "Are we related?" path shown on the tree (null = off)
+let kinGraph = null;
 let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
 
 async function loadData() {
@@ -356,9 +553,18 @@ async function loadData() {
       G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
       document.getElementById('emptyState').style.display = 'none';
       computeNodeDegrees();
+      populateSearchOptions();
       populateConnectorsPanel();
+      initRelated();
+      FamilyUnlock.init(document.getElementById('btnUnlock'), onPrivateUnlocked);
       initZoom();
       buildLayout();  // buildLayout calls render() then centerGraph()
+      // viewer.html?focus=<id> — opened from the family map
+      const focusId = new URLSearchParams(location.search).get('focus');
+      if (focusId && nodeMap[focusId]) focusOnNode(focusId);
+      // viewer.html?related=<idA>,<idB> — a shared "Are we related?" result
+      const rel = (new URLSearchParams(location.search).get('related') || '').split(',');
+      if (rel.length === 2 && nodeMap[rel[0]] && nodeMap[rel[1]]) openRelated(rel[0], rel[1], true);
       return;
 
     } catch(e) {
@@ -429,6 +635,7 @@ function populateConnectorsPanel() {
 
 function toggleConnectors() {
   document.getElementById('connectorsPanel').classList.toggle('hidden');
+  closeAdvanced(); closeRelated();
 }
 function closeConnectors() {
   document.getElementById('connectorsPanel').classList.add('hidden');
@@ -440,8 +647,11 @@ function focusOnNode(id) {
   const inView = layoutNodes.some(n => n.id === id);
   if (!inView) {
     currentFilter = 'all';
-    document.querySelectorAll('.tb-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.branch-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('btnAll')?.classList.add('active');
+    resetCriteria();
+    relPathIds = null;
+    document.getElementById('relChip').hidden = true;
     currentGenDepth = 6;
     const slider = document.getElementById('genSlider');
     if (slider) slider.value = 6;
@@ -695,6 +905,8 @@ function redrawMoved(grp) {
   drawEdges(edgeGroup, getFocusNeighbours(focusNodeId));
 }
 function getVisibleIds() {
+  // "Are we related?" path mode: just the people on the path
+  if (relPathIds) { matchIds = new Set([relSel.a, relSel.b]); return new Set(relPathIds); }
   const ids = new Set();
   let candidates = G.nodes;
 
@@ -706,21 +918,19 @@ function getVisibleIds() {
     });
   }
 
-  // Search filter
-  if (searchTerm) {
-    const q = searchTerm.toLowerCase();
-    candidates = candidates.filter(n => {
-      const name = (n.display_name || n.first_name || '').toLowerCase();
-      const alias = (n.alias || '').toLowerCase();
-      return name.includes(q) || alias.includes(q);
-    });
-    // When searching, also include direct relatives of matches
-    const matchIds = new Set(candidates.map(n => n.id));
-    G.edges.forEach(e => {
-      const src = e.source || e.from, tgt = e.target || e.to;
-      if (matchIds.has(src)) ids.add(tgt);
-      if (matchIds.has(tgt)) ids.add(src);
-    });
+  // Name search, village drop-down and advanced search
+  matchIds = null;
+  if (searchTerm || criteriaActive()) {
+    candidates = candidates.filter(n => nameMatches(n, searchTerm) && matchesCriteria(n));
+    matchIds = new Set(candidates.map(n => n.id));
+    // Also include direct relatives of matches, for context
+    if (criteria.context) {
+      G.edges.forEach(e => {
+        const src = e.source || e.from, tgt = e.target || e.to;
+        if (matchIds.has(src)) ids.add(tgt);
+        if (matchIds.has(tgt)) ids.add(src);
+      });
+    }
   }
 
   // Generation depth from focused node
@@ -990,7 +1200,9 @@ function render() {
     const isFocused = n.id === focusNodeId;
     const isDimmed  = focusNodeId && !focusedNeighbours.has(n.id);
 
-    const cls = `node-g ${isStub ? 'stub' : 'confirmed'}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}`;
+    const isMatch   = matchIds && matchIds.has(n.id);
+    const isContext = matchIds && !relPathIds && !isMatch && !isDimmed && !isFocused;
+    const cls = `node-g ${isStub ? 'stub' : 'confirmed'}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}${isMatch ? ' match' : ''}${isContext ? ' context' : ''}`;
     const g = nodeGroup.append('g').attr('class', cls)
       .attr('data-id', n.id)
       .attr('transform', `translate(${x - NODE_W/2},${y - NODE_H/2})`)
@@ -1076,7 +1288,7 @@ function displayBirthInfo(n) {
   if (n.dob_unknown) return null;
   const raw = n.dob || (n.birth_year ? String(n.birth_year) : '');
   if (!raw) return null;
-  if (isLiving) {
+  if (isLiving && !n._unlocked) {   // unlocked = family member with the passphrase
     const yearMatch = String(raw).match(/(\d{4})/);
     return yearMatch ? yearMatch[1] : raw;
   }
@@ -1097,9 +1309,20 @@ function openPanel(n) {
   set('pdDied',    dod);
   set('pdVillage', n.village_origin || n.village_of_origin);
   set('pdCountry', n.country_emigrated);
+  set('pdLocation', n.current_location);
+  document.getElementById('pdLocationRow').hidden = !n.current_location;
+  set('pdBirthPlace', n.birth_place);
+  document.getElementById('pdBirthPlaceRow').hidden = !n.birth_place;
+  set('pdMaiden', n.maiden_name);
+  document.getElementById('pdMaidenRow').hidden = !n.maiden_name;
+  const notes = document.getElementById('pdNotes');
+  notes.textContent = n.notes || ''; notes.hidden = !n.notes;
+  document.getElementById('pdLocked').hidden = isStub || n._unlocked || document.getElementById('btnUnlock').hidden;
   set('pdGotra',   n.gotra);
+  document.getElementById('pdGotraRow').hidden = !n.gotra;
   set('pdBranch',  n.relation_branch || n.branch);
-  set('pdSources', n._submission_count ? `${n._submission_count} submission${n._submission_count>1?'s':''}` : '1 submission');
+  const nsrc = n.source_count || n._submission_count || 1;
+  set('pdSources', `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
   // Build add.html URL with all known node data. Uses the same
   // privacy-restricted dob (year-only for living people) since this
   // shows up in the browser address bar and history before add.html
@@ -1107,7 +1330,7 @@ function openPanel(n) {
   const addParams = new URLSearchParams({
     node:    n.id || n.node_id || '',
     name:    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '',
-    dob:     dob || '',
+    dob:     (dob && String(dob).match(/\d{4}/)) ? String(dob).match(/\d{4}/)[0] : '',   // year only, even when unlocked
     village: n.village_origin || n.village_of_origin || '',
     branch:  n.relation_branch || n.branch || '',
     rel:     n.relation_key || '',
@@ -1131,7 +1354,7 @@ function closePanel() {
 // ── Controls ──────────────────────────────────────────────────
 function setFilter(f, btn) {
   currentFilter = f;
-  document.querySelectorAll('.tb-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.branch-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   buildLayout();
 }
@@ -1144,10 +1367,478 @@ function onGenSlider(v) {
 
 function onSearch(q) {
   searchTerm = q;
-  if (!q) { buildLayout(); return; }
+  const adv = document.getElementById('advName');
+  if (adv && adv.value !== q) adv.value = q;
   buildLayout();
-  if (layoutNodes.length > 0) toast(`Found ${layoutNodes.length} match${layoutNodes.length!==1?'es':''}`);
+  updateSearchResults();
+  if (q && matchIds) toast(`Found ${matchIds.size} match${matchIds.size !== 1 ? 'es' : ''}`);
 }
+
+// ── Village drop-down & advanced search ───────────────────────
+const THIS_YEAR = new Date().getFullYear();
+
+function villageOf(n) { return (n.village_origin || n.village_of_origin || '').split(',')[0].trim(); }
+function yearIn(v) { const m = String(v || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/); return m ? +m[1] : null; }
+function birthYearOf(n) {
+  if (n.dob_unknown) return null;
+  if (n.birth_year) return +n.birth_year;
+  const y = yearIn(n.dob);
+  if (y) return y;
+  const age = parseInt(n.approx_age, 10);
+  return isNaN(age) ? null : THIS_YEAR - age;
+}
+function isDeceasedNode(n) { return !!(n.dod || n.dod_unknown); }
+// Age today, or age at death for people who have passed.
+function ageOf(n) {
+  const by = birthYearOf(n);
+  if (!by) return null;
+  if (isDeceasedNode(n)) { const dy = yearIn(n.dod); return dy ? dy - by : null; }
+  return THIS_YEAR - by;
+}
+function locationOf(n) { return n.current_location || n.country_emigrated || ''; }
+
+function nameMatches(n, q) {
+  if (!q) return true;
+  q = q.toLowerCase();
+  return [n.display_name, n.first_name, n.alias, n.maiden_name]
+    .some(v => (v || '').toLowerCase().includes(q));
+}
+
+function criteriaActive() {
+  const c = criteria;
+  return !!(c.village || c.name || c.location || c.country || c.ageMin !== '' || c.ageMax !== ''
+            || c.bornFrom !== '' || c.bornTo !== '' || c.status || c.gender || !c.stubs);
+}
+function criteriaCount() {
+  const c = criteria;
+  return [c.village, c.name, c.location, c.country, c.ageMin !== '' || c.ageMax !== '',
+          c.bornFrom !== '' || c.bornTo !== '', c.status, c.gender, !c.stubs].filter(Boolean).length;
+}
+
+function matchesCriteria(n) {
+  const c = criteria;
+  if (!c.stubs && n.is_stub) return false;
+  if (c.village && villageOf(n).toLowerCase() !== c.village.toLowerCase()) return false;
+  if (!nameMatches(n, c.name)) return false;
+  if (c.location && !locationOf(n).toLowerCase().includes(c.location.toLowerCase())) return false;
+  if (c.country && (n.country_emigrated || '').toLowerCase() !== c.country.toLowerCase()) return false;
+  if (c.status === 'living' && isDeceasedNode(n)) return false;
+  if (c.status === 'deceased' && !isDeceasedNode(n)) return false;
+  if (c.gender && (n.gender || '').toLowerCase() !== c.gender) return false;
+  if (c.ageMin !== '' || c.ageMax !== '') {
+    const a = ageOf(n);
+    if (a === null) return false;
+    if (c.ageMin !== '' && a < +c.ageMin) return false;
+    if (c.ageMax !== '' && a > +c.ageMax) return false;
+  }
+  if (c.bornFrom !== '' || c.bornTo !== '') {
+    const by = birthYearOf(n);
+    if (by === null) return false;
+    if (c.bornFrom !== '' && by < +c.bornFrom) return false;
+    if (c.bornTo !== '' && by > +c.bornTo) return false;
+  }
+  return true;
+}
+
+// Fill the village and country drop-downs from the people in the tree.
+function populateSearchOptions() {
+  const tally = getter => {
+    const counts = {};
+    G.nodes.forEach(n => { const v = getter(n); if (v) counts[v] = (counts[v] || 0) + 1; });
+    return Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
+  };
+  const fill = (id, first, entries) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    sel.appendChild(new Option(first, ''));
+    entries.forEach(([v, k]) => sel.appendChild(new Option(`${v} (${k})`, v)));
+  };
+  const villages = tally(villageOf);
+  fill('villageFilter', villages.length ? 'All villages (gaam)' : 'No villages recorded yet', villages);
+  fill('advVillage', 'Any village', villages);
+  fill('advCountry', 'Any country', tally(n => n.country_emigrated));
+}
+
+function setVillage(v) {
+  criteria.village = v;
+  ['villageFilter', 'advVillage'].forEach(id => { const el = document.getElementById(id); if (el) el.value = v; });
+  applyCriteria();
+  if (v && matchIds) toast(`${matchIds.size} ${matchIds.size === 1 ? 'person' : 'people'} from ${v}`);
+}
+
+function onAdvancedInput() {
+  const val = id => (document.getElementById(id)?.value || '').trim();
+  criteria.name     = val('advName');
+  criteria.location = val('advLocation');
+  criteria.country  = val('advCountry');
+  criteria.ageMin   = val('advAgeMin');
+  criteria.ageMax   = val('advAgeMax');
+  criteria.bornFrom = val('advBornFrom');
+  criteria.bornTo   = val('advBornTo');
+  criteria.status   = document.querySelector('input[name="advStatus"]:checked')?.value || '';
+  criteria.gender   = val('advGender');
+  criteria.stubs    = document.getElementById('advStubs').checked;
+  criteria.context  = document.getElementById('advContext').checked;
+  applyCriteria();
+}
+
+function applyCriteria() {
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  needsCenter = true;      // re-fit the view around the filtered tree
+  buildLayout();
+  updateSearchResults();
+}
+
+function resetCriteria() {
+  Object.assign(criteria, { village: '', name: '', location: '', country: '', ageMin: '', ageMax: '',
+                            bornFrom: '', bornTo: '', status: '', gender: '', stubs: true, context: true });
+  ['villageFilter', 'advVillage', 'advName', 'advLocation', 'advCountry', 'advAgeMin', 'advAgeMax',
+   'advBornFrom', 'advBornTo', 'advGender'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  ['advStubs', 'advContext'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = true; });
+  const either = document.querySelector('input[name="advStatus"][value=""]'); if (either) either.checked = true;
+  updateSearchResults();
+}
+
+function clearCriteria() {
+  resetCriteria();
+  searchTerm = '';
+  const s = document.getElementById('searchInput'); if (s) s.value = '';
+  applyCriteria();
+}
+
+function updateSearchResults() {
+  const n = criteriaCount();
+  const badge = document.getElementById('advCount');
+  if (badge) { badge.hidden = !n; badge.textContent = n; }
+  document.getElementById('btnAdvanced')?.classList.toggle('active', !!n);
+  document.getElementById('villageFilter')?.classList.toggle('active', !!criteria.village);
+
+  const summary = document.getElementById('advSummary');
+  const list = document.getElementById('advResults');
+  if (!summary || !list) return;
+  list.innerHTML = '';
+  if (!criteriaActive() && !searchTerm) { summary.textContent = 'Set any filter above to find people.'; return; }
+
+  const hits = G.nodes.filter(p => nameMatches(p, searchTerm) && matchesCriteria(p))
+    .sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
+                    || (a.display_name || '').localeCompare(b.display_name || ''));
+  summary.textContent = hits.length
+    ? `${hits.length} ${hits.length === 1 ? 'person matches' : 'people match'} — tap one to find them on the tree`
+    : 'Nobody matches those filters yet.';
+  hits.slice(0, 200).forEach(p => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'sp-item';
+    const nm = document.createElement('div'); nm.className = 'n';
+    nm.textContent = p.display_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Unknown';
+    const by = displayBirthInfo(p);
+    const age = ageOf(p);
+    const meta = [by && `b. ${String(by).slice(-4)}`, age !== null && !isDeceasedNode(p) && `age ${age}`,
+                  isDeceasedNode(p) ? 'deceased' : (!p.is_stub && 'alive'), villageOf(p), p.current_location || p.country_emigrated,
+                  p.is_stub && 'stub'].filter(Boolean).join(' · ');
+    const mt = document.createElement('div'); mt.className = 'm'; mt.textContent = meta || '\u00a0';
+    item.append(nm, mt);
+    item.addEventListener('click', () => {
+      if (window.matchMedia('(max-width:600px)').matches) closeAdvanced();
+      focusOnNode(p.id);
+    });
+    list.appendChild(item);
+  });
+  if (hits.length > 200) {
+    const more = document.createElement('p'); more.className = 'sp-empty';
+    more.textContent = `Showing the first 200 — narrow the filters to see the rest.`;
+    list.appendChild(more);
+  }
+}
+
+function toggleAdvanced() {
+  const panel = document.getElementById('searchPanel');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden');
+  if (opening) { closeConnectors(); closeRelated(); updateSearchResults(); }
+}
+function closeAdvanced() { document.getElementById('searchPanel').classList.add('hidden'); }
+
+// ── Are we related? ──────────────────────────────────────────
+// Logic lives in js/kinship.js; this wires it to the panel and the tree.
+const relSel = { a: null, b: null };
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let relLabelToId = {};
+
+function personLabel(n) {
+  const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+  const by = displayBirthInfo(n);
+  const extra = [by && `b. ${String(by).slice(-4)}`, villageOf(n)].filter(Boolean).join(', ');
+  return extra ? `${name} (${extra})` : name;
+}
+
+function initRelated() {
+  kinGraph = buildKinGraph(G.nodes, G.edges);
+  relLabelToId = {};
+  const counts = {};
+  const labels = G.nodes.map(n => { const l = personLabel(n); counts[l] = (counts[l] || 0) + 1; return [n, l]; });
+  labels.forEach(([n, l]) => {
+    const label = counts[l] > 1 ? `${l} #${n.id.slice(0, 4)}` : l;   // keep identical labels apart
+    relLabelToId[label] = n.id;
+  });
+  [['relA', 'a'], ['relB', 'b']].forEach(([id, slot]) => {
+    const input = document.getElementById(id);
+    attachTypeahead(input, n => {
+      const label = personLabel(n);
+      input.value = label; relLabelToId[label] = n.id; relSel[slot] = n.id;
+      document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices').innerHTML = '';
+      const other = document.getElementById(slot === 'a' ? 'relB' : 'relA');
+      if (other.value.trim()) checkRelated(); else other.focus();
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') checkRelated(); });
+  });
+  // Top-bar search: picking a suggestion jumps to that person
+  attachTypeahead(document.getElementById('searchInput'), n => {
+    const input = document.getElementById('searchInput');
+    input.value = '';
+    onSearch('');
+    focusOnNode(n.id);
+  });
+}
+
+// ── Name suggestions (typeahead) ──────────────────────────────
+// A dropdown of matching people under a text box: up/down + Enter, click
+// or tap to pick; Esc closes. Names starting with the typed text come first.
+let taSeq = 0;
+function attachTypeahead(input, onPick) {
+  const list = document.createElement('ul');
+  list.className = 'ta-list'; list.hidden = true; list.id = `ta-${++taSeq}`;
+  list.setAttribute('role', 'listbox');
+  input.parentElement.appendChild(list);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'false');
+  let items = [], active = -1;
+
+  const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const setActive = i => {
+    active = i;
+    [...list.children].forEach((li, j) => li.classList.toggle('active', j === i));
+    const li = list.children[i];
+    if (li && li.id) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+  };
+  const pick = i => { const n = items[i]; if (!n) return; close(); onPick(n); };
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    items = q ? suggestPeople(q) : [];
+    list.innerHTML = '';
+    if (!q) { close(); return; }
+    if (!items.length) {
+      const li = document.createElement('li'); li.className = 'ta-empty';
+      li.textContent = 'No one by that name yet';
+      list.appendChild(li);
+    }
+    items.forEach((n, i) => {
+      const li = document.createElement('li');
+      li.className = 'ta-item'; li.id = `${list.id}-${i}`; li.setAttribute('role', 'option');
+      const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+      const by = displayBirthInfo(n);
+      const meta = [by && `b. ${String(by).slice(-4)}`, isDeceasedNode(n) && 'deceased', villageOf(n), n.alias && `“${n.alias}”`, n.is_stub && 'stub']
+        .filter(Boolean).join(' · ');
+      li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
+      li.addEventListener('mousedown', e => { e.preventDefault(); pick(i); });   // before the box loses focus
+      list.appendChild(li);
+    });
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    setActive(items.length ? 0 : -1);
+  });
+  input.addEventListener('keydown', e => {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(items.length - 1, active + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(0, active - 1)); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(active); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+}
+
+// People whose name matches the typed text, best matches first
+function suggestPeople(q, limit = 8) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const scored = [];
+  G.nodes.forEach(n => {
+    const name = (n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ')).toLowerCase();
+    const words = name.split(/\s+/);
+    const extra = [n.alias, n.maiden_name].filter(Boolean).join(' ').toLowerCase();
+    const extraWords = extra.split(/\s+/).filter(Boolean);
+    let score = null;
+    if (name.startsWith(toks.join(' '))) score = 0;
+    else if (toks.every(t => words.some(w => w.startsWith(t)))) score = 1;
+    else if (name.includes(q.toLowerCase())) score = 2;
+    else if (toks.every(t => extraWords.some(w => w.startsWith(t)) || words.some(w => w.startsWith(t)))) score = 3;
+    if (score !== null) scored.push({ n, score, name });
+  });
+  scored.sort((a, b) => a.score - b.score || (n => n.is_stub ? 1 : 0)(a.n) - (n => n.is_stub ? 1 : 0)(b.n) || a.name.localeCompare(b.name));
+  return scored.slice(0, limit).map(x => x.n);
+}
+
+// Bold the typed text inside a name (each typed word at the start of a name word)
+function highlightMatch(name, q) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return name.split(/(\s+)/).map(part => {
+    const t = toks.find(t => part.toLowerCase().startsWith(t));
+    return t ? `<mark>${esc(part.slice(0, t.length))}</mark>${esc(part.slice(t.length))}` : esc(part);
+  }).join('');
+}
+
+// Typed text → one person's id, or a list of people to choose between
+function resolvePerson(text) {
+  const t = (text || '').trim();
+  if (!t) return { error: 'empty' };
+  if (relLabelToId[t]) return { id: relLabelToId[t] };
+  const hits = G.nodes.filter(n => nameMatches(n, t));
+  if (hits.length === 1) return { id: hits[0].id };
+  if (!hits.length) return { error: `Nobody called “${t}” is in the tree yet.` };
+  return { choices: hits.slice(0, 12) };
+}
+
+function showChoices(slot, people) {
+  const box = document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices');
+  box.innerHTML = '';
+  (people || []).forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = personLabel(n);
+    b.addEventListener('click', () => {
+      relSel[slot] = n.id;
+      document.getElementById(slot === 'a' ? 'relA' : 'relB').value = b.textContent;
+      relLabelToId[b.textContent] = n.id;
+      box.innerHTML = '';
+      if (relSel.a && relSel.b) checkRelated();
+    });
+    box.appendChild(b);
+  });
+}
+
+function checkRelated() {
+  const err = document.getElementById('relErr');
+  err.textContent = '';
+  const ra = resolvePerson(document.getElementById('relA').value);
+  const rb = resolvePerson(document.getElementById('relB').value);
+  showChoices('a', ra.choices); showChoices('b', rb.choices);
+  if (ra.error === 'empty' || rb.error === 'empty') { err.textContent = 'Choose two people.'; return; }
+  if (ra.error || rb.error) { err.textContent = ra.error || rb.error; return; }
+  if (ra.choices || rb.choices) { err.textContent = 'More than one person matches — pick one below the name.'; return; }
+  relSel.a = ra.id; relSel.b = rb.id;
+  renderRelated(findRelationship(kinGraph, nodeMap, ra.id, rb.id));
+}
+
+function swapRelated() {
+  const a = document.getElementById('relA'), b = document.getElementById('relB');
+  [a.value, b.value] = [b.value, a.value];
+  if (a.value && b.value) checkRelated();
+}
+
+const relName = id => { const n = nodeMap[id] || {}; return n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown'; };
+const relFirst = id => (nodeMap[id] || {}).first_name || relName(id).split(' ')[0];
+
+function renderRelated(r) {
+  const box = document.getElementById('relResult');
+  box.hidden = false;
+  box.innerHTML = '';
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const A = esc(relFirst(relSel.a)), B = esc(relFirst(relSel.b));
+  if (r.kind === 'same') { box.appendChild(el('div', 'rel-head', 'That’s the same person.')); return; }
+  if (r.kind === 'none') {
+    box.appendChild(el('div', 'rel-head', `No connection found between <b>${A}</b> and <b>${B}</b>.`));
+    box.appendChild(el('span', 'rel-kind none', 'Not connected in the tree'));
+    box.appendChild(el('p', 'rel-note', 'They may belong to separate family branches that haven’t been linked yet. If you know how they’re related, adding the relatives in between will connect them. <a href="index.html" style="color:var(--forest)">Add family members →</a>'));
+    return;
+  }
+  if (r.kind === 'chain') {
+    box.appendChild(el('div', 'rel-head', `<b>${A}</b> and <b>${B}</b> are connected through family and marriage.`));
+    box.appendChild(el('span', 'rel-kind', `${r.steps.length} links apart`));
+  } else {
+    box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
+    if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
+    box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? 'Related by blood' : 'Related by marriage'));
+    if (r.commonAncestors && r.commonAncestors.length && !r.commonAncestors.includes(relSel.a) && !r.commonAncestors.includes(relSel.b))
+      box.appendChild(el('p', 'rel-note', `Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}: ${r.commonAncestors.map(id => esc(relName(id))).join(' and ')}`));
+  }
+  // Step-by-step path
+  const ol = el('ol', 'rel-steps');
+  const item = (id, words) => {
+    const li = el('li');
+    if (words) li.appendChild(el('span', 'rel-w', words + ' '));
+    const b = el('button'); b.type = 'button'; b.textContent = relName(id);
+    b.addEventListener('click', () => { showRelPath(r); focusOnNode(id); });
+    li.appendChild(b); ol.appendChild(li);
+  };
+  item(r.chain[0]);
+  r.steps.forEach(s => item(s.to, `${relFirst(s.from)}’s ${s.rel}`));
+  box.appendChild(ol);
+  const acts = el('div', 'rel-actions');
+  const show = el('button', 'sp-btn primary', 'Show on tree'); show.addEventListener('click', () => showRelPath(r));
+  const share = el('button', 'sp-btn', 'Copy link'); share.addEventListener('click', () => copyRelLink());
+  acts.append(show, share);
+  box.appendChild(acts);
+}
+
+function showRelPath(r) {
+  relPathIds = r.chain.slice();
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  document.getElementById('relChipText').textContent = `${relFirst(relSel.a)} ↔ ${relFirst(relSel.b)}${r.en ? ': ' + r.en : ''}`;
+  document.getElementById('relChip').hidden = false;
+  if (window.matchMedia('(max-width:600px)').matches) closeRelated();
+  needsCenter = true;
+  buildLayout();
+}
+
+function clearRelPath() {
+  relPathIds = null;
+  document.getElementById('relChip').hidden = true;
+  needsCenter = true;
+  buildLayout();
+}
+
+function copyRelLink() {
+  const url = new URL(location.href);
+  url.search = `?related=${encodeURIComponent(relSel.a)},${encodeURIComponent(relSel.b)}`;
+  const done = () => toast('Link copied');
+  if (navigator.clipboard) navigator.clipboard.writeText(url.toString()).then(done, () => prompt('Copy this link:', url.toString()));
+  else prompt('Copy this link:', url.toString());
+}
+
+function openRelated(a, b, showPath) {
+  document.getElementById('relPanel').classList.remove('hidden');
+  closeConnectors(); closeAdvanced();
+  document.getElementById('relA').value = personLabel(nodeMap[a]);
+  document.getElementById('relB').value = personLabel(nodeMap[b]);
+  relLabelToId[personLabel(nodeMap[a])] = a; relLabelToId[personLabel(nodeMap[b])] = b;
+  relSel.a = a; relSel.b = b;
+  const r = findRelationship(kinGraph, nodeMap, a, b);
+  renderRelated(r);
+  if (showPath && r.chain.length > 1) showRelPath(r);
+}
+
+// Family passphrase entered (or remembered in this tab): merge private details
+function onPrivateUnlocked(data) {
+  applyPrivate(G.nodes, data);
+  buildLayout();
+  updateSearchResults();
+  if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
+  toast('Family details unlocked');
+}
+
+function toggleRelated() {
+  const panel = document.getElementById('relPanel');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden');
+  if (opening) { closeConnectors(); closeAdvanced(); setTimeout(() => document.getElementById('relA').focus(), 260); }
+}
+function closeRelated() { document.getElementById('relPanel').classList.add('hidden'); }
 
 // ── Zoom controls ─────────────────────────────────────────────
 function zoomBy(factor) {

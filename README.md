@@ -14,7 +14,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 
 1. **Start with yourself** — fill in your own details first (DOB, village, parents, spouse, children)
 2. **Add relatives** — use the relationship picker to add Dada, Dadi, Masi, Kaka, Bhai, Bhen and more
-3. **Fill in only what you know** — every field is optional except your name. A name and a rough birth year is enough.
+3. **Fill in only what you know** — every field is optional except your name. A name, a rough birth year and the village (gaam) are the most useful. Gotra is optional — skip it if unsure.
 4. **Switch the reference point** mid-session to add relatives of a relative (e.g. your Dadi's siblings)
 
 ### Tips
@@ -42,7 +42,10 @@ The interactive tree is at:
 [https://prajay-patel.github.io/bhakta-family-tree/viewer.html](https://prajay-patel.github.io/bhakta-family-tree/viewer.html)
 
 In the viewer you can:
-- Search by name
+- Search by name — suggestions pop up as you type; pick one to jump straight to that person
+- Pick a village (gaam) from the drop-down to see everyone from that village
+- Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
+- **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Filter by branch (maternal / paternal / in-law)
 - Adjust how many generations to show with the slider
 - Click any person to see their details and add more information
@@ -52,6 +55,26 @@ In the viewer you can:
 **Dashed nodes** are people who have been mentioned in someone else's submission
 but haven't submitted their own entry yet. Click them and use the
 "Fill in details" button to add what you know.
+
+---
+
+## Family map
+
+[https://prajay-patel.github.io/bhakta-family-tree/map.html](https://prajay-patel.github.io/bhakta-family-tree/map.html)
+
+An interactive world map of where the family comes from and where it went:
+villages (gaam) of origin, birthplaces, where people settled, and the
+migration routes between them. Filter by village, or press play to watch the
+moves appear generation by generation. Countries and, zoomed in, states and
+provinces are shaded by how many relatives settled there, and the Gujarat
+districts of origin (Surat, Navsari, Valsad, Tapi) by how many people's
+village is there. Living relatives are only counted, never named; their homes
+show at town level only if at least 3 relatives share the town, otherwise by
+state or region if 3 share that, otherwise by country.
+
+Borders: [Natural Earth](https://www.naturalearthdata.com/) (public domain) and
+[geoBoundaries](https://www.geoboundaries.org/) districts (ODbL) — see
+[`data/geo/README.md`](data/geo/README.md).
 
 ---
 
@@ -79,7 +102,11 @@ licensing or partnership enquiries, please open an issue or get in touch.
 
 Family data submitted through this form is stored privately in the curator's
 Google Sheet and is not included in this repository at any point. The tree
-data visible in the viewer is encoded before being committed here.
+published here has two tiers: a public file with only what's needed to
+recognise people (names, birth/death years, villages, relationships), and a
+separate file of family details (full dates, maiden names, town-level places,
+notes) encrypted with AES-256 and unlocked with a family passphrase via the
+**🔒 Family details** button on the tree and map.
 
 See the [Privacy Notice](PRIVACY.md) for full details on what is collected,
 how it is stored, and your rights — including how to request access,
