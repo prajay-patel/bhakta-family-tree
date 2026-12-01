@@ -23,7 +23,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Country of emigration** — a dropdown with all known Bhakta family destinations (Kenya, Uganda, Zambia, UK, USA, Canada…)
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
-- **Photo (optional)** — add a photo of the person; it's shrunk on your phone before sending, the curator approves it, and only family members with the family passphrase can see it
+- **Photo (optional)** — add a photo of the person and crop it to a square in the built-in cropper (drag, zoom, rotate); it's saved as 600×600 px under 200 KB on your phone before sending, files up to 15 MB. The curator approves it, and only family members with the family passphrase can see it
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
 - **Confirmation email** — you'll receive a summary of what you submitted
 
