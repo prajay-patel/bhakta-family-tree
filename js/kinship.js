@@ -1,5 +1,5 @@
 /**
- * kinship.js — "Are you related?" for the tree viewer.
+ * kinship.js — "Are we related?" for the tree viewer.
  * ─────────────────────────────────────────────────────────────
  * Given the tree's people and links, works out how person B is related to
  * person A:
