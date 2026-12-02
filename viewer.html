@@ -22,8 +22,8 @@ body{display:flex;flex-direction:column}
 .topbar{min-height:54px;background:var(--forest-bg);display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .6rem;padding:.45rem 1rem;flex-shrink:0;position:relative;z-index:20}
 .topbar-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--on-primary);flex-shrink:0}
 .topbar-sep{width:1px;height:22px;background:color-mix(in srgb,var(--on-primary) 20%,transparent);flex-shrink:0}
-.search-wrap{position:relative;flex:0 0 200px}
-.search-wrap input{width:100%;background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.82rem;padding:.3rem .7rem .3rem 1.8rem;outline:none}
+.search-wrap{position:relative;flex:0 1 230px;min-width:150px}
+.search-wrap input{width:100%;background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.82rem;padding:.34rem 2.3rem .34rem 1.8rem;outline:none}
 .search-wrap input::placeholder{color:color-mix(in srgb,var(--on-primary) 50%,transparent)}
 .search-wrap input:focus{background:color-mix(in srgb,var(--on-primary) 20%,transparent)}
 .search-icon{position:absolute;left:.5rem;top:50%;transform:translateY(-50%);font-size:.85rem;color:color-mix(in srgb,var(--on-primary) 60%,transparent);pointer-events:none}
@@ -31,13 +31,39 @@ body{display:flex;flex-direction:column}
 .tb-btn:hover{background:color-mix(in srgb,var(--on-primary) 20%,transparent)}
 .tb-btn.active{background:color-mix(in srgb,var(--gold) 35%,transparent);border-color:var(--gold)}
 .tb-spacer{flex:1}
+/* Primary actions (search, village, Are we related?) get more weight */
+.tb-main{display:flex;align-items:center;gap:.5rem;min-width:0}
+.tb-btn.tb-primary{background:var(--gold);border-color:var(--gold);color:var(--on-accent);font-weight:600;padding:.32rem .85rem}
+.tb-btn.tb-primary:hover{background:color-mix(in srgb,var(--gold) 85%,#000)}
+.search-adv{position:absolute;right:3px;top:50%;transform:translateY(-50%);background:none;border:none;border-radius:4px;color:color-mix(in srgb,var(--on-primary) 75%,transparent);font-size:.85rem;padding:.12rem .4rem;cursor:pointer;display:flex;align-items:center;gap:2px}
+.search-adv:hover,.search-adv.active{background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary)}
+.search-adv .tb-count[hidden]{display:none}
+.search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.64rem;line-height:15px;text-align:center}
+/* Secondary controls: View dropdown, Tools and site menus */
+.tb-view{display:flex;align-items:center;gap:.35rem;font-size:.74rem;color:var(--on-primary-soft);white-space:nowrap}
+.tb-menu{position:relative}
+.tb-icon{padding:.28rem .55rem}
+.tb-btn .tb-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle}
+.tb-btn .tb-dot[hidden]{display:none}
+.tb-pop{position:absolute;top:calc(100% + 6px);left:0;min-width:220px;background:var(--surface);color:var(--ink);border:1px solid var(--parchment-d);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:40;display:flex;flex-direction:column}
+.tb-pop[hidden]{display:none}
+.tb-pop.right{left:auto;right:0}
+.tb-pop .mi{display:flex;align-items:center;gap:.55rem;width:100%;font:inherit;font-size:.82rem;text-align:left;padding:.45rem .6rem;border:none;border-radius:6px;background:none;color:var(--ink);cursor:pointer;text-decoration:none}
+.tb-pop .mi:hover,.tb-pop .mi:focus-visible{background:color-mix(in srgb,var(--forest) 10%,var(--surface));outline:none}
+.tb-pop .mi.active{color:var(--forest);font-weight:600}
+.tb-pop .mi[hidden]{display:none}
+.tb-pop .mi-ico{width:1.1rem;text-align:center;color:var(--forest)}
+.tb-pop .mi-sep{height:1px;background:var(--parchment-d);margin:4px 2px}
+.tb-pop .mi-gen{padding:.45rem .6rem .35rem;font-size:.78rem;color:var(--ink-soft)}
+.tb-pop .mi-gen div{display:flex;align-items:center;gap:.5rem;margin-top:.3rem}
+.tb-pop .mi-gen b{color:var(--ink);font-weight:600;min-width:2.2em;text-align:right}
 .tb-select{background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.78rem;padding:.28rem .5rem;max-width:170px;outline:none;cursor:pointer;font-family:inherit}
 .tb-select option{color:var(--ink);background:var(--surface)}
 .tb-select.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
 .tb-btn .tb-count[hidden]{display:none}
 .tb-btn .tb-count{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.68rem;line-height:16px;text-align:center}
 .gen-label{font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
-#genSlider{width:90px;accent-color:var(--gold)}
+#genSlider{flex:1;accent-color:var(--gold)}
 .add-link{font-size:.78rem;color:var(--gold);text-decoration:none;white-space:nowrap}
 .add-link:hover{text-decoration:underline}
 
@@ -230,12 +256,19 @@ svg#tree{width:100%;height:100%;display:block}
 #emptyState h2{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--forest)}
 
 /* Mobile */
+@media(max-width:1180px){ .tb-view>span{display:none} }
 @media(max-width:600px){
   .topbar{flex-wrap:wrap;height:auto;padding:.5rem .7rem;gap:.4rem}
   .topbar-title{font-size:.95rem}
   .search-wrap{flex:1 1 140px}
   #panel{width:calc(100vw - 24px);right:12px}
-  .gen-label,.topbar-sep{display:none}
+  .topbar-sep{display:none}
+  .tb-main{flex:1 1 100%;flex-wrap:wrap}
+  .tb-main .search-wrap{flex:1 1 100%}
+  .tb-view>span{display:none}
+  .tb-spacer{display:none}
+  .tb-menu{position:static}
+  .tb-pop,.tb-pop.right{left:8px;right:8px;top:calc(100% + 4px);min-width:0}
   .connectors-panel{width:calc(100vw - 24px)}
   .connectors-panel.hidden{transform:translateX(calc(100vw - 24px))}
   .search-panel{width:100vw}
@@ -254,36 +287,54 @@ svg#tree{width:100%;height:100%;display:block}
 <div class="topbar">
   <span class="topbar-title">❧ Bhakta Family Tree</span>
   <div class="topbar-sep"></div>
-  <div class="search-wrap">
-    <span class="search-icon">⌕</span>
-    <input type="text" id="searchInput" placeholder="Search name…" autocomplete="off" oninput="onSearch(this.value)"/>
+  <div class="tb-main">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="searchInput" placeholder="Search name…" data-en-ph="Search name…" data-gu-ph="નામ શોધો…" autocomplete="off" oninput="onSearch(this.value)"/>
+      <button class="search-adv" id="btnAdvanced" onclick="toggleAdvanced()" title="More filters: location, emigration, age…" data-en-title="More filters: location, emigration, age…" data-gu-title="વધુ ફિલ્ટર: સ્થળ, સ્થળાંતર, ઉંમર…">⚲<span class="tb-count" id="advCount" hidden></span></button>
+    </div>
+    <select id="villageFilter" class="tb-select" onchange="setVillage(this.value)" aria-label="Filter by village (gaam)" title="Show people from a village (gaam)">
+      <option value="">All villages (gaam)</option>
+    </select>
+    <button class="tb-btn tb-primary" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related" data-en-title="Find out how two people in the tree are related" data-gu-title="વૃક્ષમાંના બે વ્યક્તિ કેવી રીતે સગાં છે તે જુઓ">⚭ <span data-en="Are we related?" data-gu="શું આપણે સગાં છીએ?">Are we related?</span></button>
   </div>
-  <select id="villageFilter" class="tb-select" onchange="setVillage(this.value)" aria-label="Filter by village (gaam)" title="Show people from a village (gaam)">
-    <option value="">All villages (gaam)</option>
-  </select>
-  <button class="tb-btn" id="btnAdvanced" onclick="toggleAdvanced()" title="Search by location, emigration, age and more">⚲ Advanced<span class="tb-count" id="advCount" hidden></span></button>
-  <button class="tb-btn" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related">⚭ Are we related?</button>
-  <button class="tb-btn" id="btnUnlock" hidden title="Show full dates, maiden names, birthplaces and more (family passphrase)">🔒 Family details</button>
-  <div class="topbar-sep"></div>
-  <button class="tb-btn branch-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
-  <button class="tb-btn branch-btn"        id="btnMaternal"  onclick="setFilter('maternal',this)">Maternal</button>
-  <button class="tb-btn branch-btn"        id="btnPaternal"  onclick="setFilter('paternal',this)">Paternal</button>
-  <button class="tb-btn branch-btn"        id="btnInlaw"     onclick="setFilter('inlaw',this)">In-law</button>
-  <div class="topbar-sep"></div>
-  <span class="gen-label">Generations</span>
-  <input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)"/>
-  <span class="gen-label" id="genVal">All</span>
-  <div class="topbar-sep"></div>
-  <button class="tb-btn" onclick="exportSVG()">↓ SVG</button>
-  <button class="tb-btn" onclick="exportPNG()">↓ PNG</button>
-  <button class="tb-btn" id="btnArrange" onclick="toggleArrange()" title="Drag people to rearrange the tree">✥ Arrange</button>
-  <button class="tb-btn" id="btnResetLayout" onclick="resetArrangement()" title="Undo your manual arrangement" hidden>↺ Reset layout</button>
   <div class="tb-spacer"></div>
-  <a class="add-link" href="map.html">Family map</a>
-  <a class="add-link" href="index.html">+ Add member</a>
-  <a class="add-link" href="history.html" target="_blank" rel="noopener" style="color:var(--gold)">Our History</a>
-  <a class="add-link" href="PRIVACY.md" target="_blank" rel="noopener" style="opacity:.7">Privacy</a>
+  <label class="tb-view"><span data-en="View" data-gu="દૃશ્ય">View</span>
+    <select id="viewFilter" class="tb-select" onchange="setFilter(this.value)" aria-label="Which side of the family to show">
+      <option value="all" data-en="Everyone" data-gu="બધા">Everyone</option>
+      <option value="paternal" data-en="Paternal side" data-gu="પિતૃ પક્ષ">Paternal side</option>
+      <option value="maternal" data-en="Maternal side" data-gu="મોસાળ પક્ષ">Maternal side</option>
+      <option value="inlaw" data-en="In-laws" data-gu="સાસરી પક્ષ">In-laws</option>
+    </select>
+  </label>
+  <div class="tb-menu">
+    <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
+    <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
+      <div class="mi-gen">
+        <span data-en="Generations around the selected person" data-gu="પસંદ કરેલ વ્યક્તિની આસપાસની પેઢીઓ">Generations around the selected person</span>
+        <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
+      </div>
+      <div class="mi-sep"></div>
+      <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
+      <button class="mi" role="menuitem" id="btnResetLayout" onclick="resetArrangement()" hidden><span class="mi-ico">↺</span><span data-en="Reset layout" data-gu="ગોઠવણ પહેલા જેવી કરો">Reset layout</span></button>
+      <div class="mi-sep"></div>
+      <button class="mi" role="menuitem" onclick="exportPNG()"><span class="mi-ico">↓</span><span data-en="Download picture (PNG)" data-gu="ચિત્ર ડાઉનલોડ કરો (PNG)">Download picture (PNG)</span></button>
+      <button class="mi" role="menuitem" onclick="exportSVG()"><span class="mi-ico">↓</span><span data-en="Download for printing (SVG)" data-gu="છાપવા માટે ડાઉનલોડ (SVG)">Download for printing (SVG)</span></button>
+    </div>
+  </div>
+  <button class="tb-btn" id="btnUnlock" hidden title="Family details: full dates, maiden names, birthplaces and more (family passphrase)">🔒 Details</button>
+  <button class="tb-btn" id="langToggle" type="button">ગુ / EN</button>
   <span data-theme-slot></span>
+  <div class="tb-menu">
+    <button class="tb-btn tb-icon" id="btnMenu" aria-haspopup="true" aria-expanded="false" aria-controls="navMenu" title="Menu" data-en-title="Menu" data-gu-title="મેનૂ">☰</button>
+    <div class="tb-pop right" id="navMenu" role="menu" hidden>
+      <a class="mi" role="menuitem" href="map.html"><span class="mi-ico">🗺</span><span data-en="Family map" data-gu="કૌટુંબિક નકશો">Family map</span></a>
+      <a class="mi" role="menuitem" href="index.html"><span class="mi-ico">＋</span><span data-en="Add a family member" data-gu="સભ્ય ઉમેરો">Add a family member</span></a>
+      <a class="mi" role="menuitem" href="history.html" target="_blank" rel="noopener"><span class="mi-ico">❧</span><span data-en="Our history" data-gu="આપણો ઇતિહાસ">Our history</span></a>
+      <div class="mi-sep"></div>
+      <a class="mi" role="menuitem" href="PRIVACY.md" target="_blank" rel="noopener"><span class="mi-ico">🔏</span><span data-en="Privacy" data-gu="ગોપનીયતા">Privacy</span></a>
+    </div>
+  </div>
 </div>
 
 <!-- Canvas -->
@@ -293,16 +344,16 @@ svg#tree{width:100%;height:100%;display:block}
     <button id="panelClose" onclick="closePanel()" aria-label="Close">✕</button>
     <h3 id="pdName"></h3>
     <div id="pdBadge"></div>
-    <div class="pd-row"><span class="pd-label">Born</span><span class="pd-val" id="pdBorn">—</span></div>
-    <div class="pd-row"><span class="pd-label">Died</span><span class="pd-val" id="pdDied">—</span></div>
-    <div class="pd-row"><span class="pd-label">Village</span><span class="pd-val" id="pdVillage">—</span></div>
-    <div class="pd-row"><span class="pd-label">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
-    <div class="pd-row" id="pdLocationRow"><span class="pd-label">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
-    <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
-    <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
-    <div class="pd-row"><span class="pd-label">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
-    <div class="pd-row" id="pdGotraRow"><span class="pd-label">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
-    <div class="pd-row"><span class="pd-label">Sources</span><span class="pd-val" id="pdSources">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Born" data-gu="જન્મ">Born</span><span class="pd-val" id="pdBorn">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Died" data-gu="અવસાન">Died</span><span class="pd-val" id="pdDied">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Village" data-gu="ગામ">Village</span><span class="pd-val" id="pdVillage">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
+    <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
+    <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
+    <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label" data-en="Maiden name" data-gu="પિયરની અટક">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Branch" data-gu="પક્ષ">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
+    <div class="pd-row" id="pdGotraRow"><span class="pd-label" data-en="Gotra" data-gu="ગોત્ર">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Sources" data-gu="સ્રોત">Sources</span><span class="pd-val" id="pdSources">—</span></div>
     <div class="pd-notes" id="pdNotes" hidden></div>
     <div class="pd-locked" id="pdLocked" hidden>🔒 More details for family members — <button type="button" onclick="document.getElementById('btnUnlock').click()">unlock</button></div>
     <a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a>
@@ -354,7 +405,7 @@ svg#tree{width:100%;height:100%;display:block}
   <!-- Key connectors panel -->
   <div id="connectorsPanel" class="connectors-panel hidden">
     <div class="cp-header">
-      <div class="cp-title">★ Key Connectors</div>
+      <div class="cp-title">★ <span data-en="Key Connectors" data-gu="મુખ્ય જોડાણો">Key Connectors</span></div>
       <button class="cp-close" onclick="closeConnectors()" aria-label="Close">✕</button>
     </div>
     <div class="cp-body">
@@ -366,25 +417,25 @@ svg#tree{width:100%;height:100%;display:block}
   <!-- "Are we related?" panel -->
   <div id="relPanel" class="search-panel hidden" aria-label="Are we related?">
     <div class="cp-header">
-      <div class="cp-title">⚭ Are we related?</div>
+      <div class="cp-title">⚭ <span data-en="Are we related?" data-gu="શું આપણે સગાં છીએ?">Are we related?</span></div>
       <button class="cp-close" onclick="closeRelated()" aria-label="Close">✕</button>
     </div>
     <div class="sp-body">
-      <p class="rel-intro">Pick two people to see whether — and how — they're connected in the tree.</p>
+      <p class="rel-intro" data-en="Pick two people to see whether — and how — they're connected in the tree." data-gu="બે વ્યક્તિ પસંદ કરો અને જુઓ કે તેઓ સગાં છે કે નહીં — અને કેવી રીતે.">Pick two people to see whether — and how — they're connected in the tree.</p>
       <div class="rel-pick">
-        <label for="relA">First person</label>
-        <input type="text" id="relA" placeholder="Start typing a name…" autocomplete="off"/>
+        <label for="relA"><span data-en="First person" data-gu="પહેલી વ્યક્તિ">First person</span></label>
+        <input type="text" id="relA" placeholder="Start typing a name…" data-en-ph="Start typing a name…" data-gu-ph="નામ લખવાનું શરૂ કરો…" autocomplete="off"/>
         <div class="rel-choices" id="relAChoices"></div>
       </div>
       <div class="rel-pick">
-        <label for="relB">Second person</label>
-        <input type="text" id="relB" placeholder="Start typing a name…" autocomplete="off"/>
+        <label for="relB"><span data-en="Second person" data-gu="બીજી વ્યક્તિ">Second person</span></label>
+        <input type="text" id="relB" placeholder="Start typing a name…" data-en-ph="Start typing a name…" data-gu-ph="નામ લખવાનું શરૂ કરો…" autocomplete="off"/>
         <div class="rel-choices" id="relBChoices"></div>
       </div>
       <div class="rel-err" id="relErr"></div>
       <div class="rel-actions">
-        <button class="sp-btn primary" onclick="checkRelated()">Check</button>
-        <button class="sp-btn" onclick="swapRelated()" title="Swap the two people">⇅ Swap</button>
+        <button class="sp-btn primary" onclick="checkRelated()"><span data-en="Check" data-gu="તપાસો">Check</span></button>
+        <button class="sp-btn" onclick="swapRelated()" title="Swap the two people">⇅ <span data-en="Swap" data-gu="અદલાબદલી">Swap</span></button>
       </div>
       <div class="rel-result" id="relResult" hidden></div>
     </div>
@@ -394,37 +445,37 @@ svg#tree{width:100%;height:100%;display:block}
   <!-- Advanced search panel -->
   <div id="searchPanel" class="search-panel hidden" aria-label="Advanced search">
     <div class="cp-header">
-      <div class="cp-title">⚲ Advanced search</div>
+      <div class="cp-title">⚲ <span data-en="More filters" data-gu="વધુ ફિલ્ટર">More filters</span></div>
       <button class="cp-close" onclick="closeAdvanced()" aria-label="Close">✕</button>
     </div>
     <div class="sp-body">
       <div class="sp-field">
-        <label for="advName">Name</label>
+        <label for="advName"><span data-en="Name" data-gu="નામ">Name</span></label>
         <input type="text" id="advName" placeholder="Any part of a name" oninput="onAdvancedInput()"/>
       </div>
       <div class="sp-field">
-        <span class="sp-label" id="advStatusLabel">Dead or alive</span>
+        <span class="sp-label" id="advStatusLabel" data-en="Dead or alive" data-gu="જીવિત કે સ્વર્ગસ્થ">Dead or alive</span>
         <div class="sp-seg" role="radiogroup" aria-labelledby="advStatusLabel">
-          <label><input type="radio" name="advStatus" value="" checked onchange="onAdvancedInput()"/><span>Either</span></label>
-          <label><input type="radio" name="advStatus" value="living" onchange="onAdvancedInput()"/><span>Alive</span></label>
-          <label><input type="radio" name="advStatus" value="deceased" onchange="onAdvancedInput()"/><span>Deceased</span></label>
+          <label><input type="radio" name="advStatus" value="" checked onchange="onAdvancedInput()"/><span data-en="Either" data-gu="બંને">Either</span></label>
+          <label><input type="radio" name="advStatus" value="living" onchange="onAdvancedInput()"/><span data-en="Alive" data-gu="જીવિત">Alive</span></label>
+          <label><input type="radio" name="advStatus" value="deceased" onchange="onAdvancedInput()"/><span data-en="Deceased" data-gu="સ્વર્ગસ્થ">Deceased</span></label>
         </div>
       </div>
       <div class="sp-field">
-        <label for="advVillage">Village (gaam)</label>
+        <label for="advVillage"><span data-en="Village (gaam)" data-gu="ગામ">Village (gaam)</span></label>
         <select id="advVillage" onchange="setVillage(this.value)"><option value="">Any village</option></select>
       </div>
       <div class="sp-field">
-        <label for="advLocation">Currently lives in</label>
+        <label for="advLocation"><span data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</span></label>
         <input type="text" id="advLocation" placeholder="City or country, e.g. Leicester" oninput="onAdvancedInput()"/>
         <span class="sp-hint">Uses the country emigrated to when no current location was given.</span>
       </div>
       <div class="sp-field">
-        <label for="advCountry">Emigrated to</label>
+        <label for="advCountry"><span data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span></label>
         <select id="advCountry" onchange="onAdvancedInput()"><option value="">Any country</option></select>
       </div>
       <div class="sp-field">
-        <span class="sp-label">Age</span>
+        <span class="sp-label" data-en="Age" data-gu="ઉંમર">Age</span>
         <div class="sp-pair">
           <input type="number" id="advAgeMin" min="0" max="130" placeholder="From" aria-label="Minimum age" oninput="onAdvancedInput()"/>
           <input type="number" id="advAgeMax" min="0" max="130" placeholder="To" aria-label="Maximum age" oninput="onAdvancedInput()"/>
@@ -432,41 +483,41 @@ svg#tree{width:100%;height:100%;display:block}
         <span class="sp-hint">Age today, or age at death for those who have passed.</span>
       </div>
       <div class="sp-field">
-        <span class="sp-label">Born between</span>
+        <span class="sp-label" data-en="Born between" data-gu="જન્મ વર્ષ વચ્ચે">Born between</span>
         <div class="sp-pair">
           <input type="number" id="advBornFrom" min="1700" max="2100" placeholder="Year" aria-label="Born from year" oninput="onAdvancedInput()"/>
           <input type="number" id="advBornTo" min="1700" max="2100" placeholder="Year" aria-label="Born to year" oninput="onAdvancedInput()"/>
         </div>
       </div>
       <div class="sp-field">
-        <label for="advGender">Gender</label>
+        <label for="advGender"><span data-en="Gender" data-gu="જાતિ">Gender</span></label>
         <select id="advGender" onchange="onAdvancedInput()">
-          <option value="">Any</option><option value="female">Female</option><option value="male">Male</option>
+          <option value="" data-en="Any" data-gu="કોઈપણ">Any</option><option value="female" data-en="Female" data-gu="સ્ત્રી">Female</option><option value="male" data-en="Male" data-gu="પુરુષ">Male</option>
         </select>
       </div>
-      <label class="sp-check"><input type="checkbox" id="advStubs" checked onchange="onAdvancedInput()"/>Include placeholder (stub) people</label>
-      <label class="sp-check"><input type="checkbox" id="advContext" checked onchange="onAdvancedInput()"/>Show their close relatives on the tree</label>
+      <label class="sp-check"><input type="checkbox" id="advStubs" checked onchange="onAdvancedInput()"/><span data-en="Include placeholder (stub) people" data-gu="અધૂરી માહિતીવાળા લોકો પણ">Include placeholder (stub) people</span></label>
+      <label class="sp-check"><input type="checkbox" id="advContext" checked onchange="onAdvancedInput()"/><span data-en="Show their close relatives on the tree" data-gu="વૃક્ષ પર તેમના નજીકના સગાં પણ બતાવો">Show their close relatives on the tree</span></label>
       <div class="sp-actions">
-        <button class="sp-btn" onclick="clearCriteria()">Clear all</button>
+        <button class="sp-btn" onclick="clearCriteria()"><span data-en="Clear all" data-gu="બધું સાફ કરો">Clear all</span></button>
       </div>
       <div class="sp-summary" id="advSummary">Set any filter above to find people.</div>
       <div class="sp-results" id="advResults"></div>
     </div>
   </div>
 
-  <button class="history-toggle-btn" onclick="toggleHistory()" title="Our Family History">❧ History</button>
-  <button class="connectors-toggle-btn" onclick="toggleConnectors()" title="Key Connectors">★ Connectors</button>
+  <button class="history-toggle-btn" onclick="toggleHistory()" title="Our Family History">❧ <span data-en="History" data-gu="ઇતિહાસ">History</span></button>
+  <button class="connectors-toggle-btn" onclick="toggleConnectors()" title="Key Connectors">★ <span data-en="Connectors" data-gu="મુખ્ય જોડાણો">Connectors</span></button>
   <div class="zoom-btns">
     <button class="zoom-btn" onclick="zoomBy(1.25)" title="Zoom in">+</button>
     <button class="zoom-btn" onclick="zoomBy(0.8)"  title="Zoom out">−</button>
     <button class="zoom-btn" onclick="resetView()"  title="Reset">⌖</button>
   </div>
   <div class="legend">
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div>Confirmed</div>
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div>Stub (inferred)</div>
-    <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div>Parent–child</div>
-    <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div>Spouse</div>
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div># = connections</div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Stub (inferred)" data-gu="અધૂરી માહિતી">Stub (inferred)</span></div>
+    <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
+    <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
   <div id="emptyState">
     <h2>No tree data yet</h2>
@@ -476,6 +527,7 @@ svg#tree{width:100%;height:100%;display:block}
 </div>
 <div id="toast"></div>
 
+<script src="js/lang.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
 <script src="js/kinship.js"></script>
@@ -646,9 +698,7 @@ function closeConnectors() {
 function focusOnNode(id) {
   const inView = layoutNodes.some(n => n.id === id);
   if (!inView) {
-    currentFilter = 'all';
-    document.querySelectorAll('.branch-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('btnAll')?.classList.add('active');
+    setFilter('all', true);
     resetCriteria();
     relPathIds = null;
     document.getElementById('relChip').hidden = true;
@@ -656,7 +706,8 @@ function focusOnNode(id) {
     const slider = document.getElementById('genSlider');
     if (slider) slider.value = 6;
     const genVal = document.getElementById('genVal');
-    if (genVal) genVal.textContent = 'All';
+    if (genVal) genVal.textContent = SiteLang.t('All', 'બધી');
+    updateToolsDot();
     searchTerm = '';
     const search = document.getElementById('searchInput');
     if (search) search.value = '';
@@ -863,6 +914,13 @@ function updateArrangeUi() {
   if (reset) reset.hidden = !Object.keys(loadManualLayout()).length;
   const canvas = document.getElementById('canvas');
   if (canvas) canvas.classList.toggle('arranging', arrangeMode);
+  updateToolsDot();
+}
+
+// A dot on "Tools" when something in it is switched on
+function updateToolsDot() {
+  const dot = document.getElementById('toolsDot');
+  if (dot) dot.hidden = !(arrangeMode || currentGenDepth < 6);
 }
 
 function attachDrag(sel) {
@@ -1352,18 +1410,54 @@ function closePanel() {
 }
 
 // ── Controls ──────────────────────────────────────────────────
-function setFilter(f, btn) {
+// View dropdown: everyone, or one side of the family
+function setFilter(f, noLayout) {
   currentFilter = f;
-  document.querySelectorAll('.branch-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildLayout();
+  const sel = document.getElementById('viewFilter');
+  if (sel) { sel.value = f; sel.classList.toggle('active', f !== 'all'); }
+  if (!noLayout) buildLayout();
 }
 
 function onGenSlider(v) {
   currentGenDepth = parseInt(v);
-  document.getElementById('genVal').textContent = v >= 6 ? 'All' : `±${v}`;
+  document.getElementById('genVal').textContent = v >= 6 ? SiteLang.t('All', 'બધી') : `±${v}`;
+  updateToolsDot();
   buildLayout();
 }
+
+// ── Top-bar drop-down menus (Tools, ☰) ────────────────────────
+function initMenus() {
+  const pairs = [['btnTools', 'toolsMenu'], ['btnMenu', 'navMenu']];
+  const closeAll = except => pairs.forEach(([b, m]) => {
+    if (m === except) return;
+    document.getElementById(m).hidden = true;
+    document.getElementById(b).setAttribute('aria-expanded', 'false');
+  });
+  pairs.forEach(([b, m]) => {
+    const btn = document.getElementById(b), menu = document.getElementById(m);
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = menu.hidden;
+      closeAll(m);
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) (menu.querySelector('input,button,a') || menu).focus();
+    });
+    menu.addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target.closest('button.mi,a.mi')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    });
+    menu.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); } });
+  });
+  document.addEventListener('click', () => closeAll());
+}
+initMenus();
+SiteLang.init(document.getElementById('langToggle'));
+SiteLang.onChange(() => {
+  if (G.nodes.length) { populateSearchOptions(); updateSearchResults(); }
+  const gv = document.getElementById('genVal');
+  if (gv && currentGenDepth >= 6) gv.textContent = SiteLang.t('All', 'બધી');
+});
 
 function onSearch(q) {
   searchTerm = q;
@@ -1455,9 +1549,12 @@ function populateSearchOptions() {
     entries.forEach(([v, k]) => sel.appendChild(new Option(`${v} (${k})`, v)));
   };
   const villages = tally(villageOf);
-  fill('villageFilter', villages.length ? 'All villages (gaam)' : 'No villages recorded yet', villages);
-  fill('advVillage', 'Any village', villages);
-  fill('advCountry', 'Any country', tally(n => n.country_emigrated));
+  const t = SiteLang.t;
+  fill('villageFilter', villages.length ? t('All villages (gaam)', 'બધાં ગામ') : t('No villages recorded yet', 'હજુ કોઈ ગામ નથી'), villages);
+  fill('advVillage', t('Any village', 'કોઈપણ ગામ'), villages);
+  fill('advCountry', t('Any country', 'કોઈપણ દેશ'), tally(n => n.country_emigrated));
+  ['villageFilter', 'advVillage'].forEach(id => { const el = document.getElementById(id); if (el) el.value = criteria.village; });
+  const ac = document.getElementById('advCountry'); if (ac) ac.value = criteria.country;
 }
 
 function setVillage(v) {
@@ -1521,7 +1618,7 @@ function updateSearchResults() {
   const list = document.getElementById('advResults');
   if (!summary || !list) return;
   list.innerHTML = '';
-  if (!criteriaActive() && !searchTerm) { summary.textContent = 'Set any filter above to find people.'; return; }
+  if (!criteriaActive() && !searchTerm) { summary.textContent = SiteLang.t('Set any filter above to find people.', 'લોકો શોધવા ઉપર કોઈ ફિલ્ટર પસંદ કરો.'); return; }
 
   const hits = G.nodes.filter(p => nameMatches(p, searchTerm) && matchesCriteria(p))
     .sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
