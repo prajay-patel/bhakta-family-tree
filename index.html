@@ -6,7 +6,7 @@
   <script src="js/theme.js"></script>
   <title>Bhakta Family Tree — Add Members</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
@@ -127,6 +127,7 @@
             <input type="text" id="sLast" autocomplete="family-name"/>
           </div>
         </div>
+        <div id="sNameGuField"></div>
         <div class="field-row">
           <div class="field-group">
             <label for="sMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label>
@@ -449,6 +450,7 @@
           <div class="field-group"><label for="pMiddle" data-en="Middle name" data-gu="મધ્ય">Middle name</label><input type="text" id="pMiddle" autocomplete="off"/></div>
           <div class="field-group"><label for="pLast" data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="pLast" autocomplete="off"/></div>
         </div>
+        <div id="pNameGuField"></div>
         <div class="field-row">
           <div class="field-group"><label for="pMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label><input type="text" id="pMaiden" placeholder="If different" autocomplete="off"/></div>
           <div class="field-group">
@@ -706,6 +708,8 @@
 <script src="js/relations.js"></script>
 <script src="js/villages.js"></script>
 <script src="js/lang.js"></script>
+<script src="js/translit.js"></script>
+<script src="js/namefield.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/session.js"></script>
 </body>

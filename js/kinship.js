@@ -107,7 +107,7 @@ function bloodLabel(dA, dB, gB, ctx) {
     if (dA === 1) { en = pick(gB, 'father', 'mother', 'parent'); gu = pick(gB, 'Pita (પિતા)', 'Mata (માતા)'); }
     else {
       en = greats(dA - 2) + 'grand' + pick(gB, 'father', 'mother', 'parent');
-      if (dA === 2 && side) gu = side === 'm' ? pick(gB, 'Dada (દાદા)', 'Dadi (દાદી)', 'Dada or Dadi') : pick(gB, 'Nana (નાના)', 'Nani (નાની)', 'Nana or Nani');
+      if (dA === 2 && side) gu = side === 'm' ? pick(gB, 'Dada (દાદા)', 'Dadi (દાદી)', 'Dada or Dadi (દાદા કે દાદી)') : pick(gB, 'Nana (નાના)', 'Nani (નાની)', 'Nana or Nani (નાના કે નાની)');
       if (dA === 3 && side) gu = side === 'm' ? pick(gB, 'Pardada (પરદાદા)', 'Pardadi (પરદાદી)') : pick(gB, 'Parnana (પરનાના)', 'Parnani (પરનાની)');
     }
   } else if (dA === 1 && dB === 1) {
@@ -117,17 +117,17 @@ function bloodLabel(dA, dB, gB, ctx) {
     if (dB === 2 && link) gu = link === 'm' ? pick(gB, 'Bhatrijo (ભત્રીજો)', 'Bhatriji (ભત્રીજી)') : pick(gB, 'Bhanej (ભાણેજ)', 'Bhani (ભાણી)');
   } else if (dB === 1) {                              // B is a sibling of A's ancestor
     en = greats(dA - 2) + pick(gB, 'uncle', 'aunt', 'aunt or uncle');
-    if (dA === 2 && side) gu = side === 'm' ? pick(gB, 'Kaka (કાકા)', 'Foi (ફોઈ)', 'Kaka or Foi') : pick(gB, 'Mama (મામા)', 'Masi (માસી)', 'Mama or Masi');
+    if (dA === 2 && side) gu = side === 'm' ? pick(gB, 'Kaka (કાકા)', 'Foi (ફોઈ)', 'Kaka or Foi (કાકા કે ફોઈ)') : pick(gB, 'Mama (મામા)', 'Masi (માસી)', 'Mama or Masi (મામા કે માસી)');
   } else {
     const degree = Math.min(dA, dB) - 1, removed = Math.abs(dA - dB);
     en = `${ordinal(degree)} cousin${removed ? ' ' + times(removed) + ' removed' : ''}`;
-    if (dA === 2 && dB === 2 && side && !bp) gu = side === 'm' ? "Kaka's or Foi's child" : "Mama's or Masi's child";
+    if (dA === 2 && dB === 2 && side && !bp) gu = side === 'm' ? "Kaka's or Foi's child (કાકા કે ફોઈનું સંતાન)" : "Mama's or Masi's child (મામા કે માસીનું સંતાન)";
     if (dA === 2 && dB === 2 && side && bp) {
       const bh = pick(gB, 'bhai', 'bhen', 'bhai/bhen');
       gu = side === 'm'
         ? (bp === 'm' ? `Pitrai ${bh} (પિતરાઈ) — Kaka's child` : `Foiferal ${bh} (ફોઈ-ફેરલ) — Foi's child`)
         : (bp === 'm' ? `Mama's ${pick(gB, 'son', 'daughter', 'child')} (મામાના ${pick(gB, 'દીકરો', 'દીકરી', 'સંતાન')})`
-                      : `${pick(gB, 'Masera bhai (માસેરા)', 'Maseri bhen (માસેરી)', 'Masi\'s child')} — Masi's child`);
+                      : `${pick(gB, 'Masera bhai (માસેરા)', 'Maseri bhen (માસેરી)', 'Masi\'s child (માસીનું સંતાન)')} — Masi's child`);
     }
   }
   return { en, gu };

@@ -22,6 +22,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Village autocomplete** — start typing and it will suggest from all 243 Leuva Patidar villages of South Gujarat, with district shown on selection
 - **Country of emigration** — a dropdown with all known Bhakta family destinations (Kenya, Uganda, Zambia, UK, USA, Canada…)
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
+- **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
 - **Confirmation email** — you'll receive a summary of what you submitted
@@ -47,7 +48,7 @@ In the viewer you can:
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Choose a **View** — everyone, paternal side, maternal side or in-laws
-- Switch between English and Gujarati (ગુ / EN) — remembered across the form and the tree
+- Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
 - **Tools** menu: how many generations to show around a person, Arrange (drag people), and downloads
 - Click any person to see their details and add more information
 - Lock or unlock panning and zooming (locked by default)

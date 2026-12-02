@@ -25,6 +25,7 @@ When you submit the form, the following may be collected:
 - Village or ancestral origin
 - Country of emigration
 - The town or country someone currently lives in (never a street address)
+- Optionally, how a name is written in Gujarati script
 - Gotra (patrilineal clan)
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
 - Any notes or stories you choose to add
@@ -59,7 +60,7 @@ Only the tree curator (Prajay Patel) can access the raw submissions.
 The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
-  names and nickname, gender, birth and death **year**, village (gaam), gotra,
+  names and nickname (in English and Gujarati script), gender, birth and death **year**, village (gaam), gotra,
   country emigrated to, and family links. On the family map, birthplaces and
   homes appear by country only.
 - **Family details — only with the family passphrase.** Full dates of birth

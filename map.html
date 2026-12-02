@@ -6,7 +6,7 @@
 <script src="js/theme.js"></script>
 <title>Bhakta Family Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -14,7 +14,7 @@
   --surface:#FFFFFF;--forest-bg:#2D4A3E;--on-primary:#F5EFE0;--on-primary-soft:#A8B8A0;--on-accent:#FFFFFF;
   --parchment:#F5EFE0;--parchment-d:#E8DFC8;--ink:#1C1A14;--ink-soft:#4A4438;--mist:#A8B8A0;--radius:6px}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
+html,body{height:100%;overflow:hidden;font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
 body{display:flex;flex-direction:column}
 
 /* Top bar — matches the tree viewer */
@@ -81,7 +81,7 @@ select.ctl:focus{border-color:var(--forest)}
 .empty div{background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:1rem 1.2rem;max-width:320px;text-align:center;pointer-events:auto;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 
 /* Leaflet theming */
-.leaflet-container{font-family:'Inter',sans-serif;background:var(--parchment-d)}
+.leaflet-container{font-family:'Inter','Noto Sans Gujarati',sans-serif;background:var(--parchment-d)}
 .leaflet-tooltip.place-tip{background:var(--surface);color:var(--ink);border:1px solid var(--parchment-d);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:12px;padding:4px 8px}
 .leaflet-tooltip.place-tip::before{display:none}
 .leaflet-control-attribution{font-size:10px}
@@ -100,13 +100,14 @@ select.ctl:focus{border-color:var(--forest)}
 <body>
 
 <div class="topbar">
-  <span class="topbar-title">❧ Bhakta Family Map</span>
+  <span class="topbar-title">❧ <span data-en="Bhakta Family Map" data-gu="ભક્ત કૌટુંબિક નકશો">Bhakta Family Map</span></span>
   <div class="tb-spacer"></div>
-  <a class="tb-link" href="viewer.html">Tree</a>
-  <a class="tb-link current" href="map.html" aria-current="page">Map</a>
-  <a class="tb-link" href="history.html">Our History</a>
-  <a class="tb-link" href="index.html">+ Add member</a>
+  <a class="tb-link" href="viewer.html"><span data-en="Tree" data-gu="વૃક્ષ">Tree</span></a>
+  <a class="tb-link current" href="map.html" aria-current="page"><span data-en="Map" data-gu="નકશો">Map</span></a>
+  <a class="tb-link" href="history.html"><span data-en="Our History" data-gu="આપણો ઇતિહાસ">Our History</span></a>
+  <a class="tb-link" href="index.html">+ <span data-en="Add member" data-gu="સભ્ય ઉમેરો">Add member</span></a>
   <button class="tb-unlock" id="btnUnlock" hidden title="Show town-level places (family passphrase)">🔒 Family details</button>
+  <button class="tb-unlock" id="langToggle" type="button">ગુ / EN</button>
   <span data-theme-slot></span>
 </div>
 
@@ -120,29 +121,29 @@ select.ctl:focus{border-color:var(--forest)}
   </div>
 
   <aside class="side" aria-label="Map controls and details">
-    <h2>Where we come from, where we went</h2>
-    <p class="lede">Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them.</p>
+    <h2><span data-en="Where we come from, where we went" data-gu="આપણે ક્યાંથી આવ્યા, ક્યાં ગયા">Where we come from, where we went</span></h2>
+    <p class="lede" data-en="Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them." data-gu="દક્ષિણ ગુજરાતનાં મૂળ ગામ, સગાંઓનાં જન્મ સ્થળ અને તેઓ ક્યાં વસ્યા — અને વચ્ચેના સ્થળાંતરના માર્ગો.">Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them.</p>
 
     <div class="stats">
-      <div class="stat"><b id="stPeople">0</b><span>people mapped</span></div>
-      <div class="stat"><b id="stVillages">0</b><span>villages</span></div>
-      <div class="stat"><b id="stCountries">0</b><span>countries</span></div>
+      <div class="stat"><b id="stPeople">0</b><span data-en="people mapped" data-gu="નકશા પર લોકો">people mapped</span></div>
+      <div class="stat"><b id="stVillages">0</b><span data-en="villages" data-gu="ગામ">villages</span></div>
+      <div class="stat"><b id="stCountries">0</b><span data-en="countries" data-gu="દેશ">countries</span></div>
     </div>
 
     <div class="sec">
-      <div class="sec-title">Show on map</div>
-      <label class="layer"><input type="checkbox" id="lyVillage" checked/><span class="sw village"></span>Villages (gaam) of origin<small id="cVillage"></small></label>
-      <label class="layer"><input type="checkbox" id="lyBirth" checked/><span class="sw birth"></span>Birthplaces<small id="cBirth"></small></label>
-      <label class="layer"><input type="checkbox" id="lyHome" checked/><span class="sw home"></span>Where they settled or live now<small id="cHome"></small></label>
-      <label class="layer"><input type="checkbox" id="lyRoute" checked/><span class="sw route"></span>Migration routes<small id="cRoute"></small></label>
-      <label class="layer"><input type="checkbox" id="lyArea" checked/><span class="sw area"></span>Countries &amp; states where they settled<small id="cArea"></small></label>
-      <div class="layer sub"><span class="sw past"></span>Countries they lived in before moving on<small id="cPast"></small></div>
-      <label class="layer"><input type="checkbox" id="lyDistrict" checked/><span class="sw district"></span>Gujarat districts of origin<small id="cDistrict"></small></label>
-      <p class="hint">Bigger circles, thicker lines and darker shading mean more people. Dashes move in the direction of travel. Zoom in to see states and provinces.</p>
+      <div class="sec-title"><span data-en="Show on map" data-gu="નકશા પર બતાવો">Show on map</span></div>
+      <label class="layer"><input type="checkbox" id="lyVillage" checked/><span class="sw village"></span><span data-en="Villages (gaam) of origin" data-gu="મૂળ ગામ">Villages (gaam) of origin</span><small id="cVillage"></small></label>
+      <label class="layer"><input type="checkbox" id="lyBirth" checked/><span class="sw birth"></span><span data-en="Birthplaces" data-gu="જન્મ સ્થળ">Birthplaces</span><small id="cBirth"></small></label>
+      <label class="layer"><input type="checkbox" id="lyHome" checked/><span class="sw home"></span><span data-en="Where they settled or live now" data-gu="ક્યાં વસ્યા / હાલ ક્યાં રહે છે">Where they settled or live now</span><small id="cHome"></small></label>
+      <label class="layer"><input type="checkbox" id="lyRoute" checked/><span class="sw route"></span><span data-en="Migration routes" data-gu="સ્થળાંતરના માર્ગો">Migration routes</span><small id="cRoute"></small></label>
+      <label class="layer"><input type="checkbox" id="lyArea" checked/><span class="sw area"></span><span data-en="Countries & states where they settled" data-gu="જ્યાં વસ્યા તે દેશ અને રાજ્ય">Countries &amp; states where they settled</span><small id="cArea"></small></label>
+      <div class="layer sub"><span class="sw past"></span><span data-en="Countries they lived in before moving on" data-gu="આગળ જતાં પહેલાં જ્યાં રહ્યા તે દેશ">Countries they lived in before moving on</span><small id="cPast"></small></div>
+      <label class="layer"><input type="checkbox" id="lyDistrict" checked/><span class="sw district"></span><span data-en="Gujarat districts of origin" data-gu="મૂળ ગુજરાતના જિલ્લા">Gujarat districts of origin</span><small id="cDistrict"></small></label>
+      <p class="hint" data-en="Bigger circles, thicker lines and darker shading mean more people. Dashes move in the direction of travel. Zoom in to see states and provinces." data-gu="મોટાં વર્તુળ, જાડી રેખાઓ અને ઘેરો રંગ = વધુ લોકો. ડેશ મુસાફરીની દિશામાં ચાલે છે. રાજ્યો જોવા ઝૂમ કરો.">Bigger circles, thicker lines and darker shading mean more people. Dashes move in the direction of travel. Zoom in to see states and provinces.</p>
     </div>
 
     <div class="sec">
-      <div class="sec-title">Filter</div>
+      <div class="sec-title"><span data-en="Filter" data-gu="ફિલ્ટર">Filter</span></div>
       <select class="ctl" id="villageSel" aria-label="Only show people from this village">
         <option value="">Everyone — all villages</option>
       </select>
@@ -152,27 +153,32 @@ select.ctl:focus{border-color:var(--forest)}
           <input type="range" id="yearSlider" min="1850" max="2030" step="1" value="2030" aria-label="Show people born up to this year"/>
           <span class="time-label" id="yearLabel">Everyone</span>
         </div>
-        <p class="hint">Slide or press play to watch each generation's moves appear, by year of birth.</p>
+        <p class="hint" data-en="Slide or press play to watch each generation's moves appear, by year of birth." data-gu="જન્મ વર્ષ પ્રમાણે દરેક પેઢીનું સ્થળાંતર જોવા સ્લાઇડ કરો અથવા ▶ દબાવો.">Slide or press play to watch each generation's moves appear, by year of birth.</p>
       </div>
     </div>
 
     <div class="sec" id="detailSec" hidden>
-      <div class="sec-title">Selected</div>
+      <div class="sec-title"><span data-en="Selected" data-gu="પસંદ કરેલ">Selected</span></div>
       <div class="detail" id="detail"></div>
     </div>
 
     <div class="sec">
-      <div class="sec-title">Where the family settled</div>
+      <div class="sec-title"><span data-en="Where the family settled" data-gu="કુટુંબ ક્યાં વસ્યું">Where the family settled</span></div>
       <div id="destList"></div>
     </div>
 
     <div class="sec">
-      <div class="privacy">
+      <div class="privacy"><div class="lang-en">
         <b>Privacy.</b> Places are only ever shown as a village, town or country — never an address — and are worked out on this page without sending them to any outside service.
         Birthplaces and homes are shown by <b>country only</b> unless you unlock family details with the family passphrase.
         <b>Living relatives are never named on the map</b>; they're only counted. Their birthplace and home appear at town level only when at least 3 relatives share that town; otherwise at state or region level when at least 3 share that; otherwise just the country.
         Villages without a known exact location are shown at their district town and marked approximate.
-      </div>
+      </div><div class="lang-gu" hidden>
+        <b>ગોપનીયતા.</b> સ્થળો ફક્ત ગામ, શહેર કે દેશ તરીકે જ દેખાય છે — ક્યારેય સરનામું નહીં — અને કોઈ બહારની સેવાને મોકલ્યા વિના આ પાનાં પર જ નક્કી થાય છે.
+        કૌટુંબિક પાસફ્રેઝથી વિગતો ન ખોલો ત્યાં સુધી જન્મ સ્થળ અને ઘર <b>ફક્ત દેશ</b> તરીકે દેખાય છે.
+        <b>જીવિત સગાંનાં નામ નકશા પર ક્યારેય દેખાતાં નથી</b>; ફક્ત ગણતરી થાય છે. તેમનું જન્મ સ્થળ અને ઘર શહેર સ્તરે ત્યારે જ દેખાય જ્યારે ઓછામાં ઓછા ૩ સગાં ત્યાં હોય; નહીં તો રાજ્ય/પ્રદેશ સ્તરે (૩ કે વધુ હોય તો); નહીં તો ફક્ત દેશ.
+        જે ગામનું ચોક્કસ સ્થાન ખબર નથી તે તેના જિલ્લાના મુખ્ય શહેરે અંદાજે બતાવાય છે.
+      </div></div>
       <p class="hint" id="unmapped"></p>
     </div>
   </aside>
@@ -180,6 +186,8 @@ select.ctl:focus{border-color:var(--forest)}
 
 <script src="js/villages.js"></script>
 <script src="js/places.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/translit.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
 <script>
@@ -336,7 +344,16 @@ function birthYear(n) {
   const a = parseInt(n.approx_age, 10);
   return isNaN(a) ? null : THIS_YEAR - a;
 }
-const nameOf = n => n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+// ── Language (English / Gujarati) ────────────────────────────
+const isGu = () => SiteLang.get() === 'gu';
+const T = (en, gu) => SiteLang.t(en, gu);
+const num = v => isGu() ? Translit.digits(v) : String(v);
+const enNameOf = n => { const nm = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown'; return Translit.hasGu(nm) ? Translit.toLatin(nm) : nm; };
+const nameOf = n => isGu() ? (n.name_gu || Translit.toGu(enNameOf(n))) : enNameOf(n);
+const pName = p => p.node ? nameOf(p.node) : p.name;
+const placeLabel = p => !isGu() ? p.label : (p.precision === 'country' ? Translit.country(p.label) : Translit.toGu(p.label));
+const areaName = name => isGu() ? Translit.country(name) : name;
+const villageLabel = v => isGu() ? Translit.toGu(v) : v;
 
 let people = [];   // { id, name, living, born, village, stops:[{kind, p}] }
 
@@ -370,7 +387,7 @@ function buildPeople(raw) {
     let stops = [['village', pl.village], ['birth', birth], ['emigrated', pl.emigrated], ['current', current]]
       .filter(([, p]) => p).map(([kind, p]) => ({ kind, p }));
     stops = stops.filter(s => s.kind !== 'emigrated' || !stops.some(o => o !== s && o.p.cc === s.p.cc && o.kind !== 'village'));
-    return { id: n.id, name: nameOf(n), living: !isDeceased(n), stub: !!n.is_stub, born: birthYear(n),
+    return { id: n.id, node: n, name: nameOf(n), living: !isDeceased(n), stub: !!n.is_stub, born: birthYear(n),
              village: pl.village ? pl.village.label : '', district: districtOf(pl.village), stops };
   });
 }
@@ -456,7 +473,7 @@ function draw() {
     const pts = curve(r.a, r.b);
     L.polyline(pts, { color: C.route, weight: w + 4, opacity: 0.001, interactive: true })   // wide invisible hit area
       .on('click', () => select({ type: 'route', r }))
-      .bindTooltip(`${r.a.label} → ${r.b.label} · ${n} ${n === 1 ? 'person' : 'people'}`, { className: 'place-tip', sticky: true })
+      .bindTooltip(`${esc(placeLabel(r.a))} → ${esc(placeLabel(r.b))} · ${num(n)} ${T(n === 1 ? 'person' : 'people', 'લોકો')}`, { className: 'place-tip', sticky: true })
       .addTo(layers.route);
     L.polyline(pts, { color: C.route, weight: w, opacity: 0.75, className: 'route-flow', interactive: false }).addTo(layers.route);
   });
@@ -471,13 +488,13 @@ function draw() {
     birth:   { color: C.surface, weight: 1.2, fillColor: C.birth, fillOpacity: 0.9, base: 3 },
     home:    { color: C.surface, weight: 1.2, fillColor: C.home, fillOpacity: 0.9, base: 3.5 },
   };
-  const labels = { village: 'village of origin for', birth: 'birthplace of', home: 'settled here:' };
+  const labels = { village: T('village of origin for', 'મૂળ ગામ —'), birth: T('birthplace of', 'જન્મ સ્થળ —'), home: T('settled here:', 'અહીં વસ્યા:') };
   Object.entries(groups).forEach(([kind, gs]) => {
     gs.sort((a, b) => b.people.length - a.people.length).forEach(g => {
       const s = style[kind], n = g.people.length;
       L.circleMarker([g.p.lat, g.p.lng], { radius: radius(n, s.base), color: s.color, weight: s.weight,
                                           fillColor: s.fillColor, fillOpacity: s.fillOpacity })
-        .bindTooltip(`<b>${esc(g.p.label)}</b>${g.p.precision === 'district' ? ' (approx.)' : ''} · ${labels[kind]} ${n}`, { className: 'place-tip', direction: 'top' })
+        .bindTooltip(`<b>${esc(placeLabel(g.p))}</b>${g.p.precision === 'district' ? T(' (approx.)', ' (અંદાજે)') : ''} · ${labels[kind]} ${num(n)}`, { className: 'place-tip', direction: 'top' })
         .on('click', () => select({ type: 'place', p: g.p }))
         .addTo(layers[kind]);
     });
@@ -492,13 +509,13 @@ function draw() {
     if (on && !map.hasLayer(layers[k])) layers[k].addTo(map);
     if (!on && map.hasLayer(layers[k])) map.removeLayer(layers[k]);
   });
-  setText('cVillage', groups.village.length || '');
-  setText('cBirth', groups.birth.length || '');
-  setText('cHome', groups.home.length || '');
-  setText('cRoute', routeList.length || '');
-  setText('stPeople', list.length);
-  setText('stVillages', new Set(list.map(p => p.village).filter(Boolean)).size);
-  setText('stCountries', new Set(list.flatMap(p => p.stops.map(s => s.p.cc))).size);
+  setText('cVillage', groups.village.length ? num(groups.village.length) : '');
+  setText('cBirth', groups.birth.length ? num(groups.birth.length) : '');
+  setText('cHome', groups.home.length ? num(groups.home.length) : '');
+  setText('cRoute', routeList.length ? num(routeList.length) : '');
+  setText('stPeople', num(list.length));
+  setText('stVillages', num(new Set(list.map(p => p.village).filter(Boolean)).size));
+  setText('stCountries', num(new Set(list.flatMap(p => p.stops.map(s => s.p.cc))).size));
   drawDestinations(list);
   if (state.selected && state.selected.type !== 'area') renderDetail(state.selected, list);
   document.getElementById('emptyState').hidden = people.some(p => p.stops.length);
@@ -530,8 +547,8 @@ function drawAreas(list, homes) {
                      fillOpacity: shade(counts[keyFn(f)].length, max, dim, floor) }),
       onEachFeature: (f, l) => {
         const n = counts[keyFn(f)].length;
-        l.bindTooltip(`<b>${esc(f.properties.name)}</b> · ${n} ${kind}`, { className: 'place-tip', sticky: true });
-        l.on('click', ev => { L.DomEvent.stopPropagation(ev); select({ type: 'area', title: f.properties.name, sub: kind, key: keyFn(f), counts }); });
+        l.bindTooltip(`<b>${esc(areaName(f.properties.name))}</b> · ${num(n)} ${kind}`, { className: 'place-tip', sticky: true });
+        l.on('click', ev => { L.DomEvent.stopPropagation(ev); select({ type: 'area', title: areaName(f.properties.name), sub: kind, key: keyFn(f), counts }); });
       },
     }).addTo(layer);
     return fs.length;
@@ -550,21 +567,21 @@ function drawAreas(list, homes) {
       if (!byCountry[cc]) (byPast[cc] = byPast[cc] || []).push(person);
     });
   });
-  const np = add(GEO.countries, byPast, f => f.properties.cc, C.past, layers.area, 'lived here before moving on', 0.36, false, 0.32);
-  setText('cPast', np || '');
-  const nc = add(GEO.countries, byCountry, f => f.properties.cc, C.area, layers.area, 'settled here', zoomedIn ? 0.45 : 1);
+  const np = add(GEO.countries, byPast, f => f.properties.cc, C.past, layers.area, T('lived here before moving on', 'આગળ જતાં પહેલાં અહીં રહ્યા'), 0.36, false, 0.32);
+  setText('cPast', np ? num(np) : '');
+  const nc = add(GEO.countries, byCountry, f => f.properties.cc, C.area, layers.area, T('settled here', 'અહીં વસ્યા'), zoomedIn ? 0.45 : 1);
   let nr = 0;
   if (zoomedIn) Object.entries(GEO.regions).forEach(([cc, fs]) => {
-    nr += add(fs, byRegion, f => `${cc}|${f.properties.name}`, C.area, layers.area, 'settled here');
+    nr += add(fs, byRegion, f => `${cc}|${f.properties.name}`, C.area, layers.area, T('settled here', 'અહીં વસ્યા'));
   });
   // All districts are outlined for context; those with villages of origin are shaded
   L.geoJSON({ type: 'FeatureCollection', features: GEO.districts }, {
     pane: 'areas', interactive: false,
     style: { color: C.district, weight: 0.8, opacity: 0.6, dashArray: '3 3', fillOpacity: 0 },
   }).addTo(layers.district);
-  const nd = add(GEO.districts, byDistrict, f => f.properties.name, C.district, layers.district, 'with their village (gaam) here', 1, true);
-  setText('cArea', (nc + nr) || '');
-  setText('cDistrict', nd || '');
+  const nd = add(GEO.districts, byDistrict, f => f.properties.name, C.district, layers.district, T('with their village (gaam) here', 'નું મૂળ ગામ અહીં'), 1, true);
+  setText('cArea', (nc + nr) ? num(nc + nr) : '');
+  setText('cDistrict', nd ? num(nd) : '');
 }
 
 function drawDestinations(list) {
@@ -574,11 +591,11 @@ function drawDestinations(list) {
   const max = rows.length ? rows[0][1].length : 1;
   const box = document.getElementById('destList');
   box.innerHTML = '';
-  if (!rows.length) { box.innerHTML = '<p class="hint">No one shown yet.</p>'; return; }
+  if (!rows.length) { box.innerHTML = `<p class="hint">${T('No one shown yet.', 'હજુ કોઈ નથી.')}</p>`; return; }
   rows.forEach(([cc, ps]) => {
     const b = document.createElement('button'); b.className = 'dest'; b.type = 'button';
-    const name = (COUNTRY_POINTS[cc] || [cc])[0];
-    b.innerHTML = `<span style="min-width:7.5em">${esc(name)}</span><span class="bar" style="width:${Math.max(6, 90 * ps.length / max)}px"></span><span class="n">${ps.length}</span>`;
+    const name = areaName((COUNTRY_POINTS[cc] || [cc])[0]);
+    b.innerHTML = `<span style="min-width:7.5em">${esc(name)}</span><span class="bar" style="width:${Math.max(6, 90 * ps.length / max)}px"></span><span class="n">${num(ps.length)}</span>`;
     b.addEventListener('click', () => { const c = countryPoint(cc); if (c) map.flyTo([c.lat, c.lng], 4, { duration: 0.8 }); });
     box.appendChild(b);
   });
@@ -590,8 +607,8 @@ function select(sel) { state.selected = sel; renderDetail(sel, visiblePeople());
 function nameList(ps) {
   const dead = ps.filter(p => !p.living).sort((a, b) => (a.born || 9999) - (b.born || 9999));
   const living = ps.length - dead.length;
-  const items = dead.map(p => `<li><a href="viewer.html?focus=${encodeURIComponent(p.id)}">${esc(p.name)}</a>${p.born ? ` <span class="living">b. ${p.born}</span>` : ''}</li>`);
-  if (living) items.push(`<li class="living">${dead.length ? 'and ' : ''}${living} living ${living === 1 ? 'relative' : 'relatives'}</li>`);
+  const items = dead.map(p => `<li><a href="viewer.html?focus=${encodeURIComponent(p.id)}">${esc(pName(p))}</a>${p.born ? ` <span class="living">${T('b.', 'જન્મ')} ${num(p.born)}</span>` : ''}</li>`);
+  if (living) items.push(`<li class="living">${isGu() ? `${dead.length ? 'અને ' : ''}${num(living)} જીવિત ${living === 1 ? 'સગાં' : 'સગાં'}` : `${dead.length ? 'and ' : ''}${living} living ${living === 1 ? 'relative' : 'relatives'}`}</li>`);
   return `<ul>${items.join('')}</ul>`;
 }
 
@@ -600,23 +617,25 @@ function renderDetail(sel, list) {
   document.getElementById('detailSec').hidden = false;
   if (sel.type === 'area') {
     const ps = (sel.counts[sel.key] || []).filter(p => list.includes(p));
-    box.innerHTML = `<h3>${esc(sel.title)}</h3><div class="prec">${ps.length} ${esc(sel.sub)}</div>${ps.length ? nameList(ps) : ''}`;
+    box.innerHTML = `<h3>${esc(sel.title)}</h3><div class="prec">${num(ps.length)} ${esc(sel.sub)}</div>${ps.length ? nameList(ps) : ''}`;
     return;
   }
   if (sel.type === 'route') {
     const ps = list.filter(p => sel.r.people.has(p));
-    box.innerHTML = `<h3>${esc(sel.r.a.label)} → ${esc(sel.r.b.label)}</h3>
-      <div class="prec">${ps.length} ${ps.length === 1 ? 'person' : 'people'} made this move</div>${nameList(ps)}`;
+    box.innerHTML = `<h3>${esc(placeLabel(sel.r.a))} → ${esc(placeLabel(sel.r.b))}</h3>
+      <div class="prec">${isGu() ? `${num(ps.length)} લોકોએ આ સ્થળાંતર કર્યું` : `${ps.length} ${ps.length === 1 ? 'person' : 'people'} made this move`}</div>${nameList(ps)}`;
     return;
   }
   const k = keyOf(sel.p);
   const at = kinds => list.filter(p => p.stops.some(s => kinds.includes(s.kind) && keyOf(s.p) === k));
-  const grp = (title, ps) => ps.length ? `<div class="grp"><b>${title} (${ps.length})</b>${nameList(ps)}</div>` : '';
-  const prec = { village: 'Village', district: `Approximate — shown at ${esc(sel.p.district || '')} district town`, city: 'Town or city',
-                 region: 'State or region (shown at its centre)', country: 'Country (no town given)' }[sel.p.precision] || '';
-  const body = grp('Village of origin', at(['village'])) + grp('Born here', at(['birth']))
-             + grp('Live or lived here', at(['current'])) + grp('Emigrated here', at(['emigrated']));
-  box.innerHTML = `<h3>${esc(sel.p.label)}</h3><div class="prec">${prec}</div>${body || '<p class="hint">Nobody here with the current filters.</p>'}`;
+  const grp = (title, ps) => ps.length ? `<div class="grp"><b>${title} (${num(ps.length)})</b>${nameList(ps)}</div>` : '';
+  const dist = esc(villageLabel(sel.p.district || ''));
+  const prec = { village: T('Village', 'ગામ'), district: T(`Approximate — shown at ${dist} district town`, `અંદાજે — ${dist} જિલ્લાના મુખ્ય શહેરે બતાવેલ`),
+                 city: T('Town or city', 'શહેર'), region: T('State or region (shown at its centre)', 'રાજ્ય કે પ્રદેશ (મધ્યમાં બતાવેલ)'),
+                 country: T('Country (no town given)', 'દેશ (શહેર આપ્યું નથી)') }[sel.p.precision] || '';
+  const body = grp(T('Village of origin', 'મૂળ ગામ'), at(['village'])) + grp(T('Born here', 'અહીં જન્મ'), at(['birth']))
+             + grp(T('Live or lived here', 'અહીં રહે છે / રહ્યા'), at(['current'])) + grp(T('Emigrated here', 'અહીં સ્થળાંતર કર્યું'), at(['emigrated']));
+  box.innerHTML = `<h3>${esc(placeLabel(sel.p))}</h3><div class="prec">${prec}</div>${body || `<p class="hint">${T('Nobody here with the current filters.', 'આ ફિલ્ટર સાથે અહીં કોઈ નથી.')}</p>`}`;
 }
 
 // ── Controls ─────────────────────────────────────────────────
@@ -636,7 +655,7 @@ function setYear(v, fromPlay) {
   const max = +slider.max;
   state.year = v >= max ? null : v;
   slider.value = v;
-  setText('yearLabel', state.year === null ? 'Everyone' : `Born by ${v}`);
+  setText('yearLabel', state.year === null ? T('Everyone', 'બધા') : T(`Born by ${v}`, `${num(v)} સુધી જન્મેલા`));
   if (!fromPlay) stopPlay();
   draw();
 }
@@ -675,19 +694,40 @@ async function prepare() {
   const villages = {};
   people.forEach(p => { if (p.village) villages[p.village] = (villages[p.village] || 0) + 1; });
   const sel = document.getElementById('villageSel');
-  while (sel.options.length > 1) sel.remove(1);
-  Object.keys(villages).sort().forEach(v => sel.appendChild(new Option(`${v} (${villages[v]})`, v)));
+  sel.innerHTML = '';
+  sel.appendChild(new Option(T('Everyone — all villages', 'બધા — બધાં ગામ'), ''));
+  Object.keys(villages).sort().forEach(v => sel.appendChild(new Option(`${villageLabel(v)} (${num(villages[v])})`, v)));
   sel.value = villages[state.village] ? state.village : '';
   state.village = sel.value;
   const years = people.filter(p => p.stops.length && p.born).map(p => p.born);
   if (years.length) { slider.min = Math.floor(Math.min(...years) / 10) * 10; slider.max = THIS_YEAR; slider.value = THIS_YEAR; }
-  stopPlay(); state.year = null; setText('yearLabel', 'Everyone');
+  stopPlay(); state.year = null; setText('yearLabel', T('Everyone', 'બધા'));
   const unmapped = people.filter(p => !p.stops.length && !p.stub).length;
-  setText('unmapped', unmapped ? `${unmapped} ${unmapped === 1 ? 'person has' : 'people have'} no village or place recorded yet, so ${unmapped === 1 ? "isn't" : "aren't"} on the map.` : '');
+  setText('unmapped', unmapped ? T(`${unmapped} ${unmapped === 1 ? 'person has' : 'people have'} no village or place recorded yet, so ${unmapped === 1 ? "isn't" : "aren't"} on the map.`,
+                                   `${num(unmapped)} લોકોનું ગામ કે સ્થળ હજુ નોંધાયું નથી, તેથી નકશા પર નથી.`) : '');
   lastZoomedIn = map.getZoom() >= REGION_ZOOM;
   state.selected = null; document.getElementById('detailSec').hidden = true;
   draw();
 }
+
+SiteLang.init(document.getElementById('langToggle'));
+function applyMapLang() {
+  document.querySelectorAll('.privacy .lang-en').forEach(e => { e.hidden = isGu(); });
+  document.querySelectorAll('.privacy .lang-gu').forEach(e => { e.hidden = !isGu(); });
+}
+applyMapLang();
+SiteLang.onChange(() => {
+  applyMapLang();
+  if (!NODES.length) return;
+  const keep = state.selected;
+  const sel = document.getElementById('villageSel'), cur = sel.value;
+  [...sel.options].forEach(o => { if (!o.value) o.textContent = T('Everyone — all villages', 'બધા — બધાં ગામ');
+    else { const n = (o.textContent.match(/\(([^)]*)\)\s*$/) || [])[1] || ''; o.textContent = `${villageLabel(o.value)} (${num(Translit.toLatin(n))})`; } });
+  sel.value = cur;
+  setText('yearLabel', state.year === null ? T('Everyone', 'બધા') : T(`Born by ${state.year}`, `${num(state.year)} સુધી જન્મેલા`));
+  draw();
+  if (keep) renderDetail(keep, visiblePeople());
+});
 
 (async () => {
   const [{ nodes }, countries, districts] = await Promise.all([
