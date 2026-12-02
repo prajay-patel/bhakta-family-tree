@@ -6,16 +6,13 @@
  */
 
 // ── Language ──────────────────────────────────────────────────
-let currentLang = 'en';
+// Language: shared with the tree page via js/lang.js (remembered on this device)
+let currentLang = SiteLang.get();
 function toggleLang() {
-  currentLang = currentLang === 'en' ? 'gu' : 'en';
-  document.querySelectorAll('[data-en]').forEach(el => {
-    const txt = el.getAttribute('data-' + currentLang);
-    if (txt) el.textContent = txt;
-  });
-  document.getElementById('langToggle').textContent =
-    currentLang === 'en' ? 'ગુ / EN' : 'EN / ગુ';
+  SiteLang.toggle();
+  currentLang = SiteLang.get();
 }
+window.addEventListener('DOMContentLoaded', () => SiteLang.init(document.getElementById('langToggle')));   // remembered language + toggle
 
 // ── Session state ─────────────────────────────────────────────
 const session = {

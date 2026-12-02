@@ -69,7 +69,7 @@ const FamilyUnlock = (() => {
 
   function done(data) {
     unlocked = true;
-    btn.textContent = '🔓 Lock details';
+    btn.textContent = btn.textContent.includes('Family') ? '🔓 Lock details' : '🔓 Lock';
     btn.title = 'Hide family details again in this tab';
     btn.classList.add('active');
     onUnlock(data);
