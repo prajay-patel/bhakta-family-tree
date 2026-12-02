@@ -51,6 +51,8 @@ window.addEventListener('DOMContentLoaded', () => {
   populateStubRelSelect();
   attachVillageHint('sVillageOrigin');
   attachVillageHint('villageOrigin');
+  NameGuField.attach('sNameGuField', 's', ['sFirst', 'sMiddle', 'sLast']);
+  NameGuField.attach('pNameGuField', 'p', ['pFirst', 'pMiddle', 'pLast']);
 });
 
 function attachVillageHint(inputId) {
@@ -140,6 +142,7 @@ function collectSelfRecord() {
     middleName:       v('sMiddle')         || null,
     lastName:         v('sLast')           || session.anchor.lastName  || null,
     maidenName:       v('sMaiden')         || null,
+    nameGu:           NameGuField.get('s'),
     gotra:            v('sGotra')          || null,
     gender:           v('sGender')         || null,
     relationKey:      'self',
@@ -349,6 +352,7 @@ function clearPersonForm() {
   document.getElementById('childList').innerHTML  = '';
   const vh = document.getElementById('villageOrigin-hint');
   if (vh) vh.hidden = true;
+  NameGuField.clear('p');
 }
 
 function showSubSection(n) {
@@ -549,6 +553,7 @@ function collectPerson() {
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
     middleName:       v('pMiddle')||null, lastName: v('pLast')||null,
     maidenName:       v('pMaiden')||null, gotra: v('pGotra')||null,
+    nameGu:           NameGuField.get('p'),
     gender:           v('pGender')||null,
     relationKey:      selectedRelKey||null, customRelation: v('customRelation')||null,
     relationBranch:   rel?.branch||null,   relationGeneration: rel?.generation??null,
@@ -573,6 +578,7 @@ function prefillPersonForm(p) {
   const set = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
   set('pFirst', p.firstName); set('pAlias',  p.alias);   set('pMiddle', p.middleName);
   set('pLast',  p.lastName);  set('pMaiden', p.maidenName); set('pGotra', p.gotra);
+  NameGuField.set('p', p.nameGu || '');
   set('pGender', p.gender);   set('approxAge', p.approxAge);
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
   set('countryEmigrated', p.countryEmigrated); set('currentLocation', p.currentLocation); set('pNotes', p.notes);

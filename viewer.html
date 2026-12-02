@@ -6,7 +6,7 @@
 <script src="js/theme.js"></script>
   <title>Bhakta Family Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
 <style>
@@ -15,7 +15,7 @@
   --parchment:#F5EFE0;--parchment-d:#E8DFC8;--ink:#1C1A14;--ink-soft:#4A4438;
   --mist:#A8B8A0;--radius:6px;--t:.15s ease}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
+html,body{height:100%;overflow:hidden;font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
 body{display:flex;flex-direction:column}
 
 /* Top bar */
@@ -84,8 +84,8 @@ svg#tree{width:100%;height:100%;display:block}
 #canvas.arranging .node-g{cursor:move}
 .node-g.dragging rect{stroke:var(--gold);stroke-width:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
 .tb-btn[hidden]{display:none}
-.node-name{font-family:'Inter',sans-serif;font-size:11.5px;font-weight:500;fill:var(--ink);pointer-events:none}
-.node-sub{font-family:'Inter',sans-serif;font-size:9.5px;fill:var(--ink-soft);pointer-events:none}
+.node-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:11.5px;font-weight:500;fill:var(--ink);pointer-events:none}
+.node-sub{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:9.5px;fill:var(--ink-soft);pointer-events:none}
 .node-stub-label{font-size:9px;fill:var(--mist);font-style:italic;pointer-events:none}
 .stub-cta{font-size:8.5px;fill:var(--forest);text-decoration:underline;cursor:pointer}
 
@@ -96,10 +96,11 @@ svg#tree{width:100%;height:100%;display:block}
 .edge.dimmed{opacity:.06}
 
 /* Detail panel */
-#panel{position:absolute;top:12px;right:12px;width:220px;background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:14px 16px;font-size:12.5px;color:var(--ink-soft);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.09);transition:opacity var(--t)}
+#panel{position:absolute;top:12px;right:12px;width:220px;max-height:calc(100% - 24px);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:14px 16px;font-size:12.5px;color:var(--ink-soft);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.09);transition:opacity var(--t)}
 #panel.hidden{opacity:0;pointer-events:none}
 #panel h3{font-family:'Playfair Display',serif;font-size:15px;color:var(--ink);margin-bottom:8px;line-height:1.2}
 .pd-row{display:flex;justify-content:space-between;margin-top:5px;gap:6px}
+.pd-row[hidden]{display:none}
 .pd-label{color:var(--ink-soft);white-space:nowrap}
 .pd-val{color:var(--ink);font-weight:500;text-align:right}
 .pd-badge{font-size:10px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
@@ -149,7 +150,7 @@ svg#tree{width:100%;height:100%;display:block}
 .hp-full-link:hover{background:var(--forest-l)}
 
 /* History toggle button */
-.history-toggle-btn{position:absolute;bottom:152px;left:16px;background:var(--forest-bg);color:var(--on-primary);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter',sans-serif}
+.history-toggle-btn{position:absolute;bottom:152px;left:16px;background:var(--forest-bg);color:var(--on-primary);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter','Noto Sans Gujarati',sans-serif}
 .history-toggle-btn:hover{background:var(--forest-l)}
 
 /* Key connectors — hub badge on well-connected nodes */
@@ -174,7 +175,7 @@ svg#tree{width:100%;height:100%;display:block}
 .cp-name{font-size:.85rem;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cp-meta{font-size:.72rem;color:var(--mist);margin-top:1px}
 .cp-count{font-size:.72rem;color:var(--forest);font-weight:600;white-space:nowrap}
-.connectors-toggle-btn{position:absolute;bottom:16px;right:60px;background:var(--gold);color:var(--on-accent);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter',sans-serif}
+.connectors-toggle-btn{position:absolute;bottom:16px;right:60px;background:var(--gold);color:var(--on-accent);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter','Noto Sans Gujarati',sans-serif}
 .connectors-toggle-btn:hover{background:color-mix(in srgb,var(--gold) 85%,#000)}
 
 /* Advanced search panel — slides in from the right like Key Connectors */
@@ -528,6 +529,7 @@ svg#tree{width:100%;height:100%;display:block}
 <div id="toast"></div>
 
 <script src="js/lang.js"></script>
+<script src="js/translit.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
 <script src="js/kinship.js"></script>
@@ -564,6 +566,29 @@ const criteria = { village: '', name: '', location: '', country: '',
 let matchIds = null;   // ids that satisfy the current search (null = no search)
 let relPathIds = null; // people on an "Are we related?" path shown on the tree (null = off)
 let kinGraph = null;
+
+// ── Language-aware display (names, places, numbers) ───────────
+// Names: the Gujarati spelling given on the form (name_gu) wins; otherwise
+// js/translit.js spells it. Names typed in Gujarati show in English letters.
+const isGu = () => SiteLang.get() === 'gu';
+const T = (en, gu) => SiteLang.t(en, gu);
+function enName(n) { const nm = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || ''; return Translit.hasGu(nm) ? Translit.toLatin(nm) : nm; }
+function guName(n) { return n.name_gu || Translit.toGu(enName(n)); }
+function nameOf(n, fallback) { if (!n) return fallback || ''; const v = isGu() ? guName(n) : enName(n); return v || fallback || T('Unknown', 'અજ્ઞાત'); }
+function firstNameOf(n) { return nameOf(n).split(' ')[0]; }
+const num = v => isGu() ? Translit.digits(v) : String(v);
+const placeGu = v => (v && isGu()) ? Translit.toGu(v) : (v || '');
+const countryGu = v => (v && isGu()) ? Translit.country(v) : (v || '');
+const BRANCH_GU = { paternal: 'પિતૃ પક્ષ', maternal: 'મોસાળ પક્ષ', inlaw: 'સાસરી પક્ષ', direct: 'સીધો સંબંધ' };
+const branchLabel = b => isGu() ? (BRANCH_GU[b] || b || '') : (b || '');
+// Gujarati part of a kinship term: "Pitrai bhai (પિતરાઈ) — Kaka's child" → "પિતરાઈ"
+function guTerm(r) {
+  const g = r.gu || '';
+  const m = g.match(/\(([^)]*[\u0A80-\u0AFF][^)]*)\)/);
+  return m ? m[1] : (Translit.hasGu(g) ? g : r.en);
+}
+const REL_GU = { father: 'પિતા', mother: 'માતા', parent: 'માતા/પિતા', son: 'દીકરો', daughter: 'દીકરી', child: 'સંતાન',
+                 husband: 'પતિ', wife: 'પત્ની', spouse: 'જીવનસાથી', brother: 'ભાઈ', sister: 'બહેન', sibling: 'ભાઈ/બહેન' };
 let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
 
 async function loadData() {
@@ -665,21 +690,21 @@ function populateConnectorsPanel() {
   list.innerHTML = '';
   const top = getTopConnected();
   if (!top.length) {
-    list.innerHTML = '<p style="font-size:.8rem;color:var(--mist)">Not enough connections yet — as more relatives are added, key figures will appear here.</p>';
+    list.innerHTML = `<p style="font-size:.8rem;color:var(--mist)">${T('Not enough connections yet — as more relatives are added, key figures will appear here.', 'હજુ પૂરતાં જોડાણ નથી — વધુ સગાં ઉમેરાશે તેમ મુખ્ય વ્યક્તિઓ અહીં દેખાશે.')}</p>`;
     return;
   }
   top.forEach(({ node, degree }, i) => {
     const item = document.createElement('div');
     item.className = 'cp-item';
-    const name = node.display_name || [node.first_name, node.last_name].filter(Boolean).join(' ') || '?';
-    const meta = subLabel(node) || (node.village_origin || '');
+    const name = esc(nameOf(node, '?'));
+    const meta = esc(subLabel(node) || placeGu(node.village_origin || ''));
     item.innerHTML = `
-      <div class="cp-rank">${i + 1}</div>
+      <div class="cp-rank">${num(i + 1)}</div>
       <div class="cp-info">
         <div class="cp-name">${name}</div>
         <div class="cp-meta">${meta || '&nbsp;'}</div>
       </div>
-      <div class="cp-count">${degree}</div>`;
+      <div class="cp-count">${num(degree)}</div>`;
     item.addEventListener('click', () => focusOnNode(node.id));
     list.appendChild(item);
   });
@@ -1269,7 +1294,7 @@ function render() {
 
     g.append('rect').attr('width', NODE_W).attr('height', NODE_H);
 
-    nodeTextLines(n, 'stub — add info').forEach(l => {
+    nodeTextLines(n, T('stub — add info', 'અધૂરી — માહિતી ઉમેરો')).forEach(l => {
       g.append('text').attr('class', l.cls).attr('x', NODE_W/2).attr('y', l.y)
         .attr('text-anchor','middle').attr('dominant-baseline','central').text(l.text);
     });
@@ -1294,7 +1319,7 @@ function render() {
 }
 
 function shortDisplayName(n) {
-  const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '?';
+  const name = nameOf(n, '?');
   // Node box is 140px wide; roughly 21 chars fit at 11.5px. Prefer showing
   // the full name, then "First Last", then a character-level ellipsis —
   // rather than always collapsing to an initial, which loses the surname.
@@ -1310,10 +1335,10 @@ function shortDisplayName(n) {
 function subLabel(n) {
   const dob = n.dob || (n.birth_year ? String(n.birth_year) : '');
   const dod = n.dod || '';
-  if (dob && dod) return `${dob.slice(-4)} – ${dod.slice(-4)}`;
-  if (dob) return `b. ${dob.slice(-4)}`;
-  if (n.dob_unknown) return 'DOB unknown';
-  if (n.village_origin) return n.village_origin.split(',')[0];
+  if (dob && dod) return `${num(dob.slice(-4))} – ${num(dod.slice(-4))}`;
+  if (dob) return `${T('b.', 'જન્મ')} ${num(dob.slice(-4))}`;
+  if (n.dob_unknown) return T('DOB unknown', 'જન્મ તારીખ અજ્ઞાત');
+  if (n.village_origin) return placeGu(n.village_origin.split(',')[0]);
   return '';
 }
 
@@ -1356,17 +1381,19 @@ function displayBirthInfo(n) {
 function openPanel(n) {
   const isStub = n.is_stub;
   const isDeceased = !!(n.dod || n.dod_unknown);
-  document.getElementById('pdName').textContent =
-    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+  document.getElementById('pdName').textContent = nameOf(n);
+  const pdName = document.getElementById('pdName');
+  pdName.lang = isGu() ? 'gu' : 'en';
+  pdName.title = isGu() ? enName(n) : guName(n);   // the other script on hover
   document.getElementById('pdBadge').innerHTML =
-    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? 'Stub / inferred' : isDeceased ? 'Deceased' : 'Living'}</span>`;
+    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Stub / inferred', 'અધૂરી માહિતી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`;
   const set = (id,val) => { document.getElementById(id).textContent = val || '—'; };
   const dob = displayBirthInfo(n) || (n.dob_unknown ? 'unknown' : null);
   const dod = n.dod || (n.dod_unknown ? 'unknown (deceased)' : null);
-  set('pdBorn',    dob);
-  set('pdDied',    dod);
-  set('pdVillage', n.village_origin || n.village_of_origin);
-  set('pdCountry', n.country_emigrated);
+  set('pdBorn',    dob === 'unknown' ? T('unknown', 'અજ્ઞાત') : dob && num(dob));
+  set('pdDied',    dod === 'unknown (deceased)' ? T('unknown (deceased)', 'અજ્ઞાત (સ્વર્ગસ્થ)') : dod && num(dod));
+  set('pdVillage', placeGu(n.village_origin || n.village_of_origin));
+  set('pdCountry', countryGu(n.country_emigrated));
   set('pdLocation', n.current_location);
   document.getElementById('pdLocationRow').hidden = !n.current_location;
   set('pdBirthPlace', n.birth_place);
@@ -1376,11 +1403,12 @@ function openPanel(n) {
   const notes = document.getElementById('pdNotes');
   notes.textContent = n.notes || ''; notes.hidden = !n.notes;
   document.getElementById('pdLocked').hidden = isStub || n._unlocked || document.getElementById('btnUnlock').hidden;
+  document.getElementById('pdLocked').innerHTML = `🔒 ${T('More details for family members', 'પરિવારના સભ્યો માટે વધુ વિગતો')} — <button type="button" onclick="document.getElementById('btnUnlock').click()">${T('unlock', 'ખોલો')}</button>`;
   set('pdGotra',   n.gotra);
   document.getElementById('pdGotraRow').hidden = !n.gotra;
-  set('pdBranch',  n.relation_branch || n.branch);
+  set('pdBranch',  branchLabel(n.relation_branch || n.branch));
   const nsrc = n.source_count || n._submission_count || 1;
-  set('pdSources', `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
+  set('pdSources', isGu() ? `${num(nsrc)} વખત માહિતી મળી` : `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
   // Build add.html URL with all known node data. Uses the same
   // privacy-restricted dob (year-only for living people) since this
   // shows up in the browser address bar and history before add.html
@@ -1398,8 +1426,8 @@ function openPanel(n) {
   const addBtn = document.getElementById('pdAddBtn');
   addBtn.href = `add.html?${addParams.toString()}`;
   addBtn.textContent = n.is_stub
-    ? '+ Fill in details for this person'
-    : '+ Add / update info for this person';
+    ? T('+ Fill in details for this person', '+ આ વ્યક્તિની વિગતો ભરો')
+    : T('+ Add / update info for this person', '+ આ વ્યક્તિની માહિતી ઉમેરો / સુધારો');
   document.getElementById('panel').classList.remove('hidden');
 }
 
@@ -1454,7 +1482,16 @@ function initMenus() {
 initMenus();
 SiteLang.init(document.getElementById('langToggle'));
 SiteLang.onChange(() => {
-  if (G.nodes.length) { populateSearchOptions(); updateSearchResults(); }
+  if (G.nodes.length) {
+    populateSearchOptions(); updateSearchResults(); populateConnectorsPanel();
+    buildLayout();
+    if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
+    if (lastRelResult && !document.getElementById('relResult').hidden) {
+      ['relA', 'relB'].forEach((id, i) => { const pid = i ? relSel.b : relSel.a; if (pid) { const l = personLabel(nodeMap[pid]); document.getElementById(id).value = l; relLabelToId[l] = pid; } });
+      renderRelated(lastRelResult);
+      if (relPathIds) showRelPath(lastRelResult);
+    }
+  }
   const gv = document.getElementById('genVal');
   if (gv && currentGenDepth >= 6) gv.textContent = SiteLang.t('All', 'બધી');
 });
@@ -1494,7 +1531,8 @@ function locationOf(n) { return n.current_location || n.country_emigrated || '';
 function nameMatches(n, q) {
   if (!q) return true;
   q = q.toLowerCase();
-  return [n.display_name, n.first_name, n.alias, n.maiden_name]
+  if (Translit.hasGu(q)) return guName(n).includes(q) || [n.alias, n.maiden_name].some(v => Translit.toGu(v || '').includes(q));
+  return [enName(n), n.first_name, n.alias, n.maiden_name]
     .some(v => (v || '').toLowerCase().includes(q));
 }
 
@@ -1631,12 +1669,12 @@ function updateSearchResults() {
     item.type = 'button';
     item.className = 'sp-item';
     const nm = document.createElement('div'); nm.className = 'n';
-    nm.textContent = p.display_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Unknown';
+    nm.textContent = nameOf(p);
     const by = displayBirthInfo(p);
     const age = ageOf(p);
-    const meta = [by && `b. ${String(by).slice(-4)}`, age !== null && !isDeceasedNode(p) && `age ${age}`,
-                  isDeceasedNode(p) ? 'deceased' : (!p.is_stub && 'alive'), villageOf(p), p.current_location || p.country_emigrated,
-                  p.is_stub && 'stub'].filter(Boolean).join(' · ');
+    const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, age !== null && !isDeceasedNode(p) && `${T('age', 'ઉંમર')} ${num(age)}`,
+                  isDeceasedNode(p) ? T('deceased', 'સ્વર્ગસ્થ') : (!p.is_stub && T('alive', 'જીવિત')), placeGu(villageOf(p)),
+                  p.current_location || countryGu(p.country_emigrated), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
     const mt = document.createElement('div'); mt.className = 'm'; mt.textContent = meta || '\u00a0';
     item.append(nm, mt);
     item.addEventListener('click', () => {
@@ -1667,9 +1705,9 @@ function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 let relLabelToId = {};
 
 function personLabel(n) {
-  const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+  const name = nameOf(n);
   const by = displayBirthInfo(n);
-  const extra = [by && `b. ${String(by).slice(-4)}`, villageOf(n)].filter(Boolean).join(', ');
+  const extra = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, placeGu(villageOf(n))].filter(Boolean).join(', ');
   return extra ? `${name} (${extra})` : name;
 }
 
@@ -1733,15 +1771,16 @@ function attachTypeahead(input, onPick) {
     if (!q) { close(); return; }
     if (!items.length) {
       const li = document.createElement('li'); li.className = 'ta-empty';
-      li.textContent = 'No one by that name yet';
+      li.textContent = T('No one by that name yet', 'એ નામનું કોઈ નથી');
       list.appendChild(li);
     }
     items.forEach((n, i) => {
       const li = document.createElement('li');
       li.className = 'ta-item'; li.id = `${list.id}-${i}`; li.setAttribute('role', 'option');
-      const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+      const name = Translit.hasGu(q) ? guName(n) : nameOf(n);
       const by = displayBirthInfo(n);
-      const meta = [by && `b. ${String(by).slice(-4)}`, isDeceasedNode(n) && 'deceased', villageOf(n), n.alias && `“${n.alias}”`, n.is_stub && 'stub']
+      const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
+                    n.alias && `“${n.alias}”`, n.is_stub && T('stub', 'અધૂરી માહિતી')]
         .filter(Boolean).join(' · ');
       li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
       li.addEventListener('mousedown', e => { e.preventDefault(); pick(i); });   // before the box loses focus
@@ -1764,8 +1803,9 @@ function attachTypeahead(input, onPick) {
 function suggestPeople(q, limit = 8) {
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
   const scored = [];
+  const gu = Translit.hasGu(q);
   G.nodes.forEach(n => {
-    const name = (n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ')).toLowerCase();
+    const name = (gu ? guName(n) : enName(n)).toLowerCase();
     const words = name.split(/\s+/);
     const extra = [n.alias, n.maiden_name].filter(Boolean).join(' ').toLowerCase();
     const extraWords = extra.split(/\s+/).filter(Boolean);
@@ -1796,7 +1836,7 @@ function resolvePerson(text) {
   if (relLabelToId[t]) return { id: relLabelToId[t] };
   const hits = G.nodes.filter(n => nameMatches(n, t));
   if (hits.length === 1) return { id: hits[0].id };
-  if (!hits.length) return { error: `Nobody called “${t}” is in the tree yet.` };
+  if (!hits.length) return { error: T(`Nobody called “${t}” is in the tree yet.`, `“${t}” નામનું કોઈ હજુ વૃક્ષમાં નથી.`) };
   return { choices: hits.slice(0, 12) };
 }
 
@@ -1837,31 +1877,39 @@ function swapRelated() {
   if (a.value && b.value) checkRelated();
 }
 
-const relName = id => { const n = nodeMap[id] || {}; return n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown'; };
-const relFirst = id => (nodeMap[id] || {}).first_name || relName(id).split(' ')[0];
+const relName = id => nameOf(nodeMap[id]);
+const relFirst = id => firstNameOf(nodeMap[id]);
+let lastRelResult = null;
 
 function renderRelated(r) {
+  lastRelResult = r;
   const box = document.getElementById('relResult');
   box.hidden = false;
   box.innerHTML = '';
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const A = esc(relFirst(relSel.a)), B = esc(relFirst(relSel.b));
-  if (r.kind === 'same') { box.appendChild(el('div', 'rel-head', 'That’s the same person.')); return; }
+  if (r.kind === 'same') { box.appendChild(el('div', 'rel-head', T('That’s the same person.', 'આ એક જ વ્યક્તિ છે.'))); return; }
   if (r.kind === 'none') {
-    box.appendChild(el('div', 'rel-head', `No connection found between <b>${A}</b> and <b>${B}</b>.`));
-    box.appendChild(el('span', 'rel-kind none', 'Not connected in the tree'));
-    box.appendChild(el('p', 'rel-note', 'They may belong to separate family branches that haven’t been linked yet. If you know how they’re related, adding the relatives in between will connect them. <a href="index.html" style="color:var(--forest)">Add family members →</a>'));
+    box.appendChild(el('div', 'rel-head', T(`No connection found between <b>${A}</b> and <b>${B}</b>.`, `<b>${A}</b> અને <b>${B}</b> વચ્ચે કોઈ જોડાણ મળ્યું નથી.`)));
+    box.appendChild(el('span', 'rel-kind none', T('Not connected in the tree', 'વૃક્ષમાં જોડાયેલા નથી')));
+    box.appendChild(el('p', 'rel-note', T('They may belong to separate family branches that haven’t been linked yet. If you know how they’re related, adding the relatives in between will connect them.', 'તેઓ એવી શાખાઓમાં હોઈ શકે જે હજુ જોડાઈ નથી. તેઓ કેવી રીતે સગાં છે તે ખબર હોય તો વચ્ચેના સગાં ઉમેરવાથી જોડાણ થશે.') +
+      ` <a href="index.html" style="color:var(--forest)">${T('Add family members →', 'સભ્યો ઉમેરો →')}</a>`));
     return;
   }
   if (r.kind === 'chain') {
-    box.appendChild(el('div', 'rel-head', `<b>${A}</b> and <b>${B}</b> are connected through family and marriage.`));
-    box.appendChild(el('span', 'rel-kind', `${r.steps.length} links apart`));
+    box.appendChild(el('div', 'rel-head', T(`<b>${A}</b> and <b>${B}</b> are connected through family and marriage.`, `<b>${A}</b> અને <b>${B}</b> કુટુંબ અને લગ્ન દ્વારા જોડાયેલા છે.`)));
+    box.appendChild(el('span', 'rel-kind', T(`${r.steps.length} links apart`, `${num(r.steps.length)} કડીઓ દૂર`)));
   } else {
-    box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
-    if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
-    box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? 'Related by blood' : 'Related by marriage'));
+    if (isGu()) {
+      box.appendChild(el('div', 'rel-head', `<b>${B}</b> એ <b>${A}</b>ના <b>${esc(guTerm(r))}</b> છે.`));
+      if (r.gu) box.appendChild(el('div', 'rel-gu', `English: <b>${esc(r.en)}</b>`));
+    } else {
+      box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
+      if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
+    }
+    box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? T('Related by blood', 'લોહીનો સંબંધ') : T('Related by marriage', 'લગ્નથી સંબંધ')));
     if (r.commonAncestors && r.commonAncestors.length && !r.commonAncestors.includes(relSel.a) && !r.commonAncestors.includes(relSel.b))
-      box.appendChild(el('p', 'rel-note', `Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}: ${r.commonAncestors.map(id => esc(relName(id))).join(' and ')}`));
+      box.appendChild(el('p', 'rel-note', `${T(`Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}`, 'સમાન પૂર્વજ')}: ${r.commonAncestors.map(id => esc(relName(id))).join(T(' and ', ' અને '))}`));
   }
   // Step-by-step path
   const ol = el('ol', 'rel-steps');
@@ -1873,11 +1921,11 @@ function renderRelated(r) {
     li.appendChild(b); ol.appendChild(li);
   };
   item(r.chain[0]);
-  r.steps.forEach(s => item(s.to, `${relFirst(s.from)}’s ${s.rel}`));
+  r.steps.forEach(s => item(s.to, isGu() ? `${relFirst(s.from)}ના ${REL_GU[s.rel] || s.rel}` : `${relFirst(s.from)}’s ${s.rel}`));
   box.appendChild(ol);
   const acts = el('div', 'rel-actions');
-  const show = el('button', 'sp-btn primary', 'Show on tree'); show.addEventListener('click', () => showRelPath(r));
-  const share = el('button', 'sp-btn', 'Copy link'); share.addEventListener('click', () => copyRelLink());
+  const show = el('button', 'sp-btn primary', T('Show on tree', 'વૃક્ષ પર બતાવો')); show.addEventListener('click', () => showRelPath(r));
+  const share = el('button', 'sp-btn', T('Copy link', 'લિંક કૉપિ કરો')); share.addEventListener('click', () => copyRelLink());
   acts.append(show, share);
   box.appendChild(acts);
 }
@@ -1886,7 +1934,8 @@ function showRelPath(r) {
   relPathIds = r.chain.slice();
   focusNodeId = null;
   document.getElementById('panel').classList.add('hidden');
-  document.getElementById('relChipText').textContent = `${relFirst(relSel.a)} ↔ ${relFirst(relSel.b)}${r.en ? ': ' + r.en : ''}`;
+  const relTerm = isGu() ? guTerm(r) : r.en;
+  document.getElementById('relChipText').textContent = `${relFirst(relSel.a)} ↔ ${relFirst(relSel.b)}${relTerm ? ': ' + relTerm : ''}`;
   document.getElementById('relChip').hidden = false;
   if (window.matchMedia('(max-width:600px)').matches) closeRelated();
   needsCenter = true;

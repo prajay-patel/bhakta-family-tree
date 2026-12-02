@@ -6,7 +6,7 @@
   <script src="js/theme.js"></script>
   <title>Bhakta Family Tree Project — Add or Update a Person</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="css/style.css"/>
   <style>
     /* ── Add page overrides ── */
@@ -174,6 +174,7 @@
           <input type="text" id="aLast" autocomplete="off"/>
         </div>
       </div>
+      <div id="aNameGuField"></div>
       <div class="field-row">
         <div class="field-group">
           <label for="aMaiden">Maiden / birth name</label>
@@ -414,6 +415,9 @@
 
 <script src="js/relations.js"></script>
 <script src="js/villages.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/translit.js"></script>
+<script src="js/namefield.js"></script>
 <script src="js/storage.js"></script>
 <script>
 // ── Parse URL params ──────────────────────────────────────────
@@ -500,7 +504,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const vEl = document.getElementById('aVillageOrigin');
   if (vEl && typeof attachVillageAutocomplete === 'function') {
     attachVillageAutocomplete(vEl);
-  }
+  }  NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
+  SiteLang.init(null);
 });
 
 // ── Dynamic rows ──────────────────────────────────────────────
@@ -572,6 +577,7 @@ async function submitUpdate() {
     lastName:     v('aLast')    || null,
     maidenName:   v('aMaiden')  || null,
     gotra:        v('aGotra')   || null,
+    nameGu:       NameGuField.get('a'),
     gender:       v('aGender')  || null,
 
     // Relationship context (from URL)
