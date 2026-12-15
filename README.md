@@ -50,6 +50,15 @@ In the viewer you can:
 - Choose a **View** — everyone, paternal side, maternal side or in-laws
 - Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
 - **Tools** menu: how many generations to show around a person, Arrange (drag people), and downloads
+- **Arrange** lets you drag people (couples move together). Your arrangement is saved only in your own browser, and the PNG and SVG downloads use it. **Reset layout** goes back to the default.
+
+### Setting the layout everyone sees (curator)
+
+1. In the viewer, open **Tools → Arrange** and drag people where you want them.
+2. Choose **Tools → Save as default for everyone**. This downloads `layout.json`.
+3. Commit that file to the repo as `data/layout.json`.
+
+Every visitor then starts from that layout. Their own dragging still applies on top, just for them. To go back to the automatic layout for everyone, delete `data/layout.json`. Positions are stored as shifts from the automatic layout, so they carry over when the tree data is updated; a couple whose members change in the data loses its saved position and may need placing again.
 - Click any person to see their details and add more information
 - Lock or unlock panning and zooming (locked by default)
 

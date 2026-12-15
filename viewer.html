@@ -338,6 +338,7 @@ svg#tree{width:100%;height:100%;display:block}
       <div class="mi-sep"></div>
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
       <button class="mi" role="menuitem" id="btnResetLayout" onclick="resetArrangement()" hidden><span class="mi-ico">↺</span><span data-en="Reset layout" data-gu="ગોઠવણ પહેલા જેવી કરો">Reset layout</span></button>
+      <button class="mi" role="menuitem" id="btnSaveDefault" onclick="downloadDefaultLayout()" hidden title="Downloads layout.json. Commit it to data/layout.json in the repo and every visitor starts from this layout."><span class="mi-ico">⇩</span><span data-en="Save as default for everyone" data-gu="બધા માટે મૂળ ગોઠવણ તરીકે સાચવો">Save as default for everyone</span></button>
       <div class="mi-sep"></div>
       <button class="mi" role="menuitem" onclick="exportPNG()"><span class="mi-ico">↓</span><span data-en="Download picture (PNG)" data-gu="ચિત્ર ડાઉનલોડ કરો (PNG)">Download picture (PNG)</span></button>
       <button class="mi" role="menuitem" onclick="exportSVG()"><span class="mi-ico">↓</span><span data-en="Download for printing (SVG)" data-gu="છાપવા માટે ડાઉનલોડ (SVG)">Download for printing (SVG)</span></button>
@@ -658,6 +659,7 @@ async function loadData() {
       initRelated();
       FamilyUnlock.init(document.getElementById('btnUnlock'), onPrivateUnlocked);
       initZoom();
+      await loadSharedLayout();
       buildLayout();  // buildLayout calls render() then centerGraph()
       // viewer.html?focus=<id> — opened from the family map
       const focusId = new URLSearchParams(location.search).get('focus');
@@ -852,8 +854,8 @@ function buildLayout() {
     placeGroup(grp, gn.x, gn.y);
   });
 
-  // ── 3. Apply any positions the viewer arranged by hand ──
-  const saved = loadManualLayout();
+  // ── 3. Apply hand-arranged positions: the shared default, then this browser's own ──
+  const saved = effectiveLayout();
   layoutGroups.forEach(grp => {
     const o = saved[grp.key];
     if (o) placeGroup(grp, grp.autoX + (o.dx || 0), grp.autoY + (o.dr || 0) * ROW_STEP);
@@ -929,10 +931,56 @@ function normaliseBounds() {
 // ── Manual arrangement ────────────────────────────────────────
 // In Arrange mode people can be dragged. A couple moves together, and
 // on release it snaps to the nearest generation row. Positions are
-// remembered in this browser only (they're offsets from the automatic
-// layout, so they survive the tree being updated).
+// offsets from the automatic layout, so they survive the tree being updated.
+//
+// Two layers:
+//  • data/layout.json — the default arrangement every visitor starts from.
+//    The curator makes it with "Save as default for everyone" and commits it.
+//  • localStorage — a visitor's own dragging, on top of the default and only
+//    in their browser. "Reset layout" clears it, back to the default.
 const LAYOUT_KEY = 'bft-layout-v1';
+const SHARED_LAYOUT_URL = 'data/layout.json';
 let arrangeMode = false;
+let sharedLayout = {};
+
+// Keep only well-formed { dx, dr } entries
+function cleanLayout(obj) {
+  const out = {};
+  Object.entries(obj || {}).forEach(([k, o]) => {
+    if (!o || typeof o !== 'object') return;
+    const dx = Math.round(Number(o.dx) || 0), dr = Math.round(Number(o.dr) || 0);
+    out[k] = { dx, dr };
+  });
+  return out;
+}
+
+async function loadSharedLayout() {
+  try {
+    const res = await fetch(SHARED_LAYOUT_URL, { cache: 'no-cache' });
+    if (!res.ok) return;                       // no default committed yet
+    const j = await res.json();
+    sharedLayout = cleanLayout(j.groups || j);
+  } catch (e) { sharedLayout = {}; }
+}
+
+function effectiveLayout() {
+  return Object.assign({}, sharedLayout, loadManualLayout());
+}
+
+function downloadDefaultLayout() {
+  const eff = effectiveLayout(), groups = {};
+  Object.keys(eff).sort().forEach(k => {
+    const o = eff[k];
+    if (o.dr || Math.abs(o.dx) > 2) groups[k] = { dx: o.dx, dr: o.dr };
+  });
+  const body = JSON.stringify({ v: 1, saved: new Date().toISOString().slice(0, 10), groups }, null, 2) + '\n';
+  const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'layout.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast(T('Downloaded layout.json: commit it to data/layout.json so everyone sees this layout',
+          'layout.json ડાઉનલોડ થઈ: બધાને આ ગોઠવણ દેખાય તે માટે તેને data/layout.json માં મૂકો'));
+}
 
 function loadManualLayout() {
   try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; }
@@ -952,7 +1000,7 @@ function toggleArrange() {
 function resetArrangement() {
   saveManualLayout({});
   buildLayout();
-  toast('Layout reset');
+  toast(Object.keys(sharedLayout).length ? T('Layout reset to the default', 'ગોઠવણ મૂળ જેવી કરી') : T('Layout reset', 'ગોઠવણ પહેલા જેવી કરી'));
 }
 
 function updateArrangeUi() {
@@ -960,6 +1008,8 @@ function updateArrangeUi() {
   const reset = document.getElementById('btnResetLayout');
   if (btn) btn.classList.toggle('active', arrangeMode);
   if (reset) reset.hidden = !Object.keys(loadManualLayout()).length;
+  const saveDef = document.getElementById('btnSaveDefault');
+  if (saveDef) saveDef.hidden = !arrangeMode;
   const canvas = document.getElementById('canvas');
   if (canvas) canvas.classList.toggle('arranging', arrangeMode);
   updateToolsDot();
@@ -989,9 +1039,11 @@ function attachDrag(sel) {
       d3.selectAll('.node-g.dragging').classed('dragging', false);
       const dr = Math.round((grp.y - grp.autoY) / ROW_STEP);
       const dx = Math.round(grp.x - grp.autoX);
+      // Store only what differs from the shared default
+      const base = sharedLayout[grp.key] || { dx: 0, dr: 0 };
       const saved = loadManualLayout();
-      if (dr || Math.abs(dx) > 2) saved[grp.key] = { dx, dr };
-      else delete saved[grp.key];
+      if (dr === base.dr && Math.abs(dx - base.dx) <= 2) delete saved[grp.key];
+      else saved[grp.key] = { dx, dr };
       saveManualLayout(saved);
       buildLayout();
     }));
