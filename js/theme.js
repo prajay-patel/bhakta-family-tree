@@ -377,7 +377,7 @@
     button = el('button', { type: 'button', 'class': 'thm-btn' + (slot ? '' : ' floating'), 'aria-haspopup': 'dialog',
       'aria-expanded': 'false', 'aria-controls': 'thmPanel', title: 'Change colour scheme' }, [
       el('span', { 'class': 'thm-dots', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')]),
-      el('span', { 'class': 'thm-lbl', text: 'Colours' })
+      el('span', { 'class': 'thm-lbl', 'data-en': 'Colours', 'data-gu': 'રંગ', text: (typeof SiteLang !== 'undefined' && SiteLang.get() === 'gu') ? 'રંગ' : 'Colours' })
     ]);
     button.addEventListener('click', function () { panel.hidden ? show() : hide(); });
     if (slot) slot.appendChild(button); else document.body.appendChild(button);

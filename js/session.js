@@ -13,6 +13,8 @@ function toggleLang() {
   currentLang = SiteLang.get();
 }
 window.addEventListener('DOMContentLoaded', () => SiteLang.init(document.getElementById('langToggle')));   // remembered language + toggle
+// Year fields: allow up to this year (they were capped at 2025)
+window.addEventListener('DOMContentLoaded', () => document.querySelectorAll('input[type=number][max="2025"]').forEach(el => { el.max = String(new Date().getFullYear()); }));
 
 // ── Session state ─────────────────────────────────────────────
 const session = {
@@ -615,7 +617,7 @@ function appendDynRow(listId, rowId, placeholder, nameField, dobField) {
     <div class="field-group"><label>Full name</label>
       <input type="text" name="${nameField}[]" placeholder="${placeholder}"/></div>
     <div class="field-group"><label>Birth year</label>
-      <input type="number" name="${dobField}[]" min="1800" max="2025" placeholder="YYYY"/></div>
+      <input type="number" name="${dobField}[]" min="1800" max="${new Date().getFullYear()}" placeholder="YYYY"/></div>
     <button type="button" class="btn-remove-rel"
       onclick="document.getElementById('${rowId}').remove()" aria-label="Remove">✕</button>`;
   document.getElementById(listId).appendChild(row);
