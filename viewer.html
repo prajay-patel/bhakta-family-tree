@@ -112,6 +112,16 @@ svg#tree{width:100%;height:100%;display:block}
 .pd-locked{margin-top:8px;font-size:10.5px;color:var(--mist)}
 .pd-locked button{font:inherit;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
 .pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:11px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
+.pd-stub-note{margin-top:8px;font-size:11.5px;line-height:1.45;color:var(--ink-soft)}
+.pd-family{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d)}
+.pd-family:empty{display:none}
+.pf-row{margin-top:5px}
+.pf-label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mist);margin-bottom:2px}
+.pf-chip{font:inherit;font-size:11.5px;background:var(--parchment);border:1px solid var(--parchment-d);border-radius:12px;padding:2px 8px;margin:2px 4px 2px 0;color:var(--ink);cursor:pointer}
+.pf-chip:hover{border-color:var(--forest);color:var(--forest)}
+.pf-chip.is-stub{border-style:dashed;color:var(--ink-soft)}
+.pd-rel-btn{display:block;width:100%;margin-top:10px;font:inherit;font-size:11px;background:none;border:1px solid var(--parchment-d);border-radius:var(--radius);padding:4px;color:var(--ink-soft);cursor:pointer}
+.pd-rel-btn:hover{border-color:var(--gold);color:var(--ink)}
 .pd-add-btn:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
 
 /* Zoom controls */
@@ -262,10 +272,20 @@ svg#tree{width:100%;height:100%;display:block}
   .topbar{flex-wrap:wrap;height:auto;padding:.5rem .7rem;gap:.4rem}
   .topbar-title{font-size:.95rem}
   .search-wrap{flex:1 1 140px}
-  #panel{width:calc(100vw - 24px);right:12px}
+  /* Details panel becomes a bottom sheet so the tapped person stays visible above it */
+  #panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:55%;border-radius:14px 14px 0 0;z-index:30;transition:transform .2s ease,opacity .2s ease}
+  #panel.hidden{transform:translateY(100%)}
   .topbar-sep{display:none}
-  .tb-main{flex:1 1 100%;flex-wrap:wrap}
-  .tb-main .search-wrap{flex:1 1 100%}
+  /* 3 rows instead of 4: title + icons / search / view, tools, related.
+     The village filter is still available under More filters (⚲). */
+  .tb-main{display:contents}
+  .topbar-title{order:1;flex:1 1 auto}
+  #btnUnlock,#langToggle,[data-theme-slot],.topbar>.tb-menu:last-child{order:2}
+  .tb-main .search-wrap{order:3;flex:1 1 100%}
+  #villageFilter{display:none}
+  .tb-view,.topbar>.tb-menu:not(:last-child),#btnRelated{order:4}
+  .tb-view{flex:1 1 0;display:flex}
+  .tb-view .tb-select{width:100%}
   .tb-view>span{display:none}
   .tb-spacer{display:none}
   .tb-menu{position:static}
@@ -345,18 +365,21 @@ svg#tree{width:100%;height:100%;display:block}
     <button id="panelClose" onclick="closePanel()" aria-label="Close">✕</button>
     <h3 id="pdName"></h3>
     <div id="pdBadge"></div>
-    <div class="pd-row"><span class="pd-label" data-en="Born" data-gu="જન્મ">Born</span><span class="pd-val" id="pdBorn">—</span></div>
-    <div class="pd-row"><span class="pd-label" data-en="Died" data-gu="અવસાન">Died</span><span class="pd-val" id="pdDied">—</span></div>
-    <div class="pd-row"><span class="pd-label" data-en="Village" data-gu="ગામ">Village</span><span class="pd-val" id="pdVillage">—</span></div>
-    <div class="pd-row"><span class="pd-label" data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
+    <div class="pd-stub-note" id="pdStubNote" hidden></div>
+    <div class="pd-row" id="pdBornRow"><span class="pd-label" data-en="Born" data-gu="જન્મ">Born</span><span class="pd-val" id="pdBorn">—</span></div>
+    <div class="pd-row" id="pdDiedRow"><span class="pd-label" data-en="Died" data-gu="અવસાન">Died</span><span class="pd-val" id="pdDied">—</span></div>
+    <div class="pd-row" id="pdVillageRow"><span class="pd-label" data-en="Village" data-gu="ગામ">Village</span><span class="pd-val" id="pdVillage">—</span></div>
+    <div class="pd-row" id="pdCountryRow"><span class="pd-label" data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
     <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
     <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
     <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label" data-en="Maiden name" data-gu="પિયરની અટક">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
-    <div class="pd-row"><span class="pd-label" data-en="Branch" data-gu="પક્ષ">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
+    <div class="pd-row" hidden><span class="pd-label" data-en="Branch" data-gu="પક્ષ">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
     <div class="pd-row" id="pdGotraRow"><span class="pd-label" data-en="Gotra" data-gu="ગોત્ર">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
     <div class="pd-row"><span class="pd-label" data-en="Sources" data-gu="સ્રોત">Sources</span><span class="pd-val" id="pdSources">—</span></div>
+    <div class="pd-family" id="pdFamily"></div>
     <div class="pd-notes" id="pdNotes" hidden></div>
     <div class="pd-locked" id="pdLocked" hidden>🔒 More details for family members — <button type="button" onclick="document.getElementById('btnUnlock').click()">unlock</button></div>
+    <button type="button" class="pd-rel-btn" id="pdRelBtn">⚭ How is someone related to them?</button>
     <a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a>
   </div>
 
@@ -515,7 +538,7 @@ svg#tree{width:100%;height:100%;display:block}
   </div>
   <div class="legend">
     <div class="leg-row"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Stub (inferred)" data-gu="અધૂરી માહિતી">Stub (inferred)</span></div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
     <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
     <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
     <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
@@ -755,7 +778,7 @@ function panToNode(id) {
   const H = svgEl.clientHeight || 600;
   const k = transform.k || 1;
   const tx = W / 2 - dn.x * k;
-  const ty = H / 2 - dn.y * k;
+  const ty = (isPhone() ? H * 0.25 : H / 2) - dn.y * k;   // phone: above the bottom-sheet panel
   const t  = d3.zoomIdentity.translate(tx, ty).scale(k);
   transform = t;
   d3.select('#tree').transition().duration(400).call(zoom.transform, t);
@@ -1294,7 +1317,7 @@ function render() {
 
     g.append('rect').attr('width', NODE_W).attr('height', NODE_H);
 
-    nodeTextLines(n, T('stub — add info', 'અધૂરી — માહિતી ઉમેરો')).forEach(l => {
+    nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => {
       g.append('text').attr('class', l.cls).attr('x', NODE_W/2).attr('y', l.y)
         .attr('text-anchor','middle').attr('dominant-baseline','central').text(l.text);
     });
@@ -1357,7 +1380,7 @@ function getFocusNeighbours(id) {
 function onNodeClick(n) {
   focusNodeId = focusNodeId === n.id ? null : n.id;
   render();
-  if (focusNodeId) openPanel(n);
+  if (focusNodeId) { openPanel(n); if (isPhone()) panToNode(n.id); }
   else closePanel();
 }
 
@@ -1386,7 +1409,7 @@ function openPanel(n) {
   pdName.lang = isGu() ? 'gu' : 'en';
   pdName.title = isGu() ? enName(n) : guName(n);   // the other script on hover
   document.getElementById('pdBadge').innerHTML =
-    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Stub / inferred', 'અધૂરી માહિતી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`;
+    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Needs details', 'વિગત બાકી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`;
   const set = (id,val) => { document.getElementById(id).textContent = val || '—'; };
   const dob = displayBirthInfo(n) || (n.dob_unknown ? 'unknown' : null);
   const dod = n.dod || (n.dod_unknown ? 'unknown (deceased)' : null);
@@ -1394,6 +1417,20 @@ function openPanel(n) {
   set('pdDied',    dod === 'unknown (deceased)' ? T('unknown (deceased)', 'અજ્ઞાત (સ્વર્ગસ્થ)') : dod && num(dod));
   set('pdVillage', placeGu(n.village_origin || n.village_of_origin));
   set('pdCountry', countryGu(n.country_emigrated));
+  // Only show what's actually known — a column of dashes tells the reader nothing.
+  document.getElementById('pdBornRow').hidden    = !dob;
+  document.getElementById('pdDiedRow').hidden    = !dod;
+  document.getElementById('pdVillageRow').hidden = !(n.village_origin || n.village_of_origin);
+  document.getElementById('pdCountryRow').hidden = !n.country_emigrated;
+  const stubNote = document.getElementById('pdStubNote');
+  stubNote.hidden = !isStub;
+  stubNote.textContent = T(
+    `Someone mentioned ${firstNameOf(n)} while adding a relative, so only the name is known so far. If you know ${firstNameOf(n)}, you can fill in the rest below.`,
+    `કોઈ સ્વજન ઉમેરતી વખતે ${firstNameOf(n)} નો ઉલ્લેખ થયો, તેથી હજુ ફક્ત નામ ખબર છે. જો તમે ઓળખતા હો તો નીચે વિગત ભરો.`);
+  renderPanelFamily(n);
+  const relBtn = document.getElementById('pdRelBtn');
+  relBtn.textContent = T(`⚭ How is someone related to ${firstNameOf(n)}?`, `⚭ ${firstNameOf(n)} સાથે કોણ કેવી રીતે સગું છે?`);
+  relBtn.onclick = () => relateTo(n.id);
   set('pdLocation', n.current_location);
   document.getElementById('pdLocationRow').hidden = !n.current_location;
   set('pdBirthPlace', n.birth_place);
@@ -1430,6 +1467,51 @@ function openPanel(n) {
     : T('+ Add / update info for this person', '+ આ વ્યક્તિની માહિતી ઉમેરો / સુધારો');
   document.getElementById('panel').classList.remove('hidden');
 }
+
+// Parents, spouse(s), siblings and children as links, so people can walk the
+// family from the panel instead of hunting for boxes on the canvas.
+function renderPanelFamily(n) {
+  const box = document.getElementById('pdFamily');
+  box.innerHTML = '';
+  if (!kinGraph) return;
+  const real = ids => [...(ids || [])].filter(id => !isVirtual(id) && nodeMap[id] && id !== n.id);
+  const parents  = real(kinGraph.parents.get(n.id));
+  const spouses  = real(kinGraph.spouses.get(n.id));
+  const children = real(kinGraph.children.get(n.id));
+  const sibs = new Set(real(kinGraph.siblings.get(n.id)));
+  [...(kinGraph.parents.get(n.id) || [])].forEach(p => real(kinGraph.children.get(p)).forEach(c => sibs.add(c)));
+  const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
+  [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), spouses],
+   [T('Siblings', 'ભાઈ-બહેન'), [...sibs]], [T('Children', 'સંતાન'), children]].forEach(([label, ids]) => {
+    if (!ids.length) return;
+    const row = document.createElement('div'); row.className = 'pf-row';
+    const l = document.createElement('span'); l.className = 'pf-label'; l.textContent = label; row.appendChild(l);
+    ids.sort(byBirth).forEach(id => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pf-chip' + (nodeMap[id].is_stub ? ' is-stub' : '');
+      b.textContent = nameOf(nodeMap[id]);
+      b.title = T('Show on the tree', 'વૃક્ષ પર બતાવો');
+      b.onclick = () => focusOnNode(id);
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+
+// "How is someone related to X?" — opens the related panel with X filled in.
+function relateTo(id) {
+  const panel = document.getElementById('relPanel');
+  panel.classList.remove('hidden');
+  closeConnectors(); closeAdvanced();
+  if (isPhone()) document.getElementById('panel').classList.add('hidden');
+  const lb = personLabel(nodeMap[id]);
+  document.getElementById('relB').value = lb; relLabelToId[lb] = id; relSel.b = id;
+  if (relSel.a === id) { relSel.a = null; document.getElementById('relA').value = ''; }
+  document.getElementById('relResult').hidden = true;
+  setTimeout(() => document.getElementById('relA').focus(), 260);
+}
+
+const isPhone = () => window.matchMedia('(max-width:600px)').matches;
 
 function closePanel() {
   focusNodeId = null;
