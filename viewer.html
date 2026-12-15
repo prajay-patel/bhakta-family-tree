@@ -202,6 +202,16 @@ svg#tree{width:100%;height:100%;display:block}
 .sp-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .sp-seg span{display:block;text-align:center;font-size:.8rem;padding:.36rem .3rem;color:var(--ink-soft);border-left:1px solid var(--parchment-d)}
 .sp-seg label:first-child span{border-left:none}
+.sp-seg.two{grid-template-columns:1fr 1fr}
+.sp-check input[type=radio]:disabled + span{opacity:.45}
+.ex-count{color:var(--mist);font-size:.72rem}
+.sp-field .sp-check{text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-soft);font-size:.8rem}
+.sp-field .sp-check input{width:auto;flex:none;margin:0}
+.ex-title{width:100%;font:inherit;font-size:.82rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.34rem .5rem;outline:none;margin:-.1rem 0 .55rem}
+.ex-title:focus{border-color:var(--forest);background:var(--surface)}
+.ex-title:disabled{opacity:.5}
+.sp-actions .primary{background:var(--forest-bg);color:var(--on-primary);border-color:var(--forest-bg)}
+.sp-actions .primary:hover{background:var(--forest-l)}
 .sp-seg input:checked + span{background:var(--forest-bg);color:var(--on-primary);font-weight:500}
 .sp-seg input:focus-visible + span{outline:2px solid var(--gold);outline-offset:-2px}
 .sp-hint{font-size:.7rem;color:var(--mist);font-style:italic}
@@ -339,10 +349,10 @@ svg#tree{width:100%;height:100%;display:block}
       </div>
       <div class="mi-sep"></div>
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
+      <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
       <button class="mi" role="menuitem" id="btnResetLayout" onclick="resetArrangement()" hidden><span class="mi-ico">↺</span><span data-en="Reset layout" data-gu="ગોઠવણ પહેલા જેવી કરો">Reset layout</span></button>
       <div class="mi-sep"></div>
-      <button class="mi" role="menuitem" onclick="exportPNG()"><span class="mi-ico">↓</span><span data-en="Download picture (PNG)" data-gu="ચિત્ર ડાઉનલોડ કરો (PNG)">Download picture (PNG)</span></button>
-      <button class="mi" role="menuitem" onclick="exportSVG()"><span class="mi-ico">↓</span><span data-en="Download for printing (SVG)" data-gu="છાપવા માટે ડાઉનલોડ (SVG)">Download for printing (SVG)</span></button>
+      <button class="mi" role="menuitem" onclick="openExport()"><span class="mi-ico">↓</span><span data-en="Download or print…" data-gu="ડાઉનલોડ કે છાપો…">Download or print…</span></button>
     </div>
   </div>
   <button class="tb-btn" id="btnUnlock" hidden title="Family details: full dates, maiden names, birthplaces and more (family passphrase)">🔒 Details</button>
@@ -464,6 +474,41 @@ svg#tree{width:100%;height:100%;display:block}
         <button class="sp-btn" onclick="swapRelated()" title="Swap the two people">⇅ <span data-en="Swap" data-gu="અદલાબદલી">Swap</span></button>
       </div>
       <div class="rel-result" id="relResult" hidden></div>
+    </div>
+  </div>
+  <!-- Download / print panel -->
+  <div id="exportPanel" class="search-panel hidden" aria-label="Download or print">
+    <div class="cp-header">
+      <div class="cp-title">↓ <span data-en="Download or print" data-gu="ડાઉનલોડ કે છાપો">Download or print</span></div>
+      <button class="cp-close" onclick="closeExport()" aria-label="Close">✕</button>
+    </div>
+    <div class="sp-body">
+      <div class="sp-field">
+        <span class="sp-label" data-en="File type" data-gu="ફાઇલનો પ્રકાર">File type</span>
+        <div class="sp-seg two">
+          <label><input type="radio" name="exFormat" value="png" checked/><span data-en="Picture (PNG)" data-gu="ચિત્ર (PNG)">Picture (PNG)</span></label>
+          <label><input type="radio" name="exFormat" value="svg"/><span data-en="Printing (SVG)" data-gu="છાપવા (SVG)">Printing (SVG)</span></label>
+        </div>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" data-en="Who to include" data-gu="કોને સમાવવા">Who to include</span>
+        <label class="sp-check"><input type="radio" name="exScope" value="view" checked/><span><span data-en="What's on screen now" data-gu="અત્યારે સ્ક્રીન પર છે તે">What's on screen now</span> <span class="ex-count" id="exCountView"></span></span></label>
+        <label class="sp-check"><input type="radio" name="exScope" value="all"/><span><span data-en="The whole tree" data-gu="આખું વૃક્ષ">The whole tree</span> <span class="ex-count" id="exCountAll"></span></span></label>
+        <label class="sp-check"><input type="radio" name="exScope" value="branch" id="exScopeBranch"/><span><span data-en="Selected person's branch" data-gu="પસંદ કરેલ વ્યક્તિની શાખા">Selected person's branch</span> <span class="ex-count" id="exCountBranch"></span></span></label>
+        <span class="sp-hint" id="exBranchHint"></span>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" data-en="Add to the picture" data-gu="ચિત્રમાં ઉમેરો">Add to the picture</span>
+        <label class="sp-check"><input type="checkbox" id="exTitleOn" checked/><span data-en="Title" data-gu="શીર્ષક">Title</span></label>
+        <input type="text" id="exTitle" class="ex-title" maxlength="80" aria-label="Title text"/>
+        <label class="sp-check"><input type="checkbox" id="exDate" checked/><span data-en="Today's date" data-gu="આજની તારીખ">Today's date</span></label>
+        <label class="sp-check"><input type="checkbox" id="exLegend" checked/><span data-en="Key (what the boxes and lines mean)" data-gu="સંકેત (ખાનાં અને રેખાઓનો અર્થ)">Key (what the boxes and lines mean)</span></label>
+        <label class="sp-check"><input type="checkbox" id="exTheme"/><span data-en="Use my colour scheme" data-gu="મારી રંગ યોજના વાપરો">Use my colour scheme</span></label>
+      </div>
+      <p class="sp-hint" data-en="Your arrangement (Tools → Arrange) is used for what's on screen and the whole tree. A branch is laid out on its own." data-gu="તમારી ગોઠવણ (સાધનો → ગોઠવો) સ્ક્રીન પરના અને આખા વૃક્ષ માટે વપરાય છે. શાખા અલગથી ગોઠવાય છે.">Your arrangement (Tools → Arrange) is used for what's on screen and the whole tree. A branch is laid out on its own.</p>
+      <div class="sp-actions">
+        <button class="sp-btn primary" onclick="runExport()">↓ <span data-en="Download" data-gu="ડાઉનલોડ">Download</span></button>
+      </div>
     </div>
   </div>
   <div id="relChip" hidden><span id="relChipText"></span><button onclick="clearRelPath()">✕ Show whole tree</button></div>
@@ -660,6 +705,7 @@ async function loadData() {
       initRelated();
       FamilyUnlock.init(document.getElementById('btnUnlock'), onPrivateUnlocked);
       initZoom();
+      await loadSharedLayout();
       buildLayout();  // buildLayout calls render() then centerGraph()
       // viewer.html?focus=<id> — opened from the family map
       const focusId = new URLSearchParams(location.search).get('focus');
@@ -737,7 +783,7 @@ function populateConnectorsPanel() {
 
 function toggleConnectors() {
   document.getElementById('connectorsPanel').classList.toggle('hidden');
-  closeAdvanced(); closeRelated();
+  closeAdvanced(); closeRelated(); closeExport();
 }
 function closeConnectors() {
   document.getElementById('connectorsPanel').classList.add('hidden');
@@ -792,8 +838,15 @@ let layoutNodes = [], layoutEdges = [], dGraph;
 
 function buildLayout() {
   // Filter nodes by branch and generation depth
-  const visibleIds = getVisibleIds();
+  computeLayout(getVisibleIds(), true);
+  render();
+  updateArrangeUi();
+}
 
+// Lay out the given people into the layout globals (layoutNodes,
+// layoutEdges, dGraph, layoutGroups, groupOf) without drawing. Exports
+// call this for a different set of people, then restore the globals.
+function computeLayout(visibleIds, keepView, automatic) {
   layoutNodes = G.nodes.filter(n => visibleIds.has(n.id));
   layoutEdges = dedupeReciprocal(G.edges.filter(e => {
     const src = e.source || e.from;
@@ -854,16 +907,15 @@ function buildLayout() {
     placeGroup(grp, gn.x, gn.y);
   });
 
-  // ── 3. Apply any positions the viewer arranged by hand ──
-  const saved = loadManualLayout();
+  // ── 3. Apply arranged positions: the shared layout everyone sees
+  // (data/layout.json), then this viewer's own changes on top ──
+  const offsets = automatic ? {} : effectiveOffsets();
   layoutGroups.forEach(grp => {
-    const o = saved[grp.key];
+    const o = offsets[grp.key];
     if (o) placeGroup(grp, grp.autoX + (o.dx || 0), grp.autoY + (o.dr || 0) * ROW_STEP);
   });
 
-  normaliseBounds();
-  render();
-  updateArrangeUi();
+  normaliseBounds(keepView);
 }
 
 // ── Spouse groups ─────────────────────────────────────────────
@@ -908,7 +960,7 @@ function placeGroup(grp, cx, cy) {
 // Shift everything so the tree starts at (0,0) and record its size — the
 // fit-to-screen and export code assume that. If the view is already
 // placed, compensate so nothing visibly jumps.
-function normaliseBounds() {
+function normaliseBounds(keepView) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   dGraph.nodes().forEach(id => {
     const d = dGraph.node(id);
@@ -919,7 +971,7 @@ function normaliseBounds() {
   if (minX || minY) {
     dGraph.nodes().forEach(id => { const d = dGraph.node(id); d.x -= minX; d.y -= minY; });
     layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; grp.autoX -= minX; grp.autoY -= minY; });
-    if (!needsCenter && zoom) {
+    if (keepView && !needsCenter && zoom) {
       transform = transform.translate(minX, minY);
       d3.select('#tree').call(zoom.transform, transform);
     }
@@ -931,10 +983,57 @@ function normaliseBounds() {
 // ── Manual arrangement ────────────────────────────────────────
 // In Arrange mode people can be dragged. A couple moves together, and
 // on release it snaps to the nearest generation row. Positions are
-// remembered in this browser only (they're offsets from the automatic
-// layout, so they survive the tree being updated).
+// offsets from the automatic layout, so they survive the tree being
+// updated. Two layers:
+//   • the shared layout, data/layout.json in the repository — what every
+//     visitor starts with. "Save as everyone's layout" downloads it.
+//   • this browser's own changes (localStorage), applied on top.
 const LAYOUT_KEY = 'bft-layout-v1';
 let arrangeMode = false;
+let sharedLayout = { offsets: {} };
+
+async function loadSharedLayout() {
+  try {
+    const res = await fetch('data/layout.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const j = await res.json();
+    const offsets = {};
+    Object.entries((j && j.offsets) || {}).forEach(([k, o]) => {
+      const dx = Number(o && o.dx), dr = Number(o && o.dr);
+      if (Number.isFinite(dx) && Number.isFinite(dr)) offsets[k] = { dx: Math.round(dx), dr: Math.round(dr) };
+    });
+    sharedLayout = { saved: j.saved || '', offsets };
+  } catch (e) { /* no shared layout yet — automatic layout */ }
+}
+
+function effectiveOffsets() {
+  return Object.assign({}, sharedLayout.offsets, loadManualLayout());
+}
+
+// Download what's on screen now as data/layout.json. Only from the whole
+// tree: a filtered view lays couples out differently, so offsets saved
+// from it wouldn't line up for everyone else.
+function saveSharedLayout() {
+  if (getVisibleIds().size !== G.nodes.length) {
+    toast(T('Show everyone first (View: Everyone, no search) — the shared layout is saved from the whole tree',
+            'પહેલા બધાને બતાવો (દૃશ્ય: બધા, શોધ વગર) — બધા માટેની ગોઠવણ આખા વૃક્ષ પરથી સચવાય છે'), 6000);
+    return;
+  }
+  const offsets = {};
+  layoutGroups.forEach(grp => {
+    const dx = Math.round(grp.x - grp.autoX), dr = Math.round((grp.y - grp.autoY) / ROW_STEP);
+    if (dr || Math.abs(dx) > 2) offsets[grp.key] = { dx, dr };
+  });
+  const file = {
+    version: 1,
+    saved: new Date().toISOString().slice(0, 10),
+    help: 'Shared starting layout for the tree viewer. Commit this file to the repository as data/layout.json. Keys are person ids of a couple; dx is a sideways shift in pixels, dr a shift in generation rows.',
+    offsets
+  };
+  downloadBlob(new Blob([JSON.stringify(file, null, 1) + '\n'], { type: 'application/json' }), 'layout.json');
+  toast(T('Downloaded layout.json — add it to the repository as data/layout.json and everyone will see this layout',
+          'layout.json ડાઉનલોડ થયું — તેને રિપોઝીટરીમાં data/layout.json તરીકે ઉમેરો, પછી બધાને આ ગોઠવણ દેખાશે'), 9000);
+}
 
 function loadManualLayout() {
   try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; }
@@ -954,7 +1053,9 @@ function toggleArrange() {
 function resetArrangement() {
   saveManualLayout({});
   buildLayout();
-  toast('Layout reset');
+  toast(Object.keys(sharedLayout.offsets).length
+    ? T('Back to the shared layout', 'બધા માટેની ગોઠવણ પર પાછા')
+    : T('Layout reset', 'ગોઠવણ પહેલા જેવી કરી'));
 }
 
 function updateArrangeUi() {
@@ -962,6 +1063,8 @@ function updateArrangeUi() {
   const reset = document.getElementById('btnResetLayout');
   if (btn) btn.classList.toggle('active', arrangeMode);
   if (reset) reset.hidden = !Object.keys(loadManualLayout()).length;
+  const share = document.getElementById('btnSaveShared');
+  if (share) share.hidden = !arrangeMode;
   const canvas = document.getElementById('canvas');
   if (canvas) canvas.classList.toggle('arranging', arrangeMode);
   updateToolsDot();
@@ -991,9 +1094,11 @@ function attachDrag(sel) {
       d3.selectAll('.node-g.dragging').classed('dragging', false);
       const dr = Math.round((grp.y - grp.autoY) / ROW_STEP);
       const dx = Math.round(grp.x - grp.autoX);
+      // Keep a personal change only where it differs from the shared layout
       const saved = loadManualLayout();
-      if (dr || Math.abs(dx) > 2) saved[grp.key] = { dx, dr };
-      else delete saved[grp.key];
+      const base = sharedLayout.offsets[grp.key] || { dx: 0, dr: 0 };
+      if (dr === base.dr && Math.abs(dx - base.dx) <= 2) delete saved[grp.key];
+      else saved[grp.key] = { dx, dr };
       saveManualLayout(saved);
       buildLayout();
     }));
@@ -1778,7 +1883,7 @@ function toggleAdvanced() {
   const panel = document.getElementById('searchPanel');
   const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (opening) { closeConnectors(); closeRelated(); updateSearchResults(); }
+  if (opening) { closeConnectors(); closeRelated(); closeExport(); updateSearchResults(); }
 }
 function closeAdvanced() { document.getElementById('searchPanel').classList.add('hidden'); }
 
@@ -2066,7 +2171,7 @@ function toggleRelated() {
   const panel = document.getElementById('relPanel');
   const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (opening) { closeConnectors(); closeAdvanced(); setTimeout(() => document.getElementById('relA').focus(), 260); }
+  if (opening) { closeConnectors(); closeAdvanced(); closeExport(); setTimeout(() => document.getElementById('relA').focus(), 260); }
 }
 function closeRelated() { document.getElementById('relPanel').classList.add('hidden'); }
 
@@ -2112,175 +2217,247 @@ function centerGraph() {
   d3.select('#tree').call(zoom.transform, t);
 }
 
-// ── Export ────────────────────────────────────────────────────
-function exportSVG() {
-  if (!layoutNodes.length) { toast('No tree to export'); return; }
+// ── Download / print ─────────────────────────────────────────
+// One panel for both file types. Choices: who to include (what's on
+// screen, the whole tree, or the selected person's branch) and extras
+// (title, date, key, the viewer's own colour scheme). Choices are
+// remembered in this browser.
+const EXPORT_KEY = 'bft-export-v1';
 
-  // Build a standalone SVG with all styles inlined — no external CSS needed
-  const gs   = dGraph.graph();
-  const gW   = (gs.width  || 800) + 80;
-  const gH   = (gs.height || 600) + 80;
-  const PAD  = 40;
-
-  const lines = [];
-  lines.push(`<?xml version="1.0" encoding="UTF-8"?>`);
-  lines.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${gW}" height="${gH}" viewBox="-${PAD} -${PAD} ${gW} ${gH}">`);
-
-  // Inline styles
-  lines.push(`<style>
-    text { font-family: Inter, Arial, sans-serif; }
-    .node-name { font-size: 11.5px; font-weight: 500; fill: #1C1A14; }
-    .node-sub  { font-size: 9.5px;  fill: #4A4438; }
-    .node-stub-label { font-size: 9px; fill: #aaa; font-style: italic; }
-  </style>`);
-
-  // Arrow marker
-  lines.push(`<defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#888" stroke-width="1.5" stroke-linecap="round"/>
-    </marker>
-  </defs>`);
-
-  // Colours
-  const C = {
-    confirmed: { fill:'#ffffff', stroke:'#2D4A3E' },
-    stub:      { fill:'#F5EFE0', stroke:'#aaaaaa', dash:'5,3' },
-    focused:   { stroke:'#C8973A' },
-    edgeParent:'#4A4438', edgeSpouse:'#C8973A',
-  };
-
-  // Edges
-  lines.push(`<g class="edges">`);
-  edgeShapes().forEach(sh => {
-    const isSpouse = sh.cls === 'edge-spouse';
-    const stroke = isSpouse ? C.edgeSpouse : C.edgeParent;
-    const dash   = isSpouse ? ' stroke-dasharray="4,3"' : '';
-    const markerEnd = sh.marker ? ' marker-end="url(#arr)"' : '';
-    lines.push(`<path d="${sh.d}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"${dash}${markerEnd}/>`);
-  });
-  lines.push(`</g>`);
-
-  // Nodes
-  lines.push(`<g class="nodes">`);
-  layoutNodes.forEach(n => {
-    const dn = dGraph.node(n.id);
-    if (!dn) return;
-    const { x, y } = dn;
-    const isStub     = n.is_stub || false;
-    const col = isStub ? C.stub : C.confirmed;
-    const rx   = NODE_W/2, ry = NODE_H/2;
-    const rx0  = x - rx,   ry0 = y - ry;
-    const dash = isStub ? ` stroke-dasharray="${col.dash}"` : '';
-    lines.push(`<g transform="translate(${rx0},${ry0})">`);
-    lines.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${col.fill}" stroke="${col.stroke}" stroke-width="0.8"${dash}/>`);
-
-    nodeTextLines(n, 'stub').forEach(l => lines.push(
-      `  <text class="${l.cls}" x="${NODE_W/2}" y="${l.y}" text-anchor="middle" dominant-baseline="central">${escSVG(l.text)}</text>`));
-    lines.push(`</g>`);
-  });
-  lines.push(`</g>`);
-  lines.push(`</svg>`);
-
-  const svgStr = lines.join('\n');
-  const blob   = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-  const url    = URL.createObjectURL(blob);
-  const a      = document.createElement('a');
-  a.href       = url;
-  a.download   = 'bhakta_family_tree.svg';
-  a.click();
-  URL.revokeObjectURL(url);
-  toast('Exported as SVG');
+function exportPrefs() {
+  try { return JSON.parse(localStorage.getItem(EXPORT_KEY) || '{}') || {}; } catch (e) { return {}; }
 }
 
-function exportPNG() {
-  if (!layoutNodes.length) { toast('No tree to export'); return; }
-  toast('Preparing PNG…');
+function openExport() {
+  closeRelated(); closeAdvanced(); closeConnectors();
+  const panel = document.getElementById('exportPanel');
+  const p = exportPrefs();
+  const q = sel => panel.querySelector(sel);
+  const radio = (name, v) => { const r = q(`input[name=${name}][value=${v}]`); if (r && !r.disabled) r.checked = true; };
+  radio('exFormat', p.format || 'png');
+  q('#exTitle').value = p.title || T('Bhakta Family Tree', 'ભક્ત કુટુંબ વૃક્ષ');
+  [['#exTitleOn', 'titleOn', true], ['#exDate', 'date', true], ['#exLegend', 'legend', true], ['#exTheme', 'theme', false]]
+    .forEach(([id, k, d]) => { q(id).checked = p[k] === undefined ? d : !!p[k]; });
+  q('#exTitle').disabled = !q('#exTitleOn').checked;
+  q('#exTitleOn').onchange = () => { q('#exTitle').disabled = !q('#exTitleOn').checked; };
 
-  // Build the same standalone SVG as exportSVG but with system fonts
-  // (Google Fonts won't load cross-origin in canvas)
-  const gs  = dGraph.graph();
-  const gW  = (gs.width  || 800) + 80;
-  const gH  = (gs.height || 600) + 80;
-  const PAD = 40;
-  const SCALE = 2;  // retina / high-DPI output
+  // Counts and the branch option
+  const people = n => `(${num(n)} ${T(n === 1 ? 'person' : 'people', 'વ્યક્તિ')})`;
+  q('#exCountView').textContent = people(layoutNodes.length);
+  q('#exCountAll').textContent = people(G.nodes.length);
+  const branch = q('#exScopeBranch');
+  if (focusNodeId && nodeMap[focusNodeId]) {
+    branch.disabled = false;
+    q('#exCountBranch').textContent = people(branchIds(focusNodeId).size);
+    q('#exBranchHint').textContent = T(`${nameOf(nodeMap[focusNodeId])}, their parents and grandparents, children and grandchildren, and their spouses`,
+                                       `${nameOf(nodeMap[focusNodeId])}, તેમના માતા-પિતા અને દાદા-દાદી, સંતાનો અને પૌત્ર-પૌત્રી, અને તેમના જીવનસાથી`);
+  } else {
+    branch.disabled = true;
+    q('#exCountBranch').textContent = '';
+    q('#exBranchHint').textContent = T('To download one branch, click a person in the tree first.', 'એક શાખા ડાઉનલોડ કરવા, પહેલા વૃક્ષમાં કોઈ વ્યક્તિ પર ક્લિક કરો.');
+  }
+  radio('exScope', 'view');
+  if (p.scope === 'all') radio('exScope', 'all');
+  if (p.scope === 'branch' && !branch.disabled) radio('exScope', 'branch');
+  panel.classList.remove('hidden');
+}
+function closeExport() { document.getElementById('exportPanel').classList.add('hidden'); }
 
-  const lines = [];
-  lines.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${gW}" height="${gH}" viewBox="-${PAD} -${PAD} ${gW} ${gH}">`);
-  lines.push(`<rect width="${gW}" height="${gH}" x="-${PAD}" y="-${PAD}" fill="#F5EFE0"/>`);
-  lines.push(`<style>
-    text { font-family: Arial, Helvetica, sans-serif; }
-    .node-name { font-size: 11.5px; font-weight: bold; fill: #1C1A14; }
-    .node-sub  { font-size: 9.5px; fill: #4A4438; }
-    .node-stub-label { font-size: 9px; fill: #aaa; font-style: italic; }
-  </style>`);
-  lines.push(`<defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#888" stroke-width="1.5" stroke-linecap="round"/>
-    </marker>
-  </defs>`);
-
-  const C = {
-    confirmed: { fill:'#ffffff', stroke:'#2D4A3E' },
-    stub:      { fill:'#F5EFE0', stroke:'#aaaaaa', dash:'5,3' },
-    edgeParent:'#4A4438', edgeSpouse:'#C8973A',
+function runExport() {
+  const panel = document.getElementById('exportPanel');
+  const q = sel => panel.querySelector(sel);
+  const opts = {
+    format: q('input[name=exFormat]:checked').value,
+    scope:  q('input[name=exScope]:checked').value,
+    titleOn: q('#exTitleOn').checked,
+    title:  q('#exTitle').value.trim(),
+    date:   q('#exDate').checked,
+    legend: q('#exLegend').checked,
+    theme:  q('#exTheme').checked,
   };
+  try { localStorage.setItem(EXPORT_KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ }
+  if (opts.format === 'svg') exportSVG(opts); else exportPNG(opts);
+}
 
-  // Edges
-  lines.push(`<g>`);
-  edgeShapes().forEach(sh => {
-    const isSpouse = sh.cls === 'edge-spouse';
-    const stroke = isSpouse ? C.edgeSpouse : C.edgeParent;
-    const dash   = isSpouse ? ' stroke-dasharray="4,3"' : '';
-    const markerEnd = sh.marker ? ' marker-end="url(#arr)"' : '';
-    lines.push(`<path d="${sh.d}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"${dash}${markerEnd}/>`);
+// The selected person, everyone above and below them in a direct line,
+// and the spouses of all of those.
+function branchIds(id) {
+  const parentsOf = {}, childrenOf = {}, spousesOf = {};
+  const add = (m, k, v) => { (m[k] = m[k] || []).push(v); };
+  G.edges.forEach(e => {
+    const s = e.source || e.from, t = e.target || e.to, type = e.type || '';
+    if (type === 'parent_of')      { add(childrenOf, s, t); add(parentsOf, t, s); }
+    else if (type === 'child_of')  { add(childrenOf, t, s); add(parentsOf, s, t); }
+    else if (type.includes('spouse')) { add(spousesOf, s, t); add(spousesOf, t, s); }
   });
-  lines.push(`</g>`);
+  const out = new Set([id]);
+  const walk = (start, next) => {
+    const stack = [start];
+    while (stack.length) (next[stack.pop()] || []).forEach(x => { if (!out.has(x)) { out.add(x); stack.push(x); } });
+  };
+  walk(id, parentsOf);
+  walk(id, childrenOf);
+  [...out].forEach(x => (spousesOf[x] || []).forEach(sp => out.add(sp)));
+  return out;
+}
 
-  // Nodes
-  lines.push(`<g>`);
-  layoutNodes.forEach(n => {
-    const dn = dGraph.node(n.id);
-    if (!dn) return;
-    const { x, y } = dn;
-    const isStub     = n.is_stub || false;
-    const col  = isStub ? C.stub : C.confirmed;
-    const rx0  = x - NODE_W/2, ry0 = y - NODE_H/2;
-    const dash = isStub ? ` stroke-dasharray="${col.dash}"` : '';
-    lines.push(`<g transform="translate(${rx0},${ry0})">`);
-    lines.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${col.fill}" stroke="${col.stroke}" stroke-width="0.8"${dash}/>`);
-    nodeTextLines(n, 'stub').forEach(l => lines.push(
-      `  <text class="${l.cls}" x="${NODE_W/2}" y="${l.y}" text-anchor="middle" dominant-baseline="central">${escSVG(l.text)}</text>`));
-    lines.push(`</g>`);
-  });
-  lines.push(`</g></svg>`);
+// Run fn with the layout of a different set of people, then put the
+// on-screen layout back exactly as it was. automatic = ignore arranged
+// positions (they're made for the whole tree, and leave gaps in a branch).
+function withLayoutFor(ids, fn, automatic) {
+  if (!ids) return fn();
+  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf };
+  try { computeLayout(ids, false, automatic); return fn(); }
+  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf } = snap); }
+}
 
-  const svgStr = lines.join('\n');
-  const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-  const svgUrl  = URL.createObjectURL(svgBlob);
+function exportIds(opts) {
+  if (opts.scope === 'all') return new Set(G.nodes.map(n => n.id));
+  if (opts.scope === 'branch' && focusNodeId) return branchIds(focusNodeId);
+  return null;   // what's on screen
+}
 
+function exportColours(useTheme) {
+  if (!useTheme) return { bg: '#F5EFE0', box: '#FFFFFF', boxStroke: '#2D4A3E', stubBox: '#F5EFE0', stubStroke: '#AAAAAA',
+                          ink: '#1C1A14', inkSoft: '#4A4438', mist: '#AAAAAA', line: '#4A4438', spouse: '#C8973A', arrow: '#888888' };
+  const v = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return { bg: v('--parchment'), box: v('--surface'), boxStroke: v('--forest'), stubBox: v('--parchment'), stubStroke: v('--mist'),
+           ink: v('--ink'), inkSoft: v('--ink-soft'), mist: v('--mist'), line: v('--ink-soft'), spouse: v('--gold'), arrow: v('--ink-soft') };
+}
+
+// Build the standalone SVG for a download. forPng uses system fonts
+// (web fonts don't load when an SVG is drawn onto a canvas) and always
+// paints a background.
+function buildExportSVG(opts, forPng) {
+  return withLayoutFor(exportIds(opts), () => {
+    if (!layoutNodes.length) return null;
+    const C = exportColours(opts.theme);
+    const PAD = 40;
+    const gs = dGraph.graph();
+    const treeW = gs.width || 0, treeH = gs.height || 0;
+
+    // Header: title, then a line with the branch name and/or date
+    const title = opts.titleOn ? opts.title : '';
+    const subParts = [];
+    if (opts.scope === 'branch' && focusNodeId && nodeMap[focusNodeId])
+      subParts.push(T(`Branch of ${nameOf(nodeMap[focusNodeId])}`, `${nameOf(nodeMap[focusNodeId])}ની શાખા`));
+    if (opts.date) subParts.push(new Date().toLocaleDateString(isGu() ? 'gu-IN-u-nu-gujr' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+    const sub = subParts.join('  ·  ');
+    const headH = (title ? 34 : 0) + (sub ? 22 : 0) + (title || sub ? 18 : 0);
+    const keyH = opts.legend ? 46 : 0;
+    const W = Math.max(treeW + PAD * 2, opts.legend ? 620 : 0, title ? Math.min(900, title.length * 13 + 80) : 0);
+    const H = headH + treeH + PAD * 2 + keyH;
+    const ox = (W - treeW) / 2, oy = headH + PAD;
+
+    const font = forPng ? 'Arial, Helvetica, sans-serif' : 'Inter, Arial, sans-serif';
+    const serif = forPng ? 'Georgia, "Times New Roman", serif' : '"Playfair Display", Georgia, serif';
+    const L = [];
+    L.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+    if (forPng || opts.theme) L.push(`<rect width="${W}" height="${H}" fill="${C.bg}"/>`);
+    L.push(`<style>
+    text { font-family: ${font}; }
+    .node-name { font-size: 11.5px; font-weight: ${forPng ? 'bold' : 500}; fill: ${C.ink}; }
+    .node-sub  { font-size: 9.5px; fill: ${C.inkSoft}; }
+    .node-stub-label { font-size: 9px; fill: ${C.mist}; font-style: italic; }
+    .ex-title { font-family: ${serif}; font-size: 24px; font-weight: 600; fill: ${C.ink}; }
+    .ex-sub { font-size: 12px; fill: ${C.inkSoft}; }
+    .ex-key { font-size: 11px; fill: ${C.inkSoft}; }
+  </style>`);
+    L.push(`<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="${C.arrow}" stroke-width="1.5" stroke-linecap="round"/></marker></defs>`);
+
+    let y = 18;
+    if (title) { y += 26; L.push(`<text class="ex-title" x="${W / 2}" y="${y}" text-anchor="middle">${escSVG(title)}</text>`); y += 8; }
+    if (sub)   { y += 16; L.push(`<text class="ex-sub" x="${W / 2}" y="${y}" text-anchor="middle">${escSVG(sub)}</text>`); }
+
+    L.push(`<g transform="translate(${ox},${oy})">`);
+    edgeShapes().forEach(sh => {
+      const isSpouse = sh.cls === 'edge-spouse';
+      const stroke = isSpouse ? C.spouse : C.line;
+      const dash = isSpouse ? ' stroke-dasharray="4,3"' : '';
+      const marker = sh.marker ? ' marker-end="url(#arr)"' : '';
+      L.push(`<path d="${sh.d}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"${dash}${marker}/>`);
+    });
+    layoutNodes.forEach(n => {
+      const dn = dGraph.node(n.id);
+      if (!dn) return;
+      const stub = !!n.is_stub;
+      L.push(`<g transform="translate(${dn.x - NODE_W / 2},${dn.y - NODE_H / 2})">`);
+      L.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${stub ? C.stubBox : C.box}" stroke="${stub ? C.stubStroke : C.boxStroke}" stroke-width="0.8"${stub ? ' stroke-dasharray="5,3"' : ''}/>`);
+      nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => L.push(
+        `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central">${escSVG(l.text)}</text>`));
+      L.push(`</g>`);
+    });
+    L.push(`</g>`);
+
+    if (opts.legend) {
+      const ky = H - keyH / 2;
+      const items = [
+        { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.box}" stroke="${C.boxStroke}" stroke-width="0.8"/>`, label: T('Confirmed', 'પુષ્ટિ થયેલ') },
+        { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.stubBox}" stroke="${C.stubStroke}" stroke-width="0.8" stroke-dasharray="3,2"/>`, label: T('Needs details (only name known)', 'વિગત બાકી (ફક્ત નામ જાણીતું)') },
+        { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.line}" stroke-width="1.2"/>`, label: T('Parent–child', 'માતા-પિતા–સંતાન') },
+        { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.spouse}" stroke-width="1.2" stroke-dasharray="4,3"/>`, label: T('Spouse', 'જીવનસાથી') },
+      ];
+      const textW = t => t.length * 6.2;
+      const total = items.reduce((a, it) => a + it.w + 6 + textW(it.label), 0) + (items.length - 1) * 22;
+      let x = (W - total) / 2;
+      L.push(`<line x1="${PAD}" y1="${H - keyH}" x2="${W - PAD}" y2="${H - keyH}" stroke="${C.stubStroke}" stroke-width="0.5"/>`);
+      items.forEach(it => {
+        L.push(it.draw(x));
+        L.push(`<text class="ex-key" x="${x + it.w + 6}" y="${ky}" dominant-baseline="central">${escSVG(it.label)}</text>`);
+        x += it.w + 6 + textW(it.label) + 22;
+      });
+    }
+    L.push(`</svg>`);
+    return { svg: L.join('\n'), W, H };
+  }, opts.scope === 'branch');
+}
+
+function exportFileName(opts, ext) {
+  const part = opts.scope === 'branch' ? '_branch' : opts.scope === 'all' ? '_whole' : '';
+  return `bhakta_family_tree${part}.${ext}`;
+}
+
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// opts default to "what's on screen, no extras" — the old behaviour
+const EXPORT_DEFAULTS = { scope: 'view', titleOn: false, date: false, legend: false, theme: false };
+
+function exportSVG(opts) {
+  opts = Object.assign({}, EXPORT_DEFAULTS, opts);
+  const out = buildExportSVG(opts, false);
+  if (!out) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
+  downloadBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + out.svg], { type: 'image/svg+xml;charset=utf-8' }), exportFileName(opts, 'svg'));
+  toast(T('Downloaded for printing (SVG)', 'છાપવા માટે ડાઉનલોડ થયું (SVG)'));
+}
+
+function exportPNG(opts) {
+  opts = Object.assign({}, EXPORT_DEFAULTS, opts);
+  const out = buildExportSVG(opts, true);
+  if (!out) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
+  toast(T('Preparing picture…', 'ચિત્ર તૈયાર થાય છે…'));
+  const SCALE = 2;  // sharp on high-DPI screens and in print
+  const svgUrl = URL.createObjectURL(new Blob([out.svg], { type: 'image/svg+xml;charset=utf-8' }));
   const img = new Image();
   img.onload = () => {
-    const canvas  = document.createElement('canvas');
-    canvas.width  = gW * SCALE;
-    canvas.height = gH * SCALE;
+    const canvas = document.createElement('canvas');
+    canvas.width = out.W * SCALE; canvas.height = out.H * SCALE;
     const ctx = canvas.getContext('2d');
     ctx.scale(SCALE, SCALE);
     ctx.drawImage(img, 0, 0);
     URL.revokeObjectURL(svgUrl);
-    canvas.toBlob(pngBlob => {
-      const url = URL.createObjectURL(pngBlob);
-      const a   = document.createElement('a');
-      a.href    = url;
-      a.download = 'bhakta_family_tree.png';
-      a.click();
-      URL.revokeObjectURL(url);
-      toast('Exported as PNG');
+    canvas.toBlob(blob => {
+      downloadBlob(blob, exportFileName(opts, 'png'));
+      toast(T('Downloaded picture (PNG)', 'ચિત્ર ડાઉનલોડ થયું (PNG)'));
     }, 'image/png');
   };
-  img.onerror = () => {
-    URL.revokeObjectURL(svgUrl);
-    toast('PNG export failed — try SVG instead');
-  };
+  img.onerror = () => { URL.revokeObjectURL(svgUrl); toast(T('Picture failed — try Printing (SVG) instead', 'ચિત્ર ન બન્યું — છાપવા (SVG) અજમાવો')); };
   img.src = svgUrl;
 }
 
@@ -2310,11 +2487,11 @@ function getTouchDist(e) {
 
 // ── Toast ─────────────────────────────────────────────────────
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms || 2500);
 }
 
 // ── History panel ─────────────────────────────────────────────
