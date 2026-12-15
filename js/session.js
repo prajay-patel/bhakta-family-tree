@@ -20,6 +20,7 @@ const session = {
   submitterEmail: '',
   mode:           'self',
   anchor:         { firstName: '', lastName: '', nodeHint: null },
+  subject:        { firstName: '', lastName: '' },  // whose details the Step 1 form holds (you, or the person you're filling in for)
   selfRecord:     null,   // the submitter's own person record (may be null if skipped)
   people:         [],     // relatives added after self
   currentPerson:  null,
@@ -42,7 +43,44 @@ function showPhase(id) {
   const el = document.getElementById(id);
   el.hidden = false;
   el.classList.add('active');
+  refreshWhoBar(id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Who's who: wording that depends on whose details are being entered ──
+// Set text in both languages so the EN/ગુ toggle keeps working on JS-built copy.
+function L(elOrId, en, gu) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+  if (!el) return;
+  el.setAttribute('data-en', en);
+  el.setAttribute('data-gu', gu || en);
+  el.textContent = SiteLang.t(en, gu);
+}
+function fullName(o)   { return [o.firstName, o.lastName].filter(Boolean).join(' '); }
+function possessive(n) { return n ? (/s$/i.test(n) ? `${n}'` : `${n}'s`) : 'their'; }
+function sameName(a, b) {
+  return (a.firstName || '').trim().toLowerCase() === (b.firstName || '').trim().toLowerCase()
+      && (a.lastName  || '').trim().toLowerCase() === (b.lastName  || '').trim().toLowerCase();
+}
+function submitterParts() {
+  return { firstName: v('anchorFirst'), lastName: v('anchorLast') };
+}
+// Is the person relatives are currently added to the submitter themself?
+function anchorIsMe() {
+  return session.mode === 'self' && sameName(session.anchor, submitterParts());
+}
+function subjectIsMe() { return session.mode === 'self'; }
+
+function refreshWhoBar(phaseId) {
+  const bar = document.getElementById('whoBar');
+  if (!bar) return;
+  const show = ['phase-self', 'phase-session', 'phase-person', 'phase-shift'].includes(phaseId) && session.submitterName;
+  bar.hidden = !show;
+  if (!show) return;
+  document.getElementById('whoSubmitter').textContent = session.submitterName;
+  const anchorFull = fullName(session.anchor);
+  L('whoAnchor', anchorIsMe() ? `${anchorFull} (you)` : anchorFull,
+                 anchorIsMe() ? `${anchorFull} (તમે)` : anchorFull);
 }
 
 // ── Init ──────────────────────────────────────────────────────
@@ -64,9 +102,11 @@ function attachVillageHint(inputId) {
 // ── Phase 0: Anchor ───────────────────────────────────────────
 function setMode(mode) {
   session.mode = mode;
-  document.getElementById('pill-self').classList.toggle('active',  mode === 'self');
-  document.getElementById('pill-proxy').classList.toggle('active', mode === 'proxy');
+  const ps = document.getElementById('pill-self'), pp = document.getElementById('pill-proxy');
+  ps.classList.toggle('active',  mode === 'self');  ps.setAttribute('aria-pressed', mode === 'self');
+  pp.classList.toggle('active', mode === 'proxy'); pp.setAttribute('aria-pressed', mode === 'proxy');
   document.getElementById('proxy-panel').hidden = mode !== 'proxy';
+  if (mode === 'proxy') document.getElementById('proxyFirst')?.focus();
 }
 
 function startSession() {
@@ -74,32 +114,71 @@ function startSession() {
   let ok = true;
   if (!first) { err('anchorFirstErr','Required'); document.getElementById('anchorFirst').classList.add('invalid'); ok=false; }
   if (!last)  { err('anchorLastErr','Required');  document.getElementById('anchorLast').classList.add('invalid');  ok=false; }
+  if (first) { clearErr('anchorFirstErr'); document.getElementById('anchorFirst').classList.remove('invalid'); }
+  if (last)  { clearErr('anchorLastErr');  document.getElementById('anchorLast').classList.remove('invalid'); }
+  // Filling in for someone else: we need to know who, or every relationship
+  // would silently be recorded against the submitter instead.
+  const pf = document.getElementById('proxyFirst');
+  if (session.mode === 'proxy' && !v('proxyFirst')) {
+    err('proxyFirstErr', SiteLang.t('Tell us who you are filling this in for', 'તમે કોના માટે ભરો છો તે જણાવો'));
+    pf.classList.add('invalid'); ok = false;
+  } else { clearErr('proxyFirstErr'); pf?.classList.remove('invalid'); }
   if (!ok) return;
-  clearErr('anchorFirstErr'); clearErr('anchorLastErr');
 
   session.submitterName  = `${first} ${last}`.trim();
   session.submitterEmail = v('anchorEmail');
 
+  const prevSubject = { ...session.subject };
   if (session.mode === 'proxy') {
-    session.anchor.firstName = v('proxyFirst') || first;
-    session.anchor.lastName  = v('proxyLast')  || last;
+    session.anchor.firstName = v('proxyFirst');
+    session.anchor.lastName  = v('proxyLast');
   } else {
     session.anchor.firstName = first;
     session.anchor.lastName  = last;
   }
+  session.subject = { firstName: session.anchor.firstName, lastName: session.anchor.lastName };
 
-  // Pre-fill self form with submitter's name
+  // Pre-fill the Step 1 name with the subject's name (and keep it in step if
+  // the user goes back and changes who they're filling in for).
   const sf = document.getElementById('sFirst');
   const sl = document.getElementById('sLast');
-  if (sf && !sf.value) sf.value = session.anchor.firstName;
-  if (sl && !sl.value) sl.value = session.anchor.lastName;
+  if (sf && (!sf.value || sf.value === prevSubject.firstName)) sf.value = session.subject.firstName;
+  if (sl && (!sl.value || sl.value === prevSubject.lastName))  sl.value = session.subject.lastName;
 
+  applySelfCopy();
   showSelfSub(1);
   showPhase('phase-self');
 }
 
 // ── Phase 1: Self form ────────────────────────────────────────
 const SELF_SUBS = 3;
+
+// Step 1 is "your own details" or "<Name>'s details" depending on the mode.
+function applySelfCopy() {
+  const n  = session.subject.firstName;
+  const nP = possessive(n);
+  const me = subjectIsMe();
+  L('selfTitle',     me ? 'Your own details' : `${nP} details`,
+                     me ? 'તમારી વિગત'        : `${n} ની વિગત`);
+  L('selfDesc',      me ? 'Fill in what you know about yourself. Everything is optional.'
+                        : `Fill in what you know about ${n} — not about yourself. Everything is optional.`,
+                     me ? 'તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.'
+                        : `${n} વિશે જે ખ્યાલ હોય તે ભરો — તમારા વિશે નહીં. બધું વૈકલ્પિક છે.`);
+  L('selfSub1Label', me ? 'Your name & identity' : `${nP} name & identity`,
+                     me ? 'નામ અને ઓળખ'           : `${n} નું નામ અને ઓળખ`);
+  L('selfSub3Label', me ? 'Your immediate family' : `${nP} immediate family`,
+                     me ? 'તમારું તાત્કાલિક કુટુંબ' : `${n} નું તાત્કાલિક કુટુંબ`);
+  L('selfSub3Hint',  me ? 'Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.'
+                        : `${nP} parents, spouse(s) and children (not yours). Add what you know — you can add more relatives with full details on the next step.`,
+                     me ? 'તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.'
+                        : `${n} ના માતા-પિતા, જીવનસાથી અને બાળકો (તમારા નહીં). જે ખ્યાલ હોય તે ઉમેરો.`);
+  L('skipSelfBtn',   me ? 'Skip my details — go straight to adding relatives'
+                        : `Skip ${nP} details — go straight to adding relatives`,
+                     me ? 'મારી વિગત છોડો — સીધા સ્વજન ઉમેરો'
+                        : `${n} ની વિગત છોડો — સીધા સ્વજન ઉમેરો`);
+  const g = document.querySelector('#sGender option[value=""]');
+  if (g) g.textContent = me ? '— prefer not to say —' : '— unknown —';
+}
 
 function showSelfSub(n) {
   document.querySelectorAll('#selfForm .sub').forEach(s => s.classList.remove('active'));
@@ -201,13 +280,28 @@ function skipSelfAndContinue() {
 
 // ── Phase 2: Session dashboard ────────────────────────────────
 function refreshSessionUI() {
-  const anchorFull = `${session.anchor.firstName} ${session.anchor.lastName}`.trim();
-  document.getElementById('sessionTitle').textContent =
-    `Adding relatives of ${anchorFull}`;
-  document.getElementById('addPromptText').textContent =
+  const anchorFull = fullName(session.anchor);
+  const a  = session.anchor.firstName;
+  const me = anchorIsMe();
+  L('sessionTitle', me ? 'Add your relatives' : `Adding relatives of ${anchorFull}`,
+                    me ? 'તમારા સ્વજન ઉમેરો'   : `${anchorFull} ના સ્વજન ઉમેરો`);
+  L('sessionDesc',
+    me ? 'Each person you add is described by how they’re related to you. To add, say, your father’s siblings, use “Switch person”.'
+       : `Each person you add is described by how they’re related to ${a} — not to you. To add relatives of someone else, use “Switch person”.`,
+    me ? 'દરેક સ્વજન તમારી સાથેના સંબંધથી ઉમેરાય છે. બીજા કોઈના સ્વજન માટે “વ્યક્તિ બદલો” વાપરો.'
+       : `દરેક સ્વજન ${a} સાથેના સંબંધથી ઉમેરાય છે — તમારી સાથે નહીં. બીજા કોઈના સ્વજન માટે “વ્યક્તિ બદલો” વાપરો.`);
+  L('addPromptText',
     session.people.length === 0
-      ? `Who is a relative of ${session.anchor.firstName}?`
-      : `Add another relative of ${session.anchor.firstName}`;
+      ? (me ? 'Who would you like to add first?' : `Who is a relative of ${a}?`)
+      : (me ? 'Add another of your relatives'    : `Add another relative of ${a}`),
+    session.people.length === 0
+      ? (me ? 'પહેલા કોને ઉમેરશો?' : `${a} ના કયા સ્વજન?`)
+      : (me ? 'બીજા સ્વજન ઉમેરો'   : `${a} ના બીજા સ્વજન ઉમેરો`));
+  const stubA = document.getElementById('stubAnchorName');
+  if (stubA) L(stubA, me ? 'you' : a, me ? 'તમે' : a);
+  const sN = session.subject.firstName;
+  L('editSelfBtn', subjectIsMe() ? '← Edit my details' : `← Edit ${possessive(sN)} details`,
+                   subjectIsMe() ? '← મારી વિગત સુધારો' : `← ${sN} ની વિગત સુધારો`);
 
   const list = document.getElementById('addedList');
   list.innerHTML = '';
@@ -255,11 +349,16 @@ function refreshSessionUI() {
   document.getElementById('submitCount').textContent = total > 0 ? `(${total})` : '';
 }
 
+// Relationship labels always say whose relative someone is, since the
+// reference person can change mid-session ("Switch person").
 function chipRelLabel(p) {
-  if (p.isSelf)  return 'you';
-  if (p.isStub)  return 'stub';
-  if (p.relationKey && RELATION_MAP[p.relationKey]) return RELATION_MAP[p.relationKey].terms[0];
-  return p.customRelation || '—';
+  if (p.isSelf) return subjectIsMe() ? 'you' : 'starting person';
+  const term = (p.relationKey && RELATION_MAP[p.relationKey]) ? RELATION_MAP[p.relationKey].terms[0]
+             : (p.customRelation || (p.isStub ? 'placeholder' : 'relative'));
+  const relTo = { firstName: p.anchorFirstName, lastName: p.anchorLastName };
+  const mine  = session.mode === 'self' && sameName(relTo, submitterParts());
+  const label = mine ? `your ${term}` : `${possessive(p.anchorFirstName)} ${term}`;
+  return p.isStub ? `${label} · placeholder` : label;
 }
 
 function displayName(p) {
@@ -313,12 +412,20 @@ function openPersonForm(editIndex = null) {
     : { _editIndex: null };
   if (editIndex !== null) prefillPersonForm(session.currentPerson);
 
-  const anchorFull = `${session.anchor.firstName} ${session.anchor.lastName}`.trim();
-  document.getElementById('relAnchorName').textContent = anchorFull;
-  document.getElementById('personEyebrow').textContent =
-    editIndex !== null
-      ? `Editing — ${displayName(session.currentPerson) || 'person'}`
-      : 'New family member';
+  const anchorFull = fullName(session.anchor);
+  const a  = session.anchor.firstName;
+  const me = anchorIsMe();
+  L('relAnchorName', me ? 'you' : anchorFull, me ? 'તમે' : anchorFull);
+  L('relHint',
+    me ? 'Pick what you call them.'
+       : `Pick what ${a} would call them — e.g. ${possessive(a)} mother’s brother is “Mama”.`,
+    me ? 'તમે તેમને શું કહો છો તે પસંદ કરો.'
+       : `${a} તેમને શું કહે તે પસંદ કરો — દા.ત. ${a} ની માતાના ભાઈ “મામા”.`);
+  L('personEyebrow',
+    editIndex !== null ? `Editing — ${displayName(session.currentPerson) || 'relative'}`
+                       : (me ? 'New relative of yours' : `New relative of ${a}`),
+    editIndex !== null ? `સુધારો — ${displayName(session.currentPerson) || 'સ્વજન'}`
+                       : (me ? 'તમારા નવા સ્વજન' : `${a} ના નવા સ્વજન`));
   document.getElementById('personTitle').textContent = 'About this person';
 
   buildRelPickers();
@@ -359,6 +466,15 @@ function showSubSection(n) {
   document.querySelectorAll('#personForm .sub').forEach(s => s.classList.remove('active'));
   document.getElementById(`sub-${n}`).classList.add('active');
   document.getElementById('progressFill').style.width = `${(n / SUB_TOTAL) * 100}%`;
+  if (n === 4) {
+    // Make it explicit these are the relative's own parents/spouse/children.
+    const f = v('pFirst');
+    L('personFamLabel', f ? `${possessive(f)} immediate family` : 'Their immediate family',
+                        f ? `${f} નું તાત્કાલિક કુટુંબ` : 'તેઓનું કુટુંબ');
+    L('personFamHint',
+      `${f ? possessive(f) : 'This person’s'} own parents, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches.`,
+      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો.`);
+  }
   if (n === SUB_TOTAL) buildPersonSummary();
 }
 
@@ -400,13 +516,14 @@ function buildFastPath() {
   fp.innerHTML = '';
 
   // Mother and Father are special — not in RELATION_MAP, handled separately
+  const who = anchorIsMe() || !session.anchor.firstName ? 'Your' : possessive(session.anchor.firstName);
   const PARENT_CARDS = [
-    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: 'Your father', gender: 'm', branch: 'direct', generation: -1 },
-    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: 'Your mother',  gender: 'f', branch: 'direct', generation: -1 },
+    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: `${who} father`, gender: 'm', branch: 'direct', generation: -1 },
+    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: `${who} mother`, gender: 'f', branch: 'direct', generation: -1 },
   ];
 
-  // Register parent cards in RELATION_MAP if not present
-  PARENT_CARDS.forEach(r => { if (!RELATION_MAP[r.key]) RELATION_MAP[r.key] = r; });
+  // Register parent cards in RELATION_MAP (refreshed each time: the label names the current person)
+  PARENT_CARDS.forEach(r => { RELATION_MAP[r.key] = r; });
 
   [...PARENT_CARDS, ...FAST_PATH_KEYS
     .filter(k => !['baap','maa'].includes(k))
@@ -638,6 +755,12 @@ function shiftAnchor() {
     });
     list.appendChild(card);
   });
+  document.getElementById('shiftFirst').value = '';
+  document.getElementById('shiftLast').value  = '';
+  const cur = anchorIsMe() ? 'you' : session.anchor.firstName;
+  L('shiftDesc',
+    `So far, relatives are being added in relation to ${cur}. Pick someone below (or type a name) and the next relatives you add will be described by how they’re related to that person — e.g. pick a father to add his brothers as “Bhai”.`,
+    `અત્યાર સુધી સ્વજન ${cur === 'you' ? 'તમારા' : cur + ' ના'} સંબંધમાં ઉમેરાય છે. નીચેથી કોઈને પસંદ કરો — પછીના સ્વજન તેમના સંબંધમાં ઉમેરાશે.`);
   showPhase('phase-shift');
 }
 
@@ -676,6 +799,7 @@ function startOver() {
   session.people = []; session.selfRecord = null; session.currentPerson = null;
   session.submitterName = ''; session.submitterEmail = '';
   session.anchor = { firstName: '', lastName: '', nodeHint: null };
+  session.subject = { firstName: '', lastName: '' };
   ['anchorFirst','anchorLast','anchorEmail','proxyFirst','proxyLast'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';

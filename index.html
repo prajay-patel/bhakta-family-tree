@@ -28,6 +28,13 @@
 <main>
 <div class="form-shell">
 
+  <!-- Who's who: shown on every step after the first, so it's always clear
+       who is submitting and whose family the answers describe. -->
+  <div class="who-bar" id="whoBar" hidden>
+    <div class="who-item"><span class="who-k" data-en="Filled in by" data-gu="ભરનાર">Filled in by</span> <span class="who-v" id="whoSubmitter"></span></div>
+    <div class="who-item"><span class="who-k" data-en="Relatives are added in relation to" data-gu="સ્વજનો આમના સંબંધમાં ઉમેરાય છે">Relatives are added in relation to</span> <span class="who-v who-anchor" id="whoAnchor"></span></div>
+  </div>
+
   <!-- ══════════════════════════════════════════════════════════
        PHASE 0 — Who are you?
        Collects submitter identity + email only.
@@ -37,10 +44,11 @@
     <div class="phase-header">
       <div class="phase-eyebrow" data-en="Welcome" data-gu="સ્વાગત">Welcome</div>
       <h2 class="phase-title" data-en="Let's start with you" data-gu="તમારાથી શરૂ કરીએ">Let's start with you</h2>
-      <p class="phase-desc" data-en="First, tell us your name. Then you'll fill in your own details, and add as many relatives as you like." data-gu="પ્રથમ તમારું નામ જણાવો. પછી તમારી વિગત ભરો, અને ઘણા સ્વજન ઉમેરો.">First, tell us your name. Then you'll fill in your own details, and add as many relatives as you like.</p>
+      <p class="phase-desc" data-en="First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like." data-gu="પ્રથમ જણાવો કે આ કોણ ભરે છે. પછી એક વ્યક્તિ — તમે કે બીજું કોઈ — ની વિગત ભરો, અને તેમના ઘણા સ્વજન ઉમેરો.">First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like.</p>
     </div>
 
     <div class="anchor-card">
+      <div class="anchor-section-label" data-en="About you — the person filling this in" data-gu="તમારા વિશે — જે આ ભરે છે">About you — the person filling this in</div>
       <div class="field-row">
         <div class="field-group">
           <label for="anchorFirst"><span data-en="Your first name" data-gu="તમારું પ્રથમ નામ">Your first name</span> <span class="req">*</span></label>
@@ -56,26 +64,28 @@
       <div class="field-group">
         <label for="anchorEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(for confirmation)" data-gu="(પુષ્ટિ માટે)">(for confirmation)</span></label>
         <input type="email" id="anchorEmail" autocomplete="email"/>
+        <span class="field-hint" data-en="Used only to credit you and follow up — not added to the tree." data-gu="ફક્ત તમારો આભાર માનવા અને સંપર્ક માટે — વંશવૃક્ષમાં ઉમેરાશે નહીં.">Used only to credit you and follow up — not added to the tree.</span>
       </div>
 
       <div class="mode-toggle">
-        <p class="toggle-label" data-en="Are you filling this in for yourself, or on behalf of someone else?" data-gu="તમે પોતે ભરો છો, કે બીજા કોઈ માટે?">Are you filling this in for yourself, or on behalf of someone else?</p>
+        <p class="toggle-label" data-en="Whose family are you recording?" data-gu="કોનો પરિવાર નોંધો છો?">Whose family are you recording?</p>
         <div class="mode-pills">
-          <button class="mode-pill active" id="pill-self"  onclick="setMode('self')"  data-en="For myself" data-gu="મારા માટે">For myself</button>
-          <button class="mode-pill"        id="pill-proxy" onclick="setMode('proxy')" data-en="On behalf of someone else" data-gu="બીજા માટે">On behalf of someone else</button>
+          <button type="button" class="mode-pill active" id="pill-self" aria-pressed="true" onclick="setMode('self')"  data-en="My own — start with me" data-gu="મારો — મારાથી શરૂ કરો">My own — start with me</button>
+          <button type="button" class="mode-pill" id="pill-proxy" aria-pressed="false" onclick="setMode('proxy')" data-en="Someone else's — e.g. a parent or grandparent" data-gu="બીજાનો — દા.ત. માતા-પિતા કે દાદા-દાદી">Someone else's — e.g. a parent or grandparent</button>
         </div>
       </div>
 
       <div id="proxy-panel" hidden>
-        <p class="proxy-hint" data-en="Whose details will you be entering? Their name becomes the reference point for all relationships." data-gu="કોની વિગત ભરશો? તેઓ સૌ સંબંધોનો સંદર્ભ બનશે.">Whose details will you be entering? Their name becomes the reference point for all relationships.</p>
+        <p class="proxy-hint" data-en="Who is the person you're filling this in for? You'll enter their details next, and every relative you add will be described by how they're related to this person (e.g. “their Mama”)." data-gu="તમે કોના માટે ભરો છો? આગળ તેમની વિગત ભરશો, અને દરેક સ્વજન તેમની સાથેના સંબંધથી ઓળખાશે (દા.ત. “તેમના મામા”).">Who is the person you're filling this in for? You'll enter their details next, and every relative you add will be described by how they're related to this person (e.g. “their Mama”).</p>
         <div class="field-row">
           <div class="field-group">
-            <label for="proxyFirst" data-en="Their first name" data-gu="તેઓનું નામ">Their first name</label>
-            <input type="text" id="proxyFirst"/>
+            <label for="proxyFirst"><span data-en="Their first name" data-gu="તેઓનું નામ">Their first name</span> <span class="req">*</span></label>
+            <input type="text" id="proxyFirst" autocomplete="off"/>
+            <span class="field-error" id="proxyFirstErr"></span>
           </div>
           <div class="field-group">
             <label for="proxyLast" data-en="Their last name" data-gu="તેઓની અટક">Their last name</label>
-            <input type="text" id="proxyLast"/>
+            <input type="text" id="proxyLast" autocomplete="off"/>
           </div>
         </div>
       </div>
@@ -96,7 +106,7 @@
     <div class="person-form-header">
       <div class="phase-eyebrow" data-en="Step 1 of 2" data-gu="પગલું ૧ of ૨">Step 1 of 2</div>
       <h2 class="phase-title" id="selfTitle" data-en="Your own details" data-gu="તમારી વિગત">Your own details</h2>
-      <p class="phase-desc" data-en="Fill in what you know about yourself. Everything is optional." data-gu="તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.">Fill in what you know about yourself. Everything is optional.</p>
+      <p class="phase-desc" id="selfDesc" data-en="Fill in what you know about yourself. Everything is optional." data-gu="તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.">Fill in what you know about yourself. Everything is optional.</p>
     </div>
 
     <div class="progress-bar"><div class="progress-fill" id="selfProgressFill" style="width:33%"></div></div>
@@ -105,7 +115,7 @@
 
       <!-- Self sub 1: Name + identity -->
       <div class="sub active" id="self-sub-1">
-        <div class="sub-label" data-en="Your name &amp; identity" data-gu="નામ અને ઓળખ">Your name &amp; identity</div>
+        <div class="sub-label" id="selfSub1Label" data-en="Your name &amp; identity" data-gu="નામ અને ઓળખ">Your name &amp; identity</div>
 
         <div class="field-row">
           <div class="field-group">
@@ -145,7 +155,8 @@
           </div>
         </div>
 
-        <div class="sub-nav"><div></div>
+        <div class="sub-nav">
+          <button type="button" class="btn-ghost" onclick="showPhase('phase-anchor')">←</button>
           <button type="button" class="btn-primary" onclick="nextSelfSub(1)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
         </div>
       </div>
@@ -280,8 +291,8 @@
 
       <!-- Self sub 3: Family connections -->
       <div class="sub" id="self-sub-3">
-        <div class="sub-label" data-en="Your immediate family" data-gu="તમારું તાત્કાલિક કુટુંબ">Your immediate family</div>
-        <p class="sub-hint" data-en="Add what you know — every connection helps build the tree." data-gu="જે ખ્યાલ હોય તે ઉમેરો.">Add what you know — every connection helps build the tree.</p>
+        <div class="sub-label" id="selfSub3Label" data-en="Your immediate family" data-gu="તમારું તાત્કાલિક કુટુંબ">Your immediate family</div>
+        <p class="sub-hint" id="selfSub3Hint" data-en="Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step." data-gu="તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.">Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.</p>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
@@ -336,7 +347,7 @@
 
     <!-- Skip option -->
     <div class="skip-row">
-      <button class="btn-skip" onclick="skipSelfAndContinue()" data-en="Skip — just add relatives" data-gu="છોડો — ફક્ત સ્વજન ઉમેરો">Skip — just add relatives</button>
+      <button class="btn-skip" id="skipSelfBtn" onclick="skipSelfAndContinue()" data-en="Skip my details — go straight to adding relatives" data-gu="મારી વિગત છોડો — સીધા સ્વજન ઉમેરો">Skip my details — go straight to adding relatives</button>
     </div>
   </div>
 
@@ -349,9 +360,10 @@
       <div>
         <div class="phase-eyebrow" data-en="Step 2 of 2" data-gu="પગલું ૨ of ૨">Step 2 of 2</div>
         <h2 class="phase-title" id="sessionTitle">Add your relatives</h2>
+        <p class="phase-desc" id="sessionDesc"></p>
       </div>
       <div class="session-header-actions">
-        <button class="btn-ghost btn-sm" onclick="shiftAnchor()" data-en="Change reference" data-gu="સંદર્ભ બદલો">Change reference</button>
+        <button class="btn-ghost btn-sm" onclick="shiftAnchor()" title="Add relatives of a different person, e.g. your father's siblings" data-en="Switch person ⇄" data-gu="વ્યક્તિ બદલો ⇄">Switch person ⇄</button>
       </div>
     </div>
 
@@ -367,7 +379,7 @@
           <p class="stub-hint" data-en="Add a placeholder — other relatives can fill details in later." data-gu="પ્લેસહોલ્ડર ઉમેરો.">Add a placeholder — other relatives can fill details in later.</p>
           <div class="stub-row">
             <div class="field-group" style="flex:1;margin:0"><label data-en="Name (if known)" data-gu="નામ">Name (if known)</label><input type="text" id="stubName" placeholder="e.g. Dada's brother"/></div>
-            <div class="field-group" style="flex:1;margin:0"><label data-en="Relation" data-gu="સંબંધ">Relation</label><select id="stubRelKey"><option value="">— select —</option></select></div>
+            <div class="field-group" style="flex:1;margin:0"><label><span data-en="Relation to" data-gu="સંબંધ">Relation to</span> <span class="anchor-inline" id="stubAnchorName"></span></label><select id="stubRelKey"><option value="">— select —</option></select></div>
             <button class="btn-secondary btn-sm" onclick="addStubPerson()" data-en="Add" data-gu="ઉમેરો">Add</button>
           </div>
         </div>
@@ -382,7 +394,7 @@
     </div>
 
     <div class="phase-nav">
-      <button class="btn-ghost" onclick="showPhase('phase-self')" data-en="← Edit my details" data-gu="← મારી વિગત સુધારો">← Edit my details</button>
+      <button class="btn-ghost" id="editSelfBtn" onclick="showSelfSub(1); showPhase('phase-self')" data-en="← Edit my details" data-gu="← મારી વિગત સુધારો">← Edit my details</button>
       <button class="btn-primary" id="finishBtn" onclick="finishSession()" disabled>
         <span data-en="Submit all" data-gu="સબમિટ">Submit all</span> <span id="submitCount"></span>
       </button>
@@ -395,7 +407,7 @@
   <div id="phase-person" class="phase" hidden>
     <div class="person-form-header">
       <button class="btn-ghost btn-sm back-btn" onclick="cancelPersonForm()">← <span data-en="Back to session" data-gu="સત્ર પર">Back to session</span></button>
-      <div class="phase-eyebrow" id="personEyebrow">New family member</div>
+      <div class="phase-eyebrow" id="personEyebrow">New relative</div>
       <h2 class="phase-title" id="personTitle" data-en="About this person" data-gu="આ વ્યક્તિ વિશે">About this person</h2>
     </div>
 
@@ -406,10 +418,10 @@
       <!-- Sub 1: Relationship -->
       <div class="sub active" id="sub-1">
         <div class="sub-label">
-          <span data-en="Relationship to" data-gu="સંબંધ">Relationship to</span>
-          <span class="anchor-inline" id="relAnchorName"></span>
+          <span data-en="How are they related to" data-gu="આમની સાથે શું સંબંધ છે:">How are they related to</span>
+          <span class="anchor-inline" id="relAnchorName"></span><span>?</span>
         </div>
-        <p class="sub-hint" data-en="Pick the term you'd call them." data-gu="તેઓને કઈ રીતે બોલાવો?">Pick the term you'd call them.</p>
+        <p class="sub-hint" id="relHint">Pick the term you'd call them.</p>
 
         <div class="rel-fastpath" id="relFastPath"></div>
         <button type="button" class="btn-show-more" id="showMoreBtn" onclick="toggleRelGrid()">
@@ -586,8 +598,8 @@
 
       <!-- Sub 4: Their family -->
       <div class="sub" id="sub-4">
-        <div class="sub-label" data-en="Their immediate family" data-gu="તેઓના કુટુંબ">Their immediate family</div>
-        <p class="sub-hint" data-en="Add what you know — helps connect branches." data-gu="ખ્યાલ હોય તે ઉમેરો.">Add what you know — helps connect branches.</p>
+        <div class="sub-label" id="personFamLabel">Their immediate family</div>
+        <p class="sub-hint" id="personFamHint">This person's own parents, spouse(s) and children. Add what you know — it helps connect branches.</p>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
@@ -656,8 +668,9 @@
   ══════════════════════════════════════════════════════════ -->
   <div id="phase-shift" class="phase" hidden>
     <div class="phase-header">
-      <div class="phase-eyebrow" data-en="Change reference person" data-gu="સંદર્ભ બદલો">Change reference person</div>
+      <div class="phase-eyebrow" data-en="Switch person" data-gu="વ્યક્તિ બદલો">Switch person</div>
       <h2 class="phase-title" data-en="Whose relatives are you adding next?" data-gu="હવે કોના સ્વજન?">Whose relatives are you adding next?</h2>
+      <p class="phase-desc" id="shiftDesc"></p>
     </div>
     <div id="shiftList" class="shift-list"></div>
     <div class="shift-or" data-en="or type a new name" data-gu="અથવા નવું નામ">or type a new name</div>
