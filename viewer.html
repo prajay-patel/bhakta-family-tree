@@ -40,6 +40,7 @@ body{display:flex;flex-direction:column}
 .search-adv .tb-count[hidden]{display:none}
 .search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.64rem;line-height:15px;text-align:center}
 /* Secondary controls: View dropdown, Tools and site menus */
+.tb-view[hidden]{display:none!important}
 .tb-view{display:flex;align-items:center;gap:.35rem;font-size:.74rem;color:var(--on-primary-soft);white-space:nowrap}
 .tb-menu{position:relative}
 .tb-icon{padding:.28rem .55rem}
@@ -335,9 +336,10 @@ svg#tree{width:100%;height:100%;display:block}
   <label class="tb-view"><span data-en="View" data-gu="દૃશ્ય">View</span>
     <select id="viewFilter" class="tb-select" onchange="setFilter(this.value)" aria-label="Which side of the family to show">
       <option value="all" data-en="Everyone" data-gu="બધા">Everyone</option>
-      <option value="paternal" data-en="Paternal side" data-gu="પિતૃ પક્ષ">Paternal side</option>
-      <option value="maternal" data-en="Maternal side" data-gu="મોસાળ પક્ષ">Maternal side</option>
-      <option value="inlaw" data-en="In-laws" data-gu="સાસરી પક્ષ">In-laws</option>
+      <!-- Labels name the person the sides are measured from; set by updateViewOptions() -->
+      <option value="paternal">Father's side</option>
+      <option value="maternal">Mother's side</option>
+      <option value="inlaw">In-laws</option>
     </select>
   </label>
   <div class="tb-menu">
@@ -385,7 +387,7 @@ svg#tree{width:100%;height:100%;display:block}
     <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
     <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
     <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label" data-en="Maiden name" data-gu="પિયરની અટક">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
-    <div class="pd-row" hidden><span class="pd-label" data-en="Branch" data-gu="પક્ષ">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
+    <div class="pd-row" id="pdSideRow" hidden><span class="pd-label" data-en="Family side" data-gu="પક્ષ">Family side</span><span class="pd-val" id="pdSide">—</span></div>
     <div class="pd-row" id="pdGotraRow"><span class="pd-label" data-en="Gotra" data-gu="ગોત્ર">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
     <div class="pd-row"><span class="pd-label" data-en="Sources" data-gu="સ્રોત">Sources</span><span class="pd-val" id="pdSources">—</span></div>
     <div class="pd-family" id="pdFamily"></div>
@@ -636,6 +638,14 @@ const criteria = { village: '', name: '', location: '', country: '',
 let matchIds = null;   // ids that satisfy the current search (null = no search)
 let relPathIds = null; // people on an "Are we related?" path shown on the tree (null = off)
 let kinGraph = null;
+// "View: father's side / mother's side / in-laws" is measured from one fixed
+// person, so the sides mean the same thing for every visitor. (The
+// relation_branch stored on each person was recorded from the point of view
+// of whoever submitted them, so it can't be used for this.) Change this id
+// to measure from someone else; if they're not in the tree the View menu is
+// hidden.
+const SIDES_FROM_ID = '099c3920-b625-5cd1-93b6-f1c4448b919f';   // Prajay Mukesh Patel
+let familySideMap = new Map();   // person id → Set of 'own' | 'paternal' | 'maternal' | 'inlaw'
 
 // ── Language-aware display (names, places, numbers) ───────────
 // Names: the Gujarati spelling given on the form (name_gu) wins; otherwise
@@ -649,8 +659,13 @@ function firstNameOf(n) { return nameOf(n).split(' ')[0]; }
 const num = v => isGu() ? Translit.digits(v) : String(v);
 const placeGu = v => (v && isGu()) ? Translit.toGu(v) : (v || '');
 const countryGu = v => (v && isGu()) ? Translit.country(v) : (v || '');
-const BRANCH_GU = { paternal: 'પિતૃ પક્ષ', maternal: 'મોસાળ પક્ષ', inlaw: 'સાસરી પક્ષ', direct: 'સીધો સંબંધ' };
-const branchLabel = b => isGu() ? (BRANCH_GU[b] || b || '') : (b || '');
+// "Prajay's father's side" etc. (પક્ષ is masculine, so નો in Gujarati)
+function sideLabel(side) {
+  const who = firstNameOf(nodeMap[SIDES_FROM_ID]);
+  const en = { paternal: `${who}'s father's side`, maternal: `${who}'s mother's side`, inlaw: `${who}'s in-laws`, own: `${who}'s immediate family` }[side];
+  const gu = { paternal: `${who}નો પિતૃ પક્ષ`, maternal: `${who}નો મોસાળ પક્ષ`, inlaw: `${who}નો સાસરી પક્ષ`, own: `${who}નો નજીકનો પરિવાર` }[side];
+  return T(en, gu);
+}
 // Gujarati part of a kinship term: "Pitrai bhai (પિતરાઈ) — Kaka's child" → "પિતરાઈ"
 function guTerm(r) {
   const g = r.gu || '';
@@ -1123,11 +1138,13 @@ function getVisibleIds() {
   const ids = new Set();
   let candidates = G.nodes;
 
-  // Branch filter
+  // Side of the family, measured from SIDES_FROM_ID. The person's own
+  // parents, siblings, spouse and children stay in every side's view, so
+  // each side is shown connected to them.
   if (currentFilter !== 'all') {
     candidates = candidates.filter(n => {
-      const b = n.relation_branch || n.branch;
-      return !b || b === currentFilter || b === 'direct';
+      const s = familySideMap.get(n.id);
+      return s && (s.has(currentFilter) || s.has('own'));
     });
   }
 
@@ -1550,7 +1567,14 @@ function openPanel(n) {
   document.getElementById('pdLocked').innerHTML = `🔒 ${T('More details for family members', 'પરિવારના સભ્યો માટે વધુ વિગતો')} — <button type="button" onclick="document.getElementById('btnUnlock').click()">${T('unlock', 'ખોલો')}</button>`;
   set('pdGotra',   n.gotra);
   document.getElementById('pdGotraRow').hidden = !n.gotra;
-  set('pdBranch',  branchLabel(n.relation_branch || n.branch));
+  // Immediate family is named as such; otherwise every side they're on
+  // (someone can be on both, e.g. cousins who married).
+  const sides = familySideMap.get(n.id) || new Set();
+  const sideText = n.id === SIDES_FROM_ID ? ''
+    : sides.has('own') ? sideLabel('own')
+    : ['paternal', 'maternal', 'inlaw'].filter(x => sides.has(x)).map(sideLabel).join(T(' and ', ' અને '));
+  set('pdSide', sideText);
+  document.getElementById('pdSideRow').hidden = !sideText;
   const nsrc = n.source_count || n._submission_count || 1;
   set('pdSources', isGu() ? `${num(nsrc)} વખત માહિતી મળી` : `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
   // Build add.html URL with all known node data. Uses the same
@@ -1627,7 +1651,26 @@ function closePanel() {
 }
 
 // ── Controls ──────────────────────────────────────────────────
-// View dropdown: everyone, or one side of the family
+// View dropdown: everyone, or one side of SIDES_FROM_ID's family. A side
+// with nobody on it yet is disabled rather than showing an empty tree.
+function updateViewOptions() {
+  const sel = document.getElementById('viewFilter');
+  const label = sel && sel.closest('.tb-view');
+  if (!sel) return;
+  const from = nodeMap[SIDES_FROM_ID];
+  if (label) label.hidden = !from;
+  if (!from) { if (currentFilter !== 'all') setFilter('all', true); return; }
+  const count = side => [...familySideMap.values()].filter(s => s.has(side)).length;
+  [...sel.options].forEach(o => {
+    if (o.value === 'all') return;
+    const c = count(o.value);
+    o.disabled = c === 0;
+    o.textContent = sideLabel(o.value) + (c === 0 ? T(' (none yet)', ' (હજુ કોઈ નથી)') : '');
+  });
+  const who = firstNameOf(from);
+  sel.title = T(`Sides of the family are measured from ${who}`, `પક્ષ ${who}ના સંબંધમાં છે`);
+  sel.setAttribute('aria-label', T(`Which side of ${who}'s family to show`, `${who}ના પરિવારનો કયો પક્ષ બતાવવો`));
+}
 function setFilter(f, noLayout) {
   currentFilter = f;
   const sel = document.getElementById('viewFilter');
@@ -1672,6 +1715,7 @@ initMenus();
 SiteLang.init(document.getElementById('langToggle'));
 SiteLang.onChange(() => {
   if (G.nodes.length) {
+    updateViewOptions();
     populateSearchOptions(); updateSearchResults(); populateConnectorsPanel();
     buildLayout();
     if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
@@ -1902,6 +1946,8 @@ function personLabel(n) {
 
 function initRelated() {
   kinGraph = buildKinGraph(G.nodes, G.edges);
+  familySideMap = familySides(kinGraph, nodeMap, SIDES_FROM_ID);
+  updateViewOptions();
   relLabelToId = {};
   const counts = {};
   const labels = G.nodes.map(n => { const l = personLabel(n); counts[l] = (counts[l] || 0) + 1; return [n, l]; });

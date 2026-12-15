@@ -248,4 +248,72 @@ function describe(kg, nodeMap, chain) {
   return steps;
 }
 
-if (typeof module !== 'undefined') module.exports = { buildKinGraph, findRelationship, bloodLabel };
+// ── Sides of the family, measured from one person ─────────────
+// Which side of `rootId`'s family each person is on. Measuring from one
+// fixed person keeps "paternal" and "maternal" meaning the same thing for
+// everyone, whoever added each relative.
+//   own      — the person, their parents, siblings, spouses, children and
+//              grandchildren (and those descendants' spouses)
+//   paternal — the father, his ancestors, everyone descended from them
+//              (uncles, aunts, cousins) and their spouses
+//   maternal — the same through the mother
+//   inlaw    — each spouse's parents, ancestors, their descendants and spouses
+// A person can be on more than one side (e.g. cousins who married).
+// People with no family link to rootId are on no side.
+function familySides(kg, nodeMap, rootId) {
+  const sides = new Map();
+  const mark = (id, side) => {
+    if (isVirtual(id) || !nodeMap[id]) return;
+    if (!sides.has(id)) sides.set(id, new Set());
+    sides.get(id).add(side);
+  };
+  const real = s => [...(s || [])].filter(x => !isVirtual(x));
+  if (!rootId || !nodeMap[rootId]) return sides;
+
+  const descendants = id => {
+    const out = new Set([id]), stack = [id];
+    while (stack.length) (kg.children.get(stack.pop()) || []).forEach(c => { if (!out.has(c)) { out.add(c); stack.push(c); } });
+    return out;
+  };
+  // A blood family: `start`, all their ancestors, everyone descended from
+  // those ancestors, plus the spouses of all of them.
+  const bloodFamily = start => {
+    const blood = new Set();
+    ancestorsOf(kg, start).forEach((_, a) => descendants(a).forEach(x => blood.add(x)));
+    const out = new Set(blood);
+    blood.forEach(x => real(kg.spouses.get(x)).forEach(sp => out.add(sp)));
+    return out;
+  };
+
+  // Own household line
+  const own = new Set([rootId]);
+  const parents = [...(kg.parents.get(rootId) || [])];
+  parents.forEach(p => { own.add(p); (kg.children.get(p) || []).forEach(c => own.add(c)); });
+  real(kg.spouses.get(rootId)).forEach(sp => own.add(sp));
+  descendants(rootId).forEach(d => { own.add(d); real(kg.spouses.get(d)).forEach(sp => own.add(sp)); });
+  own.forEach(id => mark(id, 'own'));
+
+  // Father's and mother's sides. Gender decides which parent is which; with
+  // two parents and only one gender known, the other parent is the other side.
+  const real2 = parents.filter(p => !isVirtual(p));
+  const g = id => (nodeMap[id] && nodeMap[id].gender) || '';
+  let father = real2.find(p => g(p) === 'male'), mother = real2.find(p => g(p) === 'female');
+  if (real2.length === 2) {
+    if (father && !mother) mother = real2.find(p => p !== father);
+    if (mother && !father) father = real2.find(p => p !== mother);
+  }
+  // The person's own household is shown with every side, so it isn't
+  // counted again; each parent is counted on their own side only.
+  [[father, 'paternal'], [mother, 'maternal']].forEach(([par, side]) => {
+    if (!par) return;
+    bloodFamily(par).forEach(id => { if (id === par || !own.has(id)) mark(id, side); });
+  });
+
+  // In-laws: each spouse's family
+  real(kg.spouses.get(rootId)).forEach(sp => {
+    bloodFamily(sp).forEach(id => { if (id === sp || !own.has(id)) mark(id, 'inlaw'); });
+  });
+  return sides;
+}
+
+if (typeof module !== 'undefined') module.exports = { buildKinGraph, findRelationship, bloodLabel, familySides };
