@@ -59,6 +59,10 @@ select.ctl:focus{border-color:var(--forest)}
 .play:hover{background:color-mix(in srgb,var(--forest) 8%,var(--surface))}
 .time-label{font-size:.8rem;color:var(--ink);font-weight:500;min-width:7.5em;text-align:right}
 .hint{font-size:.72rem;color:var(--mist);font-style:italic;margin-top:.3rem;line-height:1.45}
+.sel-title{display:flex;align-items:center;justify-content:space-between}
+.sel-close{font:inherit;font-size:.8rem;background:none;border:none;color:var(--ink-soft);cursor:pointer;padding:0 .2rem;line-height:1}
+.sel-close:hover{color:var(--ink)}
+.layer small.none{font-style:italic}
 .detail{background:var(--parchment);border:1px solid var(--parchment-d);border-radius:8px;padding:.7rem .8rem}
 .detail h3{font-family:'Playfair Display',serif;font-size:.98rem;color:var(--ink);margin-bottom:.15rem}
 .detail .prec{font-size:.72rem;color:var(--mist);margin-bottom:.45rem}
@@ -124,6 +128,12 @@ select.ctl:focus{border-color:var(--forest)}
     <h2><span data-en="Where we come from, where we went" data-gu="આપણે ક્યાંથી આવ્યા, ક્યાં ગયા">Where we come from, where we went</span></h2>
     <p class="lede" data-en="Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them." data-gu="દક્ષિણ ગુજરાતનાં મૂળ ગામ, સગાંઓનાં જન્મ સ્થળ અને તેઓ ક્યાં વસ્યા — અને વચ્ચેના સ્થળાંતરના માર્ગો.">Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them.</p>
 
+    <div class="sec" id="detailSec" hidden>
+      <div class="sec-title sel-title"><span data-en="Selected on the map" data-gu="નકશા પર પસંદ કરેલ">Selected on the map</span>
+        <button type="button" class="sel-close" onclick="clearSelection()" aria-label="Close" title="Close">✕</button></div>
+      <div class="detail" id="detail"></div>
+    </div>
+
     <div class="stats">
       <div class="stat"><b id="stPeople">0</b><span data-en="people mapped" data-gu="નકશા પર લોકો">people mapped</span></div>
       <div class="stat"><b id="stVillages">0</b><span data-en="villages" data-gu="ગામ">villages</span></div>
@@ -155,11 +165,6 @@ select.ctl:focus{border-color:var(--forest)}
         </div>
         <p class="hint" data-en="Slide or press play to watch each generation's moves appear, by year of birth." data-gu="જન્મ વર્ષ પ્રમાણે દરેક પેઢીનું સ્થળાંતર જોવા સ્લાઇડ કરો અથવા ▶ દબાવો.">Slide or press play to watch each generation's moves appear, by year of birth.</p>
       </div>
-    </div>
-
-    <div class="sec" id="detailSec" hidden>
-      <div class="sec-title"><span data-en="Selected" data-gu="પસંદ કરેલ">Selected</span></div>
-      <div class="detail" id="detail"></div>
     </div>
 
     <div class="sec">
@@ -393,7 +398,10 @@ function buildPeople(raw) {
 }
 
 // ── Map ──────────────────────────────────────────────────────
-const map = L.map('map', { worldCopyJump: true, zoomSnap: 0.25, minZoom: 2 }).setView([15, 30], 2.5);
+// On a narrow (phone) map zoom 2 is wider than the screen, so the US-to-India
+// story didn't fit; allow zoom 1 there so the opening view shows every place.
+const NARROW = () => document.getElementById('map').clientWidth < 700;
+const map = L.map('map', { worldCopyJump: true, zoomSnap: 0.25, minZoom: NARROW() ? 1 : 2 }).setView([15, 30], NARROW() ? 1 : 2.5);
 const TILE = scheme => `https://{s}.basemaps.cartocdn.com/${scheme === 'dark' ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`;
 const tiles = L.tileLayer(TILE(getComputedStyle(document.documentElement).colorScheme), {
   subdomains: 'abcd', maxZoom: 12,
@@ -509,10 +517,10 @@ function draw() {
     if (on && !map.hasLayer(layers[k])) layers[k].addTo(map);
     if (!on && map.hasLayer(layers[k])) map.removeLayer(layers[k]);
   });
-  setText('cVillage', groups.village.length ? num(groups.village.length) : '');
-  setText('cBirth', groups.birth.length ? num(groups.birth.length) : '');
-  setText('cHome', groups.home.length ? num(groups.home.length) : '');
-  setText('cRoute', routeList.length ? num(routeList.length) : '');
+  setCount('cVillage', groups.village.length);
+  setCount('cBirth', groups.birth.length);
+  setCount('cHome', groups.home.length);
+  setCount('cRoute', routeList.length);
   setText('stPeople', num(list.length));
   setText('stVillages', num(new Set(list.map(p => p.village).filter(Boolean)).size));
   setText('stCountries', num(new Set(list.flatMap(p => p.stops.map(s => s.p.cc))).size));
@@ -568,7 +576,7 @@ function drawAreas(list, homes) {
     });
   });
   const np = add(GEO.countries, byPast, f => f.properties.cc, C.past, layers.area, T('lived here before moving on', 'આગળ જતાં પહેલાં અહીં રહ્યા'), 0.36, false, 0.32);
-  setText('cPast', np ? num(np) : '');
+  setCount('cPast', np);
   const nc = add(GEO.countries, byCountry, f => f.properties.cc, C.area, layers.area, T('settled here', 'અહીં વસ્યા'), zoomedIn ? 0.45 : 1);
   let nr = 0;
   if (zoomedIn) Object.entries(GEO.regions).forEach(([cc, fs]) => {
@@ -580,8 +588,8 @@ function drawAreas(list, homes) {
     style: { color: C.district, weight: 0.8, opacity: 0.6, dashArray: '3 3', fillOpacity: 0 },
   }).addTo(layers.district);
   const nd = add(GEO.districts, byDistrict, f => f.properties.name, C.district, layers.district, T('with their village (gaam) here', 'નું મૂળ ગામ અહીં'), 1, true);
-  setText('cArea', (nc + nr) ? num(nc + nr) : '');
-  setText('cDistrict', nd ? num(nd) : '');
+  setCount('cArea', nc + nr);
+  setCount('cDistrict', nd);
 }
 
 function drawDestinations(list) {
@@ -602,7 +610,14 @@ function drawDestinations(list) {
 }
 
 // ── Selection panel ──────────────────────────────────────────
-function select(sel) { state.selected = sel; renderDetail(sel, visiblePeople()); }
+function select(sel) {
+  state.selected = sel;
+  renderDetail(sel, visiblePeople());
+  const sec = document.getElementById('detailSec');
+  const side = sec.closest('.side');
+  side.scrollTo({ top: sec.offsetTop - side.offsetTop - 8, behavior: 'smooth' });
+}
+function clearSelection() { state.selected = null; document.getElementById('detailSec').hidden = true; }
 
 function nameList(ps) {
   const dead = ps.filter(p => !p.living).sort((a, b) => (a.born || 9999) - (b.born || 9999));
@@ -677,7 +692,14 @@ document.addEventListener('bft-theme-change', e => { tiles.setUrl(TILE(e.detail.
 
 function fitTo(list) {
   const pts = list.flatMap(p => p.stops.map(s => [s.p.lat, s.p.lng]));
-  if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 6 });
+  if (pts.length) map.fitBounds(pts, { padding: NARROW() ? [16, 16] : [40, 40], maxZoom: 6 });
+}
+// Layer counts: a number, or "none yet" so an empty layer doesn't look broken
+function setCount(id, n) {
+  const el = document.getElementById(id); if (!el) return;
+  el.textContent = n ? num(n) : T('none yet', 'હજુ નથી');
+  el.classList.toggle('none', !n);
+  el.title = n ? '' : T('Nobody has recorded this yet', 'હજુ કોઈએ નોંધ્યું નથી');
 }
 function setText(id, t) { const el = document.getElementById(id); if (el) el.textContent = t; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -703,8 +725,8 @@ async function prepare() {
   if (years.length) { slider.min = Math.floor(Math.min(...years) / 10) * 10; slider.max = THIS_YEAR; slider.value = THIS_YEAR; }
   stopPlay(); state.year = null; setText('yearLabel', T('Everyone', 'બધા'));
   const unmapped = people.filter(p => !p.stops.length && !p.stub).length;
-  setText('unmapped', unmapped ? T(`${unmapped} ${unmapped === 1 ? 'person has' : 'people have'} no village or place recorded yet, so ${unmapped === 1 ? "isn't" : "aren't"} on the map.`,
-                                   `${num(unmapped)} લોકોનું ગામ કે સ્થળ હજુ નોંધાયું નથી, તેથી નકશા પર નથી.`) : '');
+  document.getElementById('unmapped').innerHTML = unmapped ? T(`${unmapped} ${unmapped === 1 ? 'person has' : 'people have'} no village or place recorded yet, so ${unmapped === 1 ? "isn't" : "aren't"} on the map. Know where they're from? Open them on the <a href="viewer.html" style="color:var(--forest)">tree</a> and choose “Add / update info”.`,
+                                   `${num(unmapped)} લોકોનું ગામ કે સ્થળ હજુ નોંધાયું નથી, તેથી નકશા પર નથી. ખબર હોય તો <a href="viewer.html" style="color:var(--forest)">વૃક્ષ</a> પર તેમની માહિતી ઉમેરો.`) : '';
   lastZoomedIn = map.getZoom() >= REGION_ZOOM;
   state.selected = null; document.getElementById('detailSec').hidden = true;
   draw();
