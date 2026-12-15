@@ -60,9 +60,13 @@
       margin: 0 auto;
       padding: .7rem 0 0;
       display: flex;
-      gap: 1.2rem;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .5rem 1.2rem;
     }
+    .header-nav a.current { color: var(--on-primary); }
     .header-nav a {
+      white-space: nowrap;
       font-size: .83rem;
       color: var(--on-primary-soft);
       text-decoration: none;
@@ -83,7 +87,6 @@
     }
     @media (max-width: 680px) {
       .page-wrap { grid-template-columns: 1fr; gap: 2rem; }
-      .sidebar { order: -1; }
     }
 
     /* ── Article ── */
@@ -269,8 +272,16 @@
       margin-bottom: .4rem;
       font-size: .83rem;
     }
-    .fact-label { color: var(--mist); flex-shrink: 0; }
+    .fact-label { color: var(--ink-soft); flex-shrink: 0; }
     .fact-val   { color: var(--ink); font-weight: 500; }
+
+    /* ── On this page ── */
+    .toc { background: var(--surface); border: 1px solid var(--parchment-d); border-radius: 8px; padding: .8rem 1rem; margin-bottom: 2rem; }
+    .toc-title { font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--forest); margin-bottom: .4rem; }
+    .toc ol { margin-left: 1.1rem; font-size: .86rem; line-height: 1.8; }
+    .toc a { color: var(--ink-soft); text-decoration: none; }
+    .toc a:hover { color: var(--forest); text-decoration: underline; }
+    article h2 { scroll-margin-top: 1rem; }
 
     /* ── Source note ── */
     .source-note {
@@ -278,7 +289,7 @@
       padding-top: 1rem;
       border-top: 1px solid var(--parchment-d);
       font-size: .78rem;
-      color: var(--mist);
+      color: var(--ink-soft);
       font-style: italic;
     }
   </style>
@@ -294,9 +305,10 @@
     </div>
   </div>
   <nav class="header-nav">
-    <a href="index.html">← Add to the tree</a>
     <a href="viewer.html">View the tree</a>
     <a href="map.html">Family map</a>
+    <a class="current" href="history.html" aria-current="page">Our history</a>
+    <a href="index.html">+ Add to the tree</a>
     <span data-theme-slot></span>
   </nav>
 </header>
@@ -306,12 +318,24 @@
   <!-- ── Main article ── -->
   <article>
 
-    <h2>Origins</h2>
+    <nav class="toc" aria-label="On this page">
+      <div class="toc-title">On this page</div>
+      <ol>
+        <li><a href="#origins">Origins</a></li>
+        <li><a href="#the-journey-to-gujarat">The journey to Gujarat</a></li>
+        <li><a href="#kadva-and-leuva-the-two-main-branches">Kadva and Leuva — the two main branches</a></li>
+        <li><a href="#south-gujarat-the-heartland">South Gujarat — the heartland</a></li>
+        <li><a href="#a-voyage-to-east-africa">A voyage to East Africa</a></li>
+        <li><a href="#why-village-of-origin-matters">Why village of origin matters</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="origins">Origins</h2>
     <p>The Patidar community traces its lineage through the <strong>Kshatriya</strong> (Ruler/Warrior) varna, specifically the <strong>Suryavanshi</strong> (Sun Dynasty) line. The broader story begins with the Aryan migration — a movement of peoples westward from Central Asia that eventually reached the Indian subcontinent and gave rise to the Sanskrit-speaking cultures of the Vedic period.</p>
 
     <p>The Kurmis — the farming-warrior group from whom the Patidars descend — were part of the <strong>Patidar / Patlik lineage</strong> that ultimately settled in North Gujarat, adopting Gujarati as their language and farming as their primary identity.</p>
 
-    <h2>The journey to Gujarat</h2>
+    <h2 id="the-journey-to-gujarat">The journey to Gujarat</h2>
 
     <ul class="timeline">
       <li><span class="tl-date">Before 1500 BC</span><span class="tl-event">Aryans reach the banks of the Amu Darya, north of Afghanistan</span></li>
@@ -324,7 +348,7 @@
       <li><span class="tl-date">Early 1900s</span><span class="tl-event">Patidars begin migrating to British East African colonies</span></li>
     </ul>
 
-    <h2>Kadva and Leuva — the two main branches</h2>
+    <h2 id="kadva-and-leuva-the-two-main-branches">Kadva and Leuva — the two main branches</h2>
 
     <h3>Kadva Patel</h3>
     <p>Chandravanshi Kurmi lineage, originally from Karad / Kasur. Spread to Ayodhya, Maharashtra, Andhra, Mysore, Chennai, Kota, Mandsor, Malwa, Siddhpur, Unjha, Mathura, and Saurashtra.</p>
@@ -348,7 +372,7 @@
       </tbody>
     </table>
 
-    <h2>South Gujarat — the heartland</h2>
+    <h2 id="south-gujarat-the-heartland">South Gujarat — the heartland</h2>
 
     <p>The Leuva Patidar heartland in South Gujarat was originally a single <strong>Surat district</strong>. As the region's population grew and administration expanded, the district was progressively subdivided:</p>
 
@@ -362,7 +386,7 @@
 
     <p>This matters for the family tree: the district a village belongs to today may differ from the one it was in when an ancestor was born. The <strong>village name itself</strong> is the stable identifier across generations — district boundaries changed multiple times during the 20th century.</p>
 
-    <h2>A voyage to East Africa</h2>
+    <h2 id="a-voyage-to-east-africa">A voyage to East Africa</h2>
 
     <div class="migration-visual">
       <div class="mv-title">The Patidar migration route</div>
@@ -387,7 +411,7 @@
 
     <p>Many Bhakta family members followed this path — a generation born in Gujarat, one or two generations born in East Africa, and subsequent generations born in the UK, USA, Canada, or elsewhere. This is why the family tree asks for both <strong>village of origin in Gujarat</strong> and <strong>country emigrated to</strong>: together they let us connect branches that span three or four continents.</p>
 
-    <h2>Why village of origin matters</h2>
+    <h2 id="why-village-of-origin-matters">Why village of origin matters</h2>
 
     <p>Within the Patidar community, common surnames like Patel, Desai, and Amin appear across thousands of unrelated families. A birth year alone narrows very little. But knowing someone was born in <strong>Chikhli, Navsari district</strong> in 1932 narrows the population to dozens of families at most — villages in South Gujarat were small, close-knit communities where intermarriage was common and records were kept at the village level.</p>
 
