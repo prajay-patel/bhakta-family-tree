@@ -28,6 +28,7 @@
       color: var(--forest);
       margin-bottom: .25rem;
     }
+    .node-card-kicker { font-size: .72rem; color: var(--ink-soft); margin-bottom: .2rem; }
     .node-card-meta { font-size: .8rem; color: var(--ink-soft); line-height: 1.6; }
     .node-card-badge {
       display: inline-block;
@@ -125,6 +126,7 @@
     <div class="node-card" id="nodeCard">
       <div class="node-card-icon">👤</div>
       <div>
+        <div class="node-card-kicker">You're adding information about</div>
         <div id="nodeBadge" class="node-card-badge badge-stub">Stub / inferred</div>
         <div class="node-card-name" id="nodeName">Loading…</div>
         <div class="node-card-meta" id="nodeMeta"></div>
@@ -152,7 +154,7 @@
       <input type="hidden" id="mergeRelGeneration"/>
 
       <!-- ── Name ── -->
-      <div class="section-divider">Name</div>
+      <div class="section-divider" data-who="name">Their name</div>
       <div class="field-row">
         <div class="field-group">
           <label for="aFirst">First name</label>
@@ -193,7 +195,7 @@
       </div>
 
       <!-- ── Dates & places ── -->
-      <div class="section-divider">Dates &amp; places</div>
+      <div class="section-divider" data-who="dates">Their dates &amp; places</div>
 
       <fieldset class="date-fieldset">
         <legend>Birth</legend>
@@ -312,7 +314,7 @@
       </fieldset>
 
       <!-- ── Parents ── -->
-      <div class="section-divider">Parents</div>
+      <div class="section-divider" data-who="parents">Their parents</div>
       <fieldset class="rel-fieldset">
         <legend>Father</legend>
         <div class="field-row">
@@ -337,7 +339,7 @@
       </fieldset>
 
       <!-- ── Spouse & children ── -->
-      <div class="section-divider">Spouse(s) &amp; children</div>
+      <div class="section-divider" data-who="family">Their spouse(s) &amp; children</div>
       <fieldset class="rel-fieldset">
         <legend>Spouse(s) / partner(s)</legend>
         <div id="addSpouseList"></div>
@@ -352,14 +354,14 @@
       <!-- ── Notes ── -->
       <div class="section-divider">Notes</div>
       <div class="field-group">
-        <label for="aNotes">Anything else — stories, occupation, nicknames…</label>
+        <label for="aNotes">Anything else about them — stories, occupation, nicknames…</label>
         <textarea id="aNotes" rows="3" placeholder="Anything you know that might help…"></textarea>
       </div>
 
       <!-- ── Submitter ── -->
       <div class="submitter-section">
-        <div class="section-divider" style="margin-top:0">About you</div>
-        <p class="section-intro" style="margin-top:-.4rem">So we can follow up if needed.</p>
+        <div class="section-divider" style="margin-top:0">About you — the person submitting this</div>
+        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Your own name and email, so we can follow up if needed. They aren't added to the tree.</p>
         <div class="field-row">
           <div class="field-group">
             <label for="aSubmitterName">Your name <span class="req">*</span></label>
@@ -481,6 +483,17 @@ window.addEventListener('DOMContentLoaded', () => {
       container.appendChild(row);
     });
     document.getElementById('alreadyKnown').hidden = false;
+  }
+
+  // Name the person in every section heading so it's clear the fields are
+  // about them, not about the submitter.
+  const who = (NODE_NAME || '').trim().split(/\s+/)[0];
+  if (who) {
+    const pos = /s$/i.test(who) ? `${who}'` : `${who}'s`;
+    const heads = { name: `${pos} name`, dates: `${pos} dates & places`, parents: `${pos} parents`, family: `${pos} spouse(s) & children` };
+    document.querySelectorAll('.section-divider[data-who]').forEach(el => { el.textContent = heads[el.dataset.who]; });
+    document.getElementById('aNotes').previousElementSibling.textContent = `Anything else about ${who} — stories, occupation, nicknames…`;
+    document.getElementById('submitterIntro').textContent = `Your own name and email — not ${pos} — so we can follow up if needed. They aren't added to the tree.`;
   }
 
   // Intro text
