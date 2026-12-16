@@ -604,6 +604,7 @@ svg#tree{width:100%;height:100%;display:block}
 <script src="js/translit.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
+<script src="js/kinterms.js"></script>
 <script src="js/kinship.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
@@ -674,8 +675,9 @@ function sideLabel(side, fromId) {
   const gu = { paternal: `${who}નો પિતૃ પક્ષ`, maternal: `${who}નો મોસાળ પક્ષ`, inlaw: `${who}નો સાસરી પક્ષ`, own: `${who}નો નજીકનો પરિવાર` }[side];
   return T(en, gu);
 }
-// Gujarati part of a kinship term: "Pitrai bhai (પિતરાઈ) — Kaka's child" → "પિતરાઈ"
+// Gujarati part of a kinship term: "Nana (નાના), also called Kaka (કાકા)" → "નાના (કાકા)"
 function guTerm(r) {
+  if (r.guShort) return r.guShort;
   const g = r.gu || '';
   const m = g.match(/\(([^)]*[\u0A80-\u0AFF][^)]*)\)/);
   return m ? m[1] : (Translit.hasGu(g) ? g : r.en);
