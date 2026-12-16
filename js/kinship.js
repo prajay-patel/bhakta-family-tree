@@ -5,7 +5,7 @@
  * person A:
  *   1. by blood   — closest common ancestor → "first cousin once removed",
  *                   with the Gujarati term where genders and side are known
- *   2. by marriage — spouse, spouse of a blood relative (Kaki, Mama, Bhabhi…),
+ *   2. by marriage — spouse, spouse of a blood relative (Kaki, Mami, Bhabhi, Das…),
  *                   or a blood relative of a spouse (Sasra, Nanand, Salo…)
  *   3. otherwise  — any chain of family links between them
  *   4. or not at all (separate branches of the tree)
@@ -89,48 +89,84 @@ const ordinal = n => ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'
 const greats = n => n <= 0 ? '' : n === 1 ? 'great-' : `${n}× great-`;
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
 
+// Family titles from js/kinterms.js (loaded first in the browser)
+const KT = (typeof kinTerm !== 'undefined') ? kinTerm : require('./kinterms.js').kinTerm;
+// A title as { gu: 'Nana (નાના), also called Kaka (કાકા)', guShort: 'નાના (કાકા)', key }
+function title(key) {
+  const t = KT(key), c = KT(key, 'common'), f = KT(key, 'family');
+  const gu = (t.short !== c.short && t.short === f.short && t.en !== f.en)        // family term with common in brackets
+    ? `${f.en} (${f.gu}), also called ${c.en} (${c.gu})` : `${t.short} (${t.guShort})`;
+  return { gu, guShort: t.gu, short: t.short, key };
+}
+// Either of two titles when B's gender isn't known: "Kaka or Foi (કાકા કે ફોઈ)"
+function titleOr(k1, k2) {
+  const a = KT(k1), b = KT(k2);
+  return { gu: `${a.en} or ${b.en} (${a.gu} કે ${b.gu})`, guShort: `${a.gu} કે ${b.gu}`, short: `${a.short} or ${b.short}` };
+}
+const plain = (latin, gu, key) => ({ gu: `${latin} (${gu})`, guShort: gu, short: latin, key });
+
 /**
- * English (and, where possible, Gujarati) name for B's relationship to A.
+ * English and Gujarati name for B's relationship to A.
  * ctx genders: side = A's parent on the path (paternal/maternal),
  *              link = A's child or sibling on the path, bParent = B's parent on the path.
+ * Gujarati titles follow js/kinterms.js, so the family's own words are used
+ * ("Nana (Kaka)" for father's brother).
  */
 function bloodLabel(dA, dB, gB, ctx) {
   const side = ctx.side, link = ctx.link, bp = ctx.bParent;
-  let en, gu = null;
+  let en, t = null;
   if (dA === 0) {                                     // B descends from A
-    if (dB === 1) { en = pick(gB, 'son', 'daughter', 'child'); gu = pick(gB, 'Dikro (દીકરો)', 'Dikri (દીકરી)'); }
+    if (dB === 1) { en = pick(gB, 'son', 'daughter', 'child'); t = pick(gB, plain('Dikro', 'દીકરો', 'son'), plain('Dikri', 'દીકરી', 'daughter')); }
     else {
       en = greats(dB - 2) + 'grand' + pick(gB, 'son', 'daughter', 'child');
-      if (dB === 2 && link) gu = link === 'm' ? pick(gB, 'Pautra (પૌત્ર)', 'Pautri (પૌત્રી)') : pick(gB, 'Dohitra (દોહિત્ર)', 'Dohitri (દોહિત્રી)');
+      if (dB === 2 && link) t = link === 'm' ? pick(gB, plain('Pautra', 'પૌત્ર'), plain('Pautri', 'પૌત્રી')) : pick(gB, plain('Dohitra', 'દોહિત્ર'), plain('Dohitri', 'દોહિત્રી'));
     }
   } else if (dB === 0) {                              // B is A's ancestor
-    if (dA === 1) { en = pick(gB, 'father', 'mother', 'parent'); gu = pick(gB, 'Pita (પિતા)', 'Mata (માતા)'); }
+    if (dA === 1) { en = pick(gB, 'father', 'mother', 'parent'); t = pick(gB, plain('Pita', 'પિતા', 'father'), plain('Mata', 'માતા', 'mother')); }
     else {
       en = greats(dA - 2) + 'grand' + pick(gB, 'father', 'mother', 'parent');
-      if (dA === 2 && side) gu = side === 'm' ? pick(gB, 'Dada (દાદા)', 'Dadi (દાદી)', 'Dada or Dadi (દાદા કે દાદી)') : pick(gB, 'Nana (નાના)', 'Nani (નાની)', 'Nana or Nani (નાના કે નાની)');
-      if (dA === 3 && side) gu = side === 'm' ? pick(gB, 'Pardada (પરદાદા)', 'Pardadi (પરદાદી)') : pick(gB, 'Parnana (પરનાના)', 'Parnani (પરનાની)');
+      if (dA === 2 && side) t = side === 'm' ? pick(gB, title('dada'), title('dadi'), titleOr('dada', 'dadi')) : pick(gB, title('nana'), title('nani'), titleOr('nana', 'nani'));
+      if (dA === 3 && side) t = side === 'm' ? pick(gB, plain('Pardada', 'પરદાદા'), plain('Pardadi', 'પરદાદી')) : pick(gB, plain('Parnana', 'પરનાના'), plain('Parnani', 'પરનાની'));
     }
   } else if (dA === 1 && dB === 1) {
-    en = pick(gB, 'brother', 'sister', 'sibling'); gu = pick(gB, 'Bhai (ભાઈ)', 'Bhen (બહેન)');
+    en = pick(gB, 'brother', 'sister', 'sibling'); t = pick(gB, title('bhai'), title('bhen'));
   } else if (dA === 1) {                              // B descends from A's sibling
     en = greats(dB - 2) + pick(gB, 'nephew', 'niece', 'niece or nephew');
-    if (dB === 2 && link) gu = link === 'm' ? pick(gB, 'Bhatrijo (ભત્રીજો)', 'Bhatriji (ભત્રીજી)') : pick(gB, 'Bhanej (ભાણેજ)', 'Bhani (ભાણી)');
+    if (dB === 2 && link) t = link === 'm' ? pick(gB, plain('Bhatrijo', 'ભત્રીજો'), plain('Bhatriji', 'ભત્રીજી')) : pick(gB, plain('Bhanej', 'ભાણેજ'), plain('Bhani', 'ભાણી'));
   } else if (dB === 1) {                              // B is a sibling of A's ancestor
     en = greats(dA - 2) + pick(gB, 'uncle', 'aunt', 'aunt or uncle');
-    if (dA === 2 && side) gu = side === 'm' ? pick(gB, 'Kaka (કાકા)', 'Foi (ફોઈ)', 'Kaka or Foi (કાકા કે ફોઈ)') : pick(gB, 'Mama (મામા)', 'Masi (માસી)', 'Mama or Masi (મામા કે માસી)');
+    if (dA === 2 && side) t = side === 'm' ? pick(gB, title('kaka'), title('foi'), titleOr('kaka', 'foi')) : pick(gB, title('mama'), title('masi'), titleOr('mama', 'masi'));
   } else {
     const degree = Math.min(dA, dB) - 1, removed = Math.abs(dA - dB);
     en = `${ordinal(degree)} cousin${removed ? ' ' + times(removed) + ' removed' : ''}`;
-    if (dA === 2 && dB === 2 && side && !bp) gu = side === 'm' ? "Kaka's or Foi's child (કાકા કે ફોઈનું સંતાન)" : "Mama's or Masi's child (મામા કે માસીનું સંતાન)";
-    if (dA === 2 && dB === 2 && side && bp) {
-      const bh = pick(gB, 'bhai', 'bhen', 'bhai/bhen');
-      gu = side === 'm'
-        ? (bp === 'm' ? `Pitrai ${bh} (પિતરાઈ) — Kaka's child` : `Foiferal ${bh} (ફોઈ-ફેરલ) — Foi's child`)
-        : (bp === 'm' ? `Mama's ${pick(gB, 'son', 'daughter', 'child')} (મામાના ${pick(gB, 'દીકરો', 'દીકરી', 'સંતાન')})`
-                      : `${pick(gB, 'Masera bhai (માસેરા)', 'Maseri bhen (માસેરી)', 'Masi\'s child (માસીનું સંતાન)')} — Masi's child`);
-    }
+    if (dA === 2 && dB === 2 && side) t = cousinTitle(side, bp, gB);
+    // A first cousin's child is called nephew/niece, as for a sibling's child
+    if (dA === 2 && dB === 3 && bp) t = bp === 'm' ? pick(gB, plain('Bhatrijo', 'ભત્રીજો'), plain('Bhatriji', 'ભત્રીજી')) : pick(gB, plain('Bhanej', 'ભાણેજ'), plain('Bhani', 'ભાણી'));
   }
-  return { en, gu };
+  return { en, gu: t ? t.gu : null, guShort: t ? t.guShort : null, key: t ? t.key : null };
+}
+
+// First cousins are bhai / bhen too, so the title also says whose child they
+// are, which tells them apart from real brothers and sisters:
+// "Pitrai bhai (પિતરાઈ ભાઈ), Nana's son (નાનાનો દીકરો)".
+function cousinTitle(side, bp, gB) {
+  const bh = pick(gB, ['bhai', 'ભાઈ'], ['bhen', 'બહેન'], ['bhai/bhen', 'ભાઈ/બહેન']);
+  const kid = pick(gB, ['son', 'નો દીકરો'], ['daughter', 'ની દીકરી'], ['child', 'નું સંતાન']);
+  const whose = key => { const p = KT(key); return { en: `${p.short}'s ${kid[0]}`, gu: `${p.guShort}${kid[1]}` }; };
+  const both = (k1, k2) => { const a = KT(k1), b = KT(k2); return { en: `${a.short}'s or ${b.short}'s ${kid[0]}`, gu: `${a.guShort} કે ${b.guShort}${kid[1]}` }; };
+  let name = null, w;
+  if (side === 'm') {
+    if (bp === 'm') { name = ['Pitrai ' + bh[0], 'પિતરાઈ ' + bh[1]]; w = whose('kaka'); }
+    else if (bp === 'f') w = whose('foi');
+    else w = both('kaka', 'foi');
+  } else {
+    if (bp === 'f') { name = ['Masiyai ' + bh[0], 'માસિયાઈ ' + bh[1]]; w = whose('masi'); }
+    else if (bp === 'm') w = whose('mama');
+    else w = both('mama', 'masi');
+  }
+  const key = gB === 'm' ? 'cousin-m' : gB === 'f' ? 'cousin-f' : 'cousin';
+  if (!name) name = [`Cousin ${bh[0]}`, `${bh[1]}`];
+  return { gu: `${name[0]} (${name[1]}), ${w.en} (${w.gu})`, guShort: `${name[1]} (${w.gu})`, short: name[0], key };
 }
 
 // B is married to A's blood relative R (whose relationship to A is relR)
@@ -145,10 +181,18 @@ function spouseOfLabel(relR, gB) {
     'father': pick(gB, 'step-father', 'step-mother', 'step-parent'),
     'mother': pick(gB, 'step-father', 'step-mother', 'step-parent'),
   };
-  const gu = { 'Kaka': 'Kaki (કાકી)', 'Mama': 'Mami (મામી)', 'Masi': 'Masa (માસા)', 'Foi': 'Fuva (ફુવા)',
-               'Bhai': 'Bhabhi (ભાભી)', 'Bhen': 'Banevi / Jija (બનેવી)', 'Dikro': 'Vahu (વહુ)', 'Dikri': 'Jamai (જમાઈ)' };
-  const g = relR.gu && gu[relR.gu.split(' ')[0]];
-  return { en: map[relR.en] || `${relR.en}'s ${pick(gB, 'husband', 'wife', 'spouse')}`, gu: g || null };
+  // Title of R's spouse, by R's title. A cousin brother's wife is Bhabhi and a
+  // cousin sister's husband is Das, just as for a real brother or sister.
+  const spouseTitle = { kaka: 'kaki', mama: 'mami', masi: 'masa', foi: 'fuva', bhai: 'bhabhi', bhen: 'banevi',
+                        'cousin-m': 'bhabhi', 'cousin-f': 'banevi' };
+  let t = null;
+  if (spouseTitle[relR.key]) t = title(spouseTitle[relR.key]);
+  else if (relR.key === 'son') t = plain('Vahu', 'વહુ');
+  else if (relR.key === 'daughter') t = plain('Jamai', 'જમાઈ');
+  let en = map[relR.en];
+  if (!en && relR.key === 'cousin-m') en = pick(gB, "cousin's husband", "cousin's wife (cousin sister-in-law)", "cousin's spouse");
+  if (!en && relR.key === 'cousin-f') en = pick(gB, "cousin's husband (cousin brother-in-law)", "cousin's wife", "cousin's spouse");
+  return { en: en || `${relR.en}'s ${pick(gB, 'husband', 'wife', 'spouse')}`, gu: t ? t.gu : null, guShort: t ? t.guShort : null };
 }
 
 // B is a blood relative (relB) of A's spouse S
@@ -161,7 +205,8 @@ function spousesRelLabel(relB, gB, gS) {
   else if (relB.en === 'brother') gu = gS === 'm' ? 'Diyar / Jeth (દિયર / જેઠ)' : gS === 'f' ? 'Salo (સાળો)' : null;
   else if (relB.en === 'sister') gu = gS === 'm' ? 'Nanand (નણંદ)' : gS === 'f' ? 'Sali (સાળી)' : null;
   const spouse = pick(gS, 'husband', 'wife', 'spouse');
-  return { en: inlaw[relB.en] || `${spouse}'s ${relB.en}`, gu };
+  const m = gu && gu.match(/\(([^)]*)\)/);
+  return { en: inlaw[relB.en] || `${spouse}'s ${relB.en}`, gu, guShort: m ? m[1] : null };
 }
 
 // ── Main entry ────────────────────────────────────────────────
@@ -187,27 +232,27 @@ function findRelationship(kg, nodeMap, a, b) {
   };
 
   const direct = blood(a, b);
-  if (direct) return { kind: 'blood', en: direct.en, gu: direct.gu, chain: direct.chain,
+  if (direct) return { kind: 'blood', en: direct.en, gu: direct.gu, guShort: direct.guShort, chain: direct.chain,
                        commonAncestors: direct.commonAncestors, steps: describe(kg, nodeMap, direct.chain) };
 
   // By marriage
   if ((kg.spouses.get(a) || new Set()).has(b)) {
     const gB = g(b);
-    return { kind: 'marriage', en: pick(gB, 'husband', 'wife', 'spouse'), gu: pick(gB, 'Pati (પતિ)', 'Patni (પત્ની)'),
+    return { kind: 'marriage', en: pick(gB, 'husband', 'wife', 'spouse'), gu: pick(gB, 'Pati (પતિ)', 'Patni (પત્ની)'), guShort: pick(gB, 'પતિ', 'પત્ની'),
              chain: [a, b], steps: describe(kg, nodeMap, [a, b]) };
   }
   const options = [];
   (kg.spouses.get(b) || []).forEach(s => {           // B married into A's family
     const r = blood(a, s);
-    if (r) { const l = spouseOfLabel(r, g(b)); options.push({ cost: r.dA + r.dB + 1, en: l.en, gu: l.gu, chain: r.chain.concat(b) }); }
+    if (r) { const l = spouseOfLabel(r, g(b)); options.push({ cost: r.dA + r.dB + 1, en: l.en, gu: l.gu, guShort: l.guShort, chain: r.chain.concat(b) }); }
   });
   (kg.spouses.get(a) || []).forEach(s => {           // B is in A's spouse's family
     const r = blood(s, b);
-    if (r) { const l = spousesRelLabel(r, g(b), g(s)); options.push({ cost: r.dA + r.dB + 1, en: l.en, gu: l.gu, chain: [a].concat(r.chain) }); }
+    if (r) { const l = spousesRelLabel(r, g(b), g(s)); options.push({ cost: r.dA + r.dB + 1, en: l.en, gu: l.gu, guShort: l.guShort, chain: [a].concat(r.chain) }); }
   });
   if (options.length) {
     const o = options.sort((x, y) => x.cost - y.cost)[0];
-    return { kind: 'marriage', en: o.en, gu: o.gu, chain: o.chain, steps: describe(kg, nodeMap, o.chain) };
+    return { kind: 'marriage', en: o.en, gu: o.gu, guShort: o.guShort, chain: o.chain, steps: describe(kg, nodeMap, o.chain) };
   }
 
   // Any chain of links (shortest), else not connected
