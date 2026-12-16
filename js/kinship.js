@@ -165,7 +165,7 @@ function cousinTitle(side, bp, gB) {
     else w = both('mama', 'masi');
   }
   const key = gB === 'm' ? 'cousin-m' : gB === 'f' ? 'cousin-f' : 'cousin';
-  if (!name) name = [`Cousin ${bh[0]}`, `${bh[1]}`];
+  if (!name) name = ['Cousin', `${bh[1]}`];
   return { gu: `${name[0]} (${name[1]}), ${w.en} (${w.gu})`, guShort: `${name[1]} (${w.gu})`, short: name[0], key };
 }
 
@@ -190,8 +190,7 @@ function spouseOfLabel(relR, gB) {
   else if (relR.key === 'son') t = plain('Vahu', 'વહુ');
   else if (relR.key === 'daughter') t = plain('Jamai', 'જમાઈ');
   let en = map[relR.en];
-  if (!en && relR.key === 'cousin-m') en = pick(gB, "cousin's husband", "cousin's wife (cousin sister-in-law)", "cousin's spouse");
-  if (!en && relR.key === 'cousin-f') en = pick(gB, "cousin's husband (cousin brother-in-law)", "cousin's wife", "cousin's spouse");
+  if (!en && /^cousin/.test(relR.key || '')) en = pick(gB, "cousin's husband", "cousin's wife", "cousin's spouse");
   return { en: en || `${relR.en}'s ${pick(gB, 'husband', 'wife', 'spouse')}`, gu: t ? t.gu : null, guShort: t ? t.guShort : null };
 }
 
