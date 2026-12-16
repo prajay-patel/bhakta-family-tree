@@ -141,6 +141,7 @@ legend{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:
 .dot-m{background:#1D9E75}.dot-p{background:#185FA5}.dot-i{background:#BA7517}.dot-d{background:#888780}
 .btn-show-more{background:none;border:none;font-size:.8rem;color:var(--forest);cursor:pointer;padding:.3rem 0;text-decoration:underline;text-underline-offset:2px}
 .rel-grid-full{margin-top:.7rem;display:flex;flex-direction:column;gap:.9rem}
+.rel-grid-full[hidden]{display:none}
 .rel-group-head{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.4rem}
 .rel-group-sub{font-weight:400;font-size:.69rem;color:var(--mist);margin-left:.3rem}
 .rel-group-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.4rem}
