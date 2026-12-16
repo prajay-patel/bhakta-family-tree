@@ -296,12 +296,28 @@ function familySides(kg, nodeMap, rootId) {
   // Father's and mother's sides. Gender decides which parent is which; with
   // two parents and only one gender known, the other parent is the other side.
   const real2 = parents.filter(p => !isVirtual(p));
-  const g = id => (nodeMap[id] && nodeMap[id].gender) || '';
+  // Gender as recorded; else from a Gujarati name ending (…ben / …bhai);
+  // else the opposite of a spouse whose gender is known.
+  const own_g = id => {
+    const n = nodeMap[id] || {};
+    if (n.gender === 'male' || n.gender === 'female') return n.gender;
+    const first = String(n.first_name || n.display_name || '').split(' ')[0].toLowerCase();
+    if (/ben$/.test(first)) return 'female';
+    if (/bhai$/.test(first)) return 'male';
+    return '';
+  };
+  const g = id => own_g(id) || (() => {
+    const sg = real(kg.spouses.get(id)).map(own_g).find(Boolean);
+    return sg === 'male' ? 'female' : sg === 'female' ? 'male' : '';
+  })();
   let father = real2.find(p => g(p) === 'male'), mother = real2.find(p => g(p) === 'female');
   if (real2.length === 2) {
     if (father && !mother) mother = real2.find(p => p !== father);
     if (mother && !father) father = real2.find(p => p !== mother);
   }
+  // A parent whose gender isn't known can't be put on either side.
+  sides.parentUnknown = real2.some(p => p !== father && p !== mother);
+
   // The person's own household is shown with every side, so it isn't
   // counted again; each parent is counted on their own side only.
   [[father, 'paternal'], [mother, 'maternal']].forEach(([par, side]) => {
