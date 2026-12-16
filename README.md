@@ -22,6 +22,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Village autocomplete** — start typing and it will suggest from all 243 Leuva Patidar villages of South Gujarat, with district shown on selection
 - **Country of emigration** — a dropdown with all known Bhakta family destinations (Kenya, Uganda, Zambia, UK, USA, Canada…)
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
+- **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
 - **Photo (optional)** — add a photo of the person and crop it to a square in the built-in cropper (drag, zoom, rotate); it's saved as 600×600 px under 200 KB on your phone before sending, files up to 15 MB. The curator approves it, and only family members with the family passphrase can see it
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
@@ -48,15 +49,27 @@ In the viewer you can:
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
 - **Photos** — with family details unlocked, a person's photo appears at the top of their panel. Relatives can add a photo on the form; the curator approves each one, and photos are only ever published encrypted (passphrase-only).
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
-- Filter by branch (maternal / paternal / in-law)
-- Adjust how many generations to show with the slider
+- Choose a **View** — everyone, paternal side, maternal side or in-laws
+- Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
+- **Tools** menu: how many generations to show around a person, Arrange (drag people), and Download or print
+- **Arrange** — drag people (couples move together; they snap to their generation row). Your arrangement is remembered on your device only; **Reset layout** undoes it
+- **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme
 - Click any person to see their details and add more information
 - Lock or unlock panning and zooming (locked by default)
-- Download the tree as SVG or PNG
 
 **Dashed nodes** are people who have been mentioned in someone else's submission
 but haven't submitted their own entry yet. Click them and use the
 "Fill in details" button to add what you know.
+
+### Shared layout (for the curator)
+
+Everyone starts from the automatic layout plus an optional shared arrangement
+in `data/layout.json`. To change it: open the viewer with **View: Everyone** and
+no search, turn on **Tools → Arrange**, drag people into place, then choose
+**Tools → Save as everyone's layout**. That downloads `layout.json` — commit it to
+this repository as `data/layout.json`. The file holds only person ids and
+position shifts, no names or details. Visitors' own arrangements still apply on
+top of it, on their own devices.
 
 ---
 

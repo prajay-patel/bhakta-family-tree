@@ -10,7 +10,7 @@
   --radius:6px; --shadow:0 2px 14px rgba(28,26,20,.09); --t:.17s ease;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;font-size:15px;line-height:1.6;color:var(--ink);background:var(--parchment);min-height:100vh}
+body{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:15px;line-height:1.6;color:var(--ink);background:var(--parchment);min-height:100vh}
 
 /* Header */
 .site-header{background:var(--forest-bg);color:var(--on-primary);padding:1.6rem 1.4rem}
@@ -141,6 +141,7 @@ legend{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:
 .dot-m{background:#1D9E75}.dot-p{background:#185FA5}.dot-i{background:#BA7517}.dot-d{background:#888780}
 .btn-show-more{background:none;border:none;font-size:.8rem;color:var(--forest);cursor:pointer;padding:.3rem 0;text-decoration:underline;text-underline-offset:2px}
 .rel-grid-full{margin-top:.7rem;display:flex;flex-direction:column;gap:.9rem}
+.rel-grid-full[hidden]{display:none}
 .rel-group-head{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.4rem}
 .rel-group-sub{font-weight:400;font-size:.69rem;color:var(--mist);margin-left:.3rem}
 .rel-group-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.4rem}
@@ -179,6 +180,11 @@ legend{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:
 .photo-consent{display:flex;gap:.45rem;align-items:flex-start;font-size:.78rem;color:var(--ink);line-height:1.4;cursor:pointer}
 .photo-consent input{margin-top:.15rem;accent-color:var(--forest)}
 .photo-field .photo-consent,.photo-field .photo-pick{text-transform:none;letter-spacing:normal;font-weight:400}
+/* Optional Gujarati spelling of a name */
+.namegu-field{margin-bottom:.9rem}
+.namegu-field input{font-size:1rem}
+.namegu-hint b{color:var(--ink);font-style:normal}
+.namegu-use{font:inherit;font-style:normal;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
 
 /* Person summary */
 .person-summary{background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.75rem .9rem;font-size:.83rem;color:var(--ink-soft);margin-bottom:.5rem;line-height:1.75}
@@ -234,3 +240,12 @@ legend{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:
   .session-header{flex-direction:column}
   .stub-row{flex-direction:column}
 }
+
+/* ── Who's-who context bar (submission form) ── */
+.who-bar{display:flex;flex-wrap:wrap;gap:.35rem 1.4rem;font-size:.78rem;background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.55rem .85rem;margin:1.4rem 2rem -.6rem}
+@media(max-width:600px){.who-bar{margin:1rem 1rem -.6rem}}
+.who-bar[hidden]{display:none}
+.who-k{color:var(--ink-soft)}
+.who-v{color:var(--ink);font-weight:500}
+.who-anchor{color:var(--rust)}
+.anchor-section-label{font-size:.7rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.7rem}
