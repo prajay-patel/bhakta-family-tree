@@ -592,8 +592,9 @@ function selectRelation(key) {
 function toggleRelGrid() {
   relGridVisible = !relGridVisible;
   document.getElementById('relGridFull').hidden = !relGridVisible;
-  document.getElementById('showMoreLabel').textContent =
-    relGridVisible ? 'Show fewer ▴' : 'Show all relationships ▾';
+  document.getElementById('showMoreBtn').setAttribute('aria-expanded', relGridVisible);
+  if (relGridVisible) L('showMoreLabel', 'Show fewer ▴', 'ઓછા સંબંધ ▴');
+  else                L('showMoreLabel', 'Show all relationships ▾', 'બધા સંબંધ ▾');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
