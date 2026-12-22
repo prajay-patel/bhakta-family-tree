@@ -26,6 +26,7 @@ const session = {
   selfRecord:     null,   // the submitter's own person record (may be null if skipped)
   people:         [],     // relatives added after self
   currentPerson:  null,
+  sent:           false,  // everything has been received
 };
 
 let selectedRelKey  = null;
@@ -46,6 +47,7 @@ function showPhase(id) {
   el.hidden = false;
   el.classList.add('active');
   refreshWhoBar(id);
+  FormSteps.changed();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -127,6 +129,10 @@ function startSession() {
   } else { clearErr('proxyFirstErr'); pf?.classList.remove('invalid'); }
   if (!ok) return;
 
+  // Same person with an unfinished form on this device: carry on with it
+  if (Draft.resumeFor(`${first} ${last}`)) return;
+
+  session.sent = false;
   session.submitterName  = `${first} ${last}`.trim();
   session.submitterEmail = v('anchorEmail');
 
@@ -189,6 +195,7 @@ function showSelfSub(n) {
   const pct = (n / SELF_SUBS) * 100;
   const bar = document.getElementById('selfProgressFill');
   if (bar) bar.style.width = pct + '%';
+  FormSteps.changed();
 }
 
 function nextSelfSub(n) { showSelfSub(n + 1); }
@@ -218,10 +225,10 @@ function collectSelfRecord() {
     })).filter(c => c.name || c.dob);
 
   return {
-    firstName:        v('sFirst')          || session.anchor.firstName || null,
+    firstName:        v('sFirst')          || session.subject.firstName || null,
     alias:            v('sAlias')          || null,
     middleName:       v('sMiddle')         || null,
-    lastName:         v('sLast')           || session.anchor.lastName  || null,
+    lastName:         v('sLast')           || session.subject.lastName  || null,
     maidenName:       v('sMaiden')         || null,
     nameGu:           NameGuField.get('s'),
     gotra:            v('sGotra')          || null,
@@ -231,8 +238,8 @@ function collectSelfRecord() {
     relationBranch:   'direct',
     relationGeneration: 0,
     isSelf:           true,
-    anchorFirstName:  session.anchor.firstName,
-    anchorLastName:   session.anchor.lastName,
+    anchorFirstName:  session.subject.firstName,   // not session.anchor: “Switch person” may have moved it
+    anchorLastName:   session.subject.lastName,
     dob:              document.getElementById('sDobUnknown')?.checked
                         ? null
                         : buildDate(v('sDobDay'), v('sDobMonth'), v('sDobYear')) || null,
@@ -350,6 +357,8 @@ function refreshSessionUI() {
   const finBtn = document.getElementById('finishBtn');
   finBtn.disabled = total === 0;
   document.getElementById('submitCount').textContent = total > 0 ? `(${total})` : '';
+  document.getElementById('sendError').hidden = true;
+  Draft.save();
 }
 
 // Relationship labels always say whose relative someone is, since the
@@ -415,9 +424,27 @@ function openPersonForm(editIndex = null) {
     : { _editIndex: null };
   if (editIndex !== null) prefillPersonForm(session.currentPerson);
 
-  const anchorFull = fullName(session.anchor);
-  const a  = session.anchor.firstName;
-  const me = anchorIsMe();
+  describePersonForm();
+
+  buildRelPickers();
+  attachVillageHint('villageOrigin');  // re-attach in case form was cleared
+  showSubSection(1);
+  showPhase('phase-person');
+}
+
+// Whose relative the open person is. Someone being edited keeps the reference
+// person they were added with, even after “Switch person”.
+function personAnchor() {
+  const p = session.currentPerson;
+  return p && p._editIndex !== null && p.anchorFirstName ? { firstName: p.anchorFirstName, lastName: p.anchorLastName } : session.anchor;
+}
+
+function describePersonForm() {
+  const editing = session.currentPerson._editIndex !== null;
+  const ref = personAnchor();
+  const anchorFull = fullName(ref);
+  const a  = ref.firstName;
+  const me = session.mode === 'self' && sameName(ref, submitterParts());
   L('relAnchorName', me ? 'you' : anchorFull, me ? 'તમે' : anchorFull);
   L('relHint',
     me ? 'Pick what you call them.'
@@ -425,16 +452,11 @@ function openPersonForm(editIndex = null) {
     me ? 'તમે તેમને શું કહો છો તે પસંદ કરો.'
        : `${a} તેમને શું કહે તે પસંદ કરો — દા.ત. ${a} ની માતાના ભાઈ “મામા”.`);
   L('personEyebrow',
-    editIndex !== null ? `Editing — ${displayName(session.currentPerson) || 'relative'}`
+    editing ? `Editing — ${displayName(session.currentPerson) || 'relative'}`
                        : (me ? 'New relative of yours' : `New relative of ${a}`),
-    editIndex !== null ? `સુધારો — ${displayName(session.currentPerson) || 'સ્વજન'}`
+    editing ? `સુધારો — ${displayName(session.currentPerson) || 'સ્વજન'}`
                        : (me ? 'તમારા નવા સ્વજન' : `${a} ના નવા સ્વજન`));
   document.getElementById('personTitle').textContent = 'About this person';
-
-  buildRelPickers();
-  attachVillageHint('villageOrigin');  // re-attach in case form was cleared
-  showSubSection(1);
-  showPhase('phase-person');
 }
 
 function editPerson(i) { openPersonForm(i); }
@@ -481,6 +503,7 @@ function showSubSection(n) {
       `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો.`);
   }
   if (n === SUB_TOTAL) buildPersonSummary();
+  FormSteps.changed();
 }
 
 function nextSub(n) {
@@ -681,7 +704,7 @@ function collectPerson() {
     relationKey:      selectedRelKey||null, customRelation: v('customRelation')||null,
     relationBranch:   rel?.branch||null,   relationGeneration: rel?.generation??null,
     isSelf:           false,
-    anchorFirstName:  session.anchor.firstName, anchorLastName: session.anchor.lastName,
+    anchorFirstName:  personAnchor().firstName, anchorLastName: personAnchor().lastName,
     dob:              document.getElementById('dobUnknown')?.checked ? null : buildDate(v('dobDay'),v('dobMonth'),v('dobYear'))||null,
     dobUnknown:       document.getElementById('dobUnknown')?.checked||false,
     approxAge:        v('approxAge')||null, birthPlace: v('birthPlace')||null,
@@ -719,6 +742,10 @@ function prefillPersonForm(p) {
     else set('dobYear', pts[0]);
   }
   if (p.dodUnknown) { document.getElementById('dodUnknown').checked = true; toggleHide('dodFields', true); }
+  else if (p.dod) {
+    const pts = p.dod.split('/');   // DD/MM/YYYY, MM/YYYY or YYYY
+    set('dodYear', pts.pop()); set('dodMonth', pts.pop()); set('dodDay', pts.pop());
+  }
   if (p.relationKey) selectedRelKey = p.relationKey;
   p.spouses?.forEach(s => { spouseCount++; const id=`sp-${spouseCount}`; appendDynRow('spouseList',id,'Spouse name','spouseName','spouseDOB'); const r=document.getElementById(id); if(r){r.querySelector('[name="spouseName[]"]').value=s.name||'';r.querySelector('[name="spouseDOB[]"]').value=s.dob||'';} });
   p.children?.forEach(c => { childCount++;  const id=`ch-${childCount}`;  appendDynRow('childList', id,"Child's name",'childName','childDOB');   const r=document.getElementById(id); if(r){r.querySelector('[name="childName[]"]').value=c.name||'';r.querySelector('[name="childDOB[]"]').value=c.dob||'';} });
@@ -729,6 +756,7 @@ function savePerson() {
   const idx = session.currentPerson?._editIndex;
   if (idx !== null && idx !== undefined) session.people[idx] = p;
   else session.people.push(p);
+  session.currentPerson = null;
 }
 
 function saveAndReturn() {
@@ -787,30 +815,64 @@ async function finishSession() {
   allPeople.push(...session.people);
   if (!allPeople.length) return;
 
+  // Anyone confirmed in an earlier try isn't sent again
+  const waiting = allPeople.filter(p => !p._sent);
   document.getElementById('submittingMsg').textContent =
-    `Sending ${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'}…`;
+    `Sending ${waiting.length} ${waiting.length === 1 ? 'entry' : 'entries'}…`;
   showPhase('phase-submitting');
 
   try {
-    for (const person of allPeople) await submitToSheets(person);
-    document.getElementById('successMsg').textContent =
-      `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`;
-    showPhase('phase-success');
-  } catch(e) {
-    alert('Something went wrong. Please try again.\n\n' + e.message);
+    for (const person of waiting) {
+      await submitToSheets(person);
+      person._sent = true;
+    }
+  } catch (e) {
+    console.warn('Not confirmed:', e.message);
+    refreshSessionUI();
+    showSendError(allPeople.filter(p => p._sent).length, allPeople.length);
     showPhase('phase-session');
+    return;
   }
+  session.sent = true;
+  Draft.clear();
+  document.getElementById('successMsg').textContent =
+    `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`;
+  showPhase('phase-success');
+}
+
+function showSendError(done, total) {
+  const d = Translit.digits;
+  L('sendError',
+    `${done ? `${done} of ${total} entries were received, but we couldn’t confirm the rest.` : 'We couldn’t confirm that your entries were received.'} `
+      + 'Nothing is lost: they are kept on this device. Check your internet connection and press “Submit all” again. Sending twice does no harm.',
+    `${done ? `${d(total)} માંથી ${d(done)} નોંધ મળી ગઈ, પણ બાકીની મળી કે નહીં તેની ખાતરી થઈ નથી.` : 'તમારી નોંધ મળી કે નહીં તેની ખાતરી થઈ નથી.'} `
+      + 'કંઈ ગુમાયું નથી: બધું આ ડિવાઇસ પર સચવાયેલું છે. ઇન્ટરનેટ તપાસો અને ફરી “સબમિટ” દબાવો. બે વાર મોકલવાથી વાંધો નથી.');
+  document.getElementById('sendError').hidden = false;
+}
+
+// Empty every box, so the next person on this device starts from nothing
+function clearAllForms() {
+  document.querySelectorAll('main form').forEach(f => f.reset());
+  document.querySelectorAll('main input[id], main textarea[id]').forEach(el => { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
+  document.querySelectorAll('main .village-hint').forEach(el => { el.hidden = true; });
+  document.querySelectorAll('main .invalid').forEach(el => el.classList.remove('invalid'));
+  document.querySelectorAll('main .field-error').forEach(el => { el.textContent = ''; });
+  ['selfSpouseList', 'selfChildList'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  ['sDobFields', 'sDodFields'].forEach(id => toggleHide(id, false));
+  selectedRelKey = null;
+  clearPersonForm();
+  NameGuField.clear('s');
 }
 
 function startOver() {
-  session.people = []; session.selfRecord = null; session.currentPerson = null;
-  session.submitterName = ''; session.submitterEmail = '';
-  session.anchor = { firstName: '', lastName: '', nodeHint: null };
-  session.subject = { firstName: '', lastName: '' };
-  ['anchorFirst','anchorLast','anchorEmail','proxyFirst','proxyLast'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
+  Draft.clear();
+  clearAllForms();
+  Object.assign(session, {
+    submitterName: '', submitterEmail: '', selfRecord: null, people: [], currentPerson: null, sent: false,
+    anchor: { firstName: '', lastName: '', nodeHint: null }, subject: { firstName: '', lastName: '' },
   });
+  setMode('self');
+  showSelfSub(1);
   showPhase('phase-anchor');
 }
 

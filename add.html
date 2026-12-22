@@ -389,6 +389,7 @@
         </div>
       </div>
 
+      <p class="send-error" id="sendError" role="alert" hidden></p>
       <div class="phase-nav" style="margin-top:1.2rem">
         <a class="btn-ghost" href="viewer.html" data-en="← Cancel" data-gu="← રદ">← Cancel</a>
         <button type="button" class="btn-primary" onclick="submitUpdate()" data-en="Submit update →" data-gu="સુધારો મોકલો →">Submit update →</button>
@@ -448,6 +449,7 @@ const NODE_BRANCH  = params.get('branch')  || '';
 const NODE_REL     = params.get('rel')     || '';
 const NODE_GEN     = params.get('gen')     || '';
 const IS_STUB   = params.get('stub')   === '1';
+const UNNAMED   = params.get('unnamed') === '1';   // NODE_SHOW then says who they are to someone
 
 // ── Phase helpers ─────────────────────────────────────────────
 function showPhase(id) {
@@ -470,6 +472,9 @@ window.addEventListener('DOMContentLoaded', () => {
   // Year fields: allow up to this year (they were capped at 2025)
   const THIS_YEAR = String(new Date().getFullYear());
   document.querySelectorAll('input[type=number][max="2025"]').forEach(el => { el.max = THIS_YEAR; });
+
+  // A place in the family nobody has named yet (“Asha's mother”)
+  if (UNNAMED) document.getElementById('mergeTargetName').value = '';
 
   // Opened without a person (typed URL, old bookmark): explain how to pick one
   if (!NODE_ID && !NODE_NAME) { showPhase('phase-pick'); return; }
@@ -505,7 +510,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Name the person in every section heading so it's clear the fields are
   // about them, not about the submitter.
-  const who = (NODE_SHOW || '').trim().split(/\s+/)[0] || 'them';
+  const who = (UNNAMED ? '' : NODE_SHOW || '').trim().split(/\s+/)[0] || 'them';
   const pos = /s$/i.test(who) ? `${who}'` : `${who}'s`;
   const whoGu = (typeof Translit !== 'undefined' && who !== 'them') ? Translit.toGu(who) : who;   // name in Gujarati script for the Gujarati text
   const heads = { name: [`${pos} name`, `${whoGu} નું નામ`], dates: [`${pos} dates & places`, `${whoGu} ની તારીખ અને સ્થળ`],
@@ -524,7 +529,7 @@ window.addEventListener('DOMContentLoaded', () => {
     : `${whoGu} વિશે જે ઉમેરવું કે સુધારવું હોય તે જ ભરો. ખાલી ખાનાં વૃક્ષની હાલની માહિતી બદલશે નહીં.`);
 
   // Pre-fill name from URL
-  if (NODE_NAME) {
+  if (NODE_NAME && !UNNAMED) {
     const parts = NODE_NAME.trim().split(' ');
     if (parts.length >= 2) {
       document.getElementById('aFirst').value = parts[0];
@@ -589,6 +594,12 @@ function collectChildren() {
     .filter(c => c.name || c.dob);
 }
 
+// Warn before leaving with something typed but not sent
+let unsent = false;
+document.getElementById('addForm').addEventListener('input', () => { unsent = true; });
+window.addEventListener('beforeunload', e => { if (unsent) e.preventDefault(); });
+
+let sending = null;   // one update keeps its time, so trying again can't add it twice
 async function submitUpdate() {
   // Name and email are optional: both blank sends the update anonymously
   const submitterName = v('aSubmitterName') || null;
@@ -652,7 +663,7 @@ async function submitUpdate() {
     // Submitter
     submitterName:  submitterName,
     submitterEmail: v('aSubmitterEmail') || null,
-    submittedAt:    new Date().toISOString(),
+    submittedAt:    '',   // set below
     isStub:         false,
 
     // Anchor = the node being updated
@@ -660,15 +671,26 @@ async function submitUpdate() {
     anchorLastName:  document.getElementById('mergeTargetName').value.split(' ').slice(-1)[0] || '',
   };
 
+  const typed = JSON.stringify(data);
+  if (!sending || sending.typed !== typed) sending = { typed, at: new Date().toISOString() };
+  data.submittedAt = sending.at;
+  document.getElementById('sendError').hidden = true;
+
   try {
     await submitToSheets(data);
+    unsent = false;
     document.getElementById('successMsg').textContent = SiteLang.t(
       `Thank you — your update for ${data.merge_target_name || 'this person'} was received. It will appear on the tree after the curator's next update.`,
       `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. ક્યુરેટરના આગામી અપડેટ પછી વૃક્ષ પર દેખાશે.`);
     showPhase('phase-success');
   } catch(e) {
-    alert(SiteLang.t('Something went wrong — please try again.', 'કંઈક ખોટું થયું — ફરી પ્રયત્ન કરો.') + '\n\n' + e.message);
+    console.warn('Not confirmed:', e.message);
+    L('sendError', 'We couldn’t confirm that your update was received. What you typed is still here. Check your internet connection and press “Submit update” again. Sending twice does no harm.',
+      'તમારો સુધારો મળ્યો કે નહીં તેની ખાતરી થઈ નથી. તમે લખેલું અહીં જ છે. ઇન્ટરનેટ તપાસો અને ફરી “સુધારો મોકલો” દબાવો. બે વાર મોકલવાથી વાંધો નથી.');
     showPhase('phase-form');
+    const box = document.getElementById('sendError');
+    box.hidden = false;
+    box.scrollIntoView({ block: 'center' });
   }
 }
 

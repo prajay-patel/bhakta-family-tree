@@ -251,3 +251,10 @@ legend{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:
 .who-v{color:var(--ink);font-weight:500}
 .who-anchor{color:var(--rust)}
 .anchor-section-label{font-size:.7rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.7rem}
+
+/* Unfinished form kept on this device, and entries that couldn't be sent */
+.draft-offer{background:var(--parchment);border:1px solid var(--gold);border-radius:var(--radius);padding:.9rem 1.1rem;margin:0 0 1.2rem}
+.draft-offer[hidden],.send-error[hidden]{display:none}
+.draft-offer p{font-size:.95rem;line-height:1.5;margin:0 0 .7rem}
+.draft-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.send-error{font-size:.95rem;line-height:1.5;border:1px solid currentColor;border-radius:var(--radius);padding:.8rem 1rem;margin:0 0 1rem;color:#9b2c1f;background:var(--surface)}

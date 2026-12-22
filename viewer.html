@@ -1644,7 +1644,8 @@ function openPanel(n) {
   pdName.lang = isGu() ? 'gu' : 'en';
   pdName.title = isGu() ? enName(n) : guName(n);   // the other script on hover
   document.getElementById('pdBadge').innerHTML =
-    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Needs details', 'વિગત બાકી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`;
+    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Needs details', 'વિગત બાકી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`
+    + (n.needs_review ? ` <span class="pd-badge pd-stub">${T('Being checked', 'ચકાસણી ચાલુ')}</span>` : '');
   const set = (id,val) => { document.getElementById(id).textContent = val || '—'; };
   const dob = displayBirthInfo(n) || (n.dob_unknown ? 'unknown' : null);
   const dod = n.dod || (n.dod_unknown ? 'unknown (deceased)' : null);
@@ -1658,13 +1659,20 @@ function openPanel(n) {
   document.getElementById('pdVillageRow').hidden = !(n.village_origin || n.village_of_origin);
   document.getElementById('pdCountryRow').hidden = !n.country_emigrated;
   const stubNote = document.getElementById('pdStubNote');
-  stubNote.hidden = !isStub;
-  stubNote.textContent = T(
+  stubNote.hidden = !isStub && !n.needs_review;
+  stubNote.textContent = !isStub ? T(
+    'Someone with a similar name is also on the tree. We’re checking whether they are the same person.',
+    'વૃક્ષ પર આવા જ નામની બીજી વ્યક્તિ પણ છે. બંને એક જ છે કે નહીં તે અમે ચકાસી રહ્યા છીએ.')
+  : n.unnamed ? T(
+    `This is ${enName(n)}. Nobody has given their name yet. If you know it, you can fill it in below.`,
+    `આ ${guName(n)} છે. હજુ કોઈએ તેમનું નામ આપ્યું નથી. જો તમને ખબર હોય તો નીચે ભરો.`)
+  : T(
     `Someone mentioned ${firstNameOf(n)} while adding a relative, so only the name is known so far. If you know ${firstNameOf(n)}, you can fill in the rest below.`,
     `કોઈ સ્વજન ઉમેરતી વખતે ${firstNameOf(n)} નો ઉલ્લેખ થયો, તેથી હજુ ફક્ત નામ ખબર છે. જો તમે ઓળખતા હો તો નીચે વિગત ભરો.`);
   renderPanelFamily(n);
   const relBtn = document.getElementById('pdRelBtn');
-  relBtn.textContent = T(`⚭ How is someone related to ${firstNameOf(n)}?`, `⚭ ${firstNameOf(n)} સાથે કોણ કેવી રીતે સગું છે?`);
+  const relWho = n.unnamed ? nameOf(n) : firstNameOf(n);
+  relBtn.textContent = T(`⚭ How is someone related to ${relWho}?`, `⚭ ${relWho} સાથે કોણ કેવી રીતે સગું છે?`);
   relBtn.onclick = () => relateTo(n.id);
   set('pdLocation', n.current_location);
   document.getElementById('pdLocationRow').hidden = !n.current_location;
@@ -1703,6 +1711,7 @@ function openPanel(n) {
     rel:     n.relation_key || '',
     gen:     n.relation_generation ?? '',
     stub:    (n.is_stub || false) ? '1' : '0',
+    ...(n.unnamed ? { unnamed: '1' } : {}),
   });
   const addBtn = document.getElementById('pdAddBtn');
   addBtn.href = `add.html?${addParams.toString()}`;

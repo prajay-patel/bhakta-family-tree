@@ -25,6 +25,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
+- **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received
 - **Confirmation email** — you'll receive a summary of what you submitted
 
 ### What happens to your submission
@@ -55,6 +56,13 @@ In the viewer you can:
 - **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme
 - Click any person to see their details and add more information
 - Lock or unlock panning and zooming (locked by default)
+
+**Relationships connect people.** Choosing "Masi" or "Dada" on the form links the
+person into the tree. If nobody has named the person in between, a dashed box such as
+"Asha's mother" holds their place until someone fills it in.
+
+**"Being checked"** means someone with a similar name is already on the tree and the
+curator hasn't yet confirmed whether they are the same person.
 
 **Dashed nodes** are people who have been mentioned in someone else's submission
 but haven't submitted their own entry yet. Click them and use the
