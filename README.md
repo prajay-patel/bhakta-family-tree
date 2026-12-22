@@ -62,7 +62,7 @@ In the viewer you can:
 - See when the tree is updated each day, in small print at the bottom: your own time zone first, then Central, Eastern, Pacific and UTC. It is shown only while automatic updates are on
 - Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
 - **Tools** menu: how many generations to show around a person, Show all nicknames, Arrange (drag people), and Download or print
-- **Arrange** — with everyone showing, drag people left or right along their generation's row (couples move together, and neighbours make room). Your arrangement is remembered on your device only; **Reset layout** undoes it
+- **Arrange** — with everyone showing, drag people left or right along their generation's row (couples move together, and neighbours make room). Once the tree is wide enough to fill several rows, dragging someone beside a brother or sister changes their order instead, and their family moves with them. Your arrangement is remembered on your device only; **Reset layout** undoes it
 - **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme
 - Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first
 
@@ -79,6 +79,14 @@ curator hasn't yet confirmed whether they are the same person.
 but haven't submitted their own entry yet. Click them and use the
 "Fill in details" button to add what you know.
 
+### Large families
+
+Each generation has its own row until one gets wider than about 14 people. After
+that, families fill several rows, so the tree fits a landscape page: each set of
+brothers and sisters stays together with their children underneath, and those who
+don't fit start a new row, joined by a line down the side. Searches, sides of the
+family and downloads work the same way.
+
 ### Shared layout (for the curator)
 
 Everyone starts from the automatic layout plus an optional shared arrangement
@@ -88,6 +96,9 @@ no search, turn on **Tools → Arrange**, drag people into place, then choose
 this repository as `data/layout.json`. The file holds only person ids and
 positions, no names or details. Visitors' own arrangements still apply on
 top of it, on their own devices.
+
+In a tree that fills several rows, the file sets the order of brothers and
+sisters. Positions saved before that are only used as a starting order.
 
 You don't need to save it again after each sync. Rows always come from the
 relationships (spouses, brothers and sisters share a row), people the file
