@@ -138,6 +138,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .leg-swatch{width:18px;height:10px;border-radius:2px}
 .leg-line{width:18px;height:0;border-bottom:2px solid}
 
+/* When the tree was and will be updated */
+.update-times{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:6px 12px;font-size:12px;color:var(--ink-soft);z-index:10;white-space:nowrap}
+.update-times summary{cursor:pointer}
+.update-times table{border-collapse:collapse;margin-top:4px}
+.update-times th{text-align:left;font-weight:600}
+.update-times th,.update-times td{padding:2px 14px 0 0}
+.update-times tr>:last-child{padding-right:0}
+
 /* History panel */
 .history-panel{position:absolute;top:0;left:0;width:300px;height:100%;background:var(--surface);border-right:1px solid var(--parchment-d);z-index:15;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:2px 0 12px rgba(0,0,0,.08)}
 .history-panel.hidden{transform:translateX(-300px)}
@@ -309,6 +317,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   .search-panel.hidden{transform:translateX(100vw)}
   .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
+  .update-times{bottom:60px;left:16px;transform:none;max-width:calc(100vw - 80px);font-size:11px}
   .history-toggle-btn{bottom:16px;left:16px;font-size:.75rem;padding:.36rem .7rem}
   .connectors-toggle-btn{bottom:16px;right:16px;font-size:.75rem;padding:.36rem .7rem}
   .zoom-btns{bottom:64px}
@@ -596,6 +605,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
     <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
+  <details class="update-times" id="updateTimes" hidden><summary></summary><table></table></details>
   <div id="emptyState">
     <h2>No tree data yet</h2>
     <p>Run <code>tree.py --export json</code> to generate<br/><code>data/family_tree.json</code>, then reload this page.</p>
@@ -606,6 +616,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 
 <script src="js/lang.js"></script>
 <script src="js/translit.js"></script>
+<script src="js/updatetimes.js"></script>
 <script src="js/names.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
@@ -737,6 +748,10 @@ async function loadData() {
       nodeMap = {};
       G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
       document.getElementById('emptyState').style.display = 'none';
+      const showTimes = () => UpdateTimes.show(document.getElementById('updateTimes'), data.generated, data.daily);
+      showTimes();
+      SiteLang.onChange(showTimes);
+      document.getElementById('updateTimes').open = innerWidth > 1000;   // on a phone, tap to see every time zone
       PersonName.index(G.nodes, G.edges);
       generationOf = treeGenerations(G.nodes.map(n => n.id), familyLinks(G.edges));
       computeNodeDegrees();
