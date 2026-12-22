@@ -54,6 +54,7 @@ The interactive tree is at:
 In the viewer you can:
 - Search by name — suggestions pop up as you type; pick one to jump straight to that person
 - People are shown as first name and surname, or by nickname (home name) and surname if that was chosen for them on the form. **Tools → Show all nicknames** uses the nickname of everyone who has one; it is off to begin with, remembered on your device, and the map follows it. Middle names aren't shown, but searching by a first name still finds the person (and by a middle name once family details are unlocked). Two people shown under the same name get a note, such as a birth year or "child of …"
+- In older generations, **bhai** or **ben** is added to the first name from the person's gender ("Rambhai Bhakta"). The latest three generations of a family are shown without it, and so is anyone whose gender isn't recorded or is something else, who is shown by a nickname, or who has a Western name. Only the display changes; the recorded name doesn't. The rules are in `js/names.js`
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by location, country emigrated to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.

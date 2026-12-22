@@ -1,7 +1,9 @@
 /**
  * treelayout.js — who goes on which row, and where along it. Used by
- * viewer.html; needs dagre. Nothing here touches the page.
+ * viewer.html, and by map.html to tell older generations apart; needs dagre.
+ * Nothing here touches the page.
  *
+ *   familyLinks(edges)               → links, from the tree data's edges
  *   treeGenerations(ids, links)      → { id: row }  one row per generation
  *   spreadRow(items, gap)            → sets item.x so nothing on a row overlaps
  *   placeFromSaved(groups, saved, …) → sets group.x from an arrangement saved
@@ -12,6 +14,19 @@
  *
  * links = { parents: [[parent, child]…], spouses: [[a, b]…], siblings: [[a, b]…] }
  */
+
+// [from, to] pairs by kind
+function familyLinks(edges) {
+  const links = { parents: [], spouses: [], siblings: [] };
+  edges.forEach(e => {
+    const type = e.type || 'parent_of', a = e.source || e.from, b = e.target || e.to;
+    if (type.includes('spouse')) links.spouses.push([a, b]);
+    else if (type.includes('sibling')) links.siblings.push([a, b]);
+    else if (type.includes('parent_of')) links.parents.push([a, b]);
+    else if (type.includes('child_of')) links.parents.push([b, a]);
+  });
+  return links;
+}
 
 // Spouses, brothers and sisters, and two parents of the same child belong on
 // one row; children go below their parents. Where entries contradict each
@@ -375,4 +390,4 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
   groups.forEach((g, i) => { [g.x, g.row, g.trunkX] = best.at[i]; });
 }
 
-if (typeof module !== 'undefined') module.exports = { treeGenerations, spreadRow, placeFromSaved, spreadRows, stackFamilies, stackToFitPage };
+if (typeof module !== 'undefined') module.exports = { familyLinks, treeGenerations, spreadRow, placeFromSaved, spreadRows, stackFamilies, stackToFitPage };
