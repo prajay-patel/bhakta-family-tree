@@ -2,8 +2,8 @@
  * names.js — how a person's name is shown on the tree and the map.
  * ─────────────────────────────────────────────────────────────
  * Shown as "First Last": the home name (alias) replaces the first name when
- * there is one, and middle names are left out. Full names stay in the data
- * for searching and for telling people apart.
+ * there is one, and middle names are left out. The public data has no middle
+ * or maiden names (they are common security answers); family details add them.
  *
  *   PersonName.en(n) / .gu(n)    → name to show, in English letters / Gujarati
  *   PersonName.searchable(n)     → every form of the name a search may match
