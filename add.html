@@ -376,15 +376,14 @@
       <!-- ── Submitter ── -->
       <div class="submitter-section">
         <div class="section-divider" style="margin-top:0" data-en="About you — the person submitting this" data-gu="તમારા વિશે — જે આ મોકલે છે">About you — the person submitting this</div>
-        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Your own name and email, so we can follow up if needed. They aren't added to the tree.</p>
+        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Optional. Your own name and email, so we can follow up if needed. They aren't added to the tree. Leave both blank to send this anonymously.</p>
         <div class="field-row">
           <div class="field-group">
-            <label for="aSubmitterName"><span data-en="Your name" data-gu="તમારું નામ">Your name</span> <span class="req">*</span></label>
+            <label for="aSubmitterName"><span data-en="Your name" data-gu="તમારું નામ">Your name</span> <span class="hint-label" data-en="(optional)" data-gu="(વૈકલ્પિક)">(optional)</span></label>
             <input type="text" id="aSubmitterName" autocomplete="name"/>
-            <span class="field-error" id="aSubmitterNameErr"></span>
           </div>
           <div class="field-group">
-            <label for="aSubmitterEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(for confirmation)" data-gu="(પુષ્ટિ માટે)">(for confirmation)</span></label>
+            <label for="aSubmitterEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(optional, for a confirmation)" data-gu="(વૈકલ્પિક, પુષ્ટિ માટે)">(optional, for a confirmation)</span></label>
             <input type="email" id="aSubmitterEmail" autocomplete="email"/>
           </div>
         </div>
@@ -512,8 +511,8 @@ window.addEventListener('DOMContentLoaded', () => {
                   parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} spouse(s) & children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
   document.querySelectorAll('.section-divider[data-who]').forEach(el => L(el, ...heads[el.dataset.who]));
   L('aNotesLabel', `Anything else about ${who} — stories, occupation, nicknames…`, `${whoGu} વિશે બીજું કંઈ — વાતો, વ્યવસાય, ઉપનામ…`);
-  L('submitterIntro', `Your own name and email — not ${pos} — so we can follow up if needed. They aren't added to the tree.`,
-                      `તમારું પોતાનું નામ અને ઈ-મેઈલ — ${whoGu} નું નહીં — જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી.`);
+  L('submitterIntro', `Optional. Your own name and email — not ${pos} — so we can follow up if needed. They aren't added to the tree. Leave both blank to send this anonymously.`,
+                      `વૈકલ્પિક. તમારું પોતાનું નામ અને ઈ-મેઈલ — ${whoGu} નું નહીં — જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી. નામ વગર મોકલવું હોય તો બંને ખાલી રાખો.`);
 
   // Intro text
   L('formIntro', IS_STUB
@@ -590,14 +589,8 @@ function collectChildren() {
 }
 
 async function submitUpdate() {
-  const submitterName = v('aSubmitterName');
-  if (!submitterName) {
-    document.getElementById('aSubmitterNameErr').textContent = SiteLang.t('Please add your name', 'કૃપા કરી તમારું નામ લખો');
-    document.getElementById('aSubmitterName').classList.add('invalid');
-    return;
-  }
-  document.getElementById('aSubmitterNameErr').textContent = '';
-  document.getElementById('aSubmitterName').classList.remove('invalid');
+  // Name and email are optional: both blank sends the update anonymously
+  const submitterName = v('aSubmitterName') || null;
 
   showPhase('phase-submitting');
 
