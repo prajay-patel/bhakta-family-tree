@@ -263,3 +263,15 @@ html[lang=gu] .rc-gu{display:none}
 .draft-offer p{font-size:.95rem;line-height:1.5;margin:0 0 .7rem}
 .draft-actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .send-error{font-size:.95rem;line-height:1.5;border:1px solid currentColor;border-radius:var(--radius);padding:.8rem 1rem;margin:0 0 1rem;color:#9b2c1f;background:var(--surface)}
+
+/* Why fill in more, and the privacy promise (index.html, add.html) */
+.privacy-promise{background:var(--parchment);border:1px solid var(--parchment-d);border-left:3px solid var(--gold);border-radius:var(--radius);padding:.8rem 1rem;margin:0 0 1.2rem;font-size:.86rem;line-height:1.6;color:var(--ink-soft)}
+.privacy-promise p{margin:0 0 .5rem}
+.privacy-promise .pp-lead{color:var(--ink)}
+.privacy-promise .pp-promise{margin-bottom:.35rem}
+.pp-details summary{cursor:pointer;color:var(--forest);font-weight:500;font-size:.84rem}
+.pp-details ul{margin:.5rem 0 .5rem 1.1rem;padding:0}
+.pp-details li{margin:.2rem 0}
+.pp-details strong{color:var(--ink);font-weight:500}
+.pp-details p{margin:.3rem 0 0}
+.privacy-promise a{color:var(--forest)}
