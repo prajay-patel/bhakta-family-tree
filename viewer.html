@@ -220,6 +220,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .sp-actions .primary:hover{background:var(--forest-l)}
 .sp-seg input:checked + span{background:var(--forest-bg);color:var(--on-primary);font-weight:500}
 .sp-seg input:focus-visible + span{outline:2px solid var(--gold);outline-offset:-2px}
+.sp-field[hidden],.sp-check[hidden]{display:none}
 .sp-hint{font-size:.75rem;color:var(--ink-soft);font-style:italic}
 .sp-check{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-soft);margin-bottom:.4rem;cursor:pointer}
 .sp-check input{accent-color:var(--forest)}
@@ -494,6 +495,17 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     </div>
     <div class="sp-body">
       <div class="sp-field">
+        <span class="sp-label" data-en="Style" data-gu="શૈલી">Style</span>
+        <label class="sp-check"><input type="radio" name="exStyle" value="screen" checked onchange="showExportStyle()"/><span data-en="As on screen, one picture" data-gu="સ્ક્રીન પર છે તેમ, એક ચિત્ર">As on screen, one picture</span></label>
+        <label class="sp-check"><input type="radio" name="exStyle" value="pages" onchange="showExportStyle()"/><span data-en="Traditional chart, a page for each branch" data-gu="પરંપરાગત વંશવૃક્ષ, દરેક શાખાનું એક પાનું">Traditional chart, a page for each branch</span></label>
+        <label class="sp-check"><input type="radio" name="exStyle" value="poster" onchange="showExportStyle()"/><span data-en="Traditional poster, everyone on one sheet" data-gu="પરંપરાગત પોસ્ટર, બધા એક જ શીટ પર">Traditional poster, everyone on one sheet</span></label>
+      </div>
+      <div class="sp-field" id="exPaperField" hidden>
+        <label for="exPaper"><span data-en="Paper" data-gu="કાગળ">Paper</span></label>
+        <select id="exPaper"></select>
+        <span class="sp-hint" id="exPaperHint"></span>
+      </div>
+      <div class="sp-field" id="exFormatField">
         <span class="sp-label" data-en="File type" data-gu="ફાઇલનો પ્રકાર">File type</span>
         <div class="sp-seg two">
           <label><input type="radio" name="exFormat" value="png" checked/><span data-en="Picture (PNG)" data-gu="ચિત્ર (PNG)">Picture (PNG)</span></label>
@@ -512,12 +524,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
         <label class="sp-check"><input type="checkbox" id="exTitleOn" checked/><span data-en="Title" data-gu="શીર્ષક">Title</span></label>
         <input type="text" id="exTitle" class="ex-title" maxlength="80" aria-label="Title text"/>
         <label class="sp-check"><input type="checkbox" id="exDate" checked/><span data-en="Today's date" data-gu="આજની તારીખ">Today's date</span></label>
-        <label class="sp-check"><input type="checkbox" id="exLegend" checked/><span data-en="Key (what the boxes and lines mean)" data-gu="સંકેત (ખાનાં અને રેખાઓનો અર્થ)">Key (what the boxes and lines mean)</span></label>
-        <label class="sp-check"><input type="checkbox" id="exTheme"/><span data-en="Use my colour scheme" data-gu="મારી રંગ યોજના વાપરો">Use my colour scheme</span></label>
+        <label class="sp-check" data-screen-only><input type="checkbox" id="exLegend" checked/><span data-en="Key (what the boxes and lines mean)" data-gu="સંકેત (ખાનાં અને રેખાઓનો અર્થ)">Key (what the boxes and lines mean)</span></label>
+        <label class="sp-check" data-screen-only><input type="checkbox" id="exTheme"/><span data-en="Use my colour scheme" data-gu="મારી રંગ યોજના વાપરો">Use my colour scheme</span></label>
       </div>
       <p class="sp-hint" data-en="Your arrangement (Tools → Arrange) is used for the whole tree. Searches and branches are laid out on their own." data-gu="તમારી ગોઠવણ (સાધનો → ગોઠવો) આખા વૃક્ષ માટે વપરાય છે. શોધ અને શાખા અલગથી ગોઠવાય છે.">Your arrangement (Tools → Arrange) is used for the whole tree. Searches and branches are laid out on their own.</p>
       <div class="sp-actions">
-        <button class="sp-btn primary" onclick="runExport()">↓ <span data-en="Download" data-gu="ડાઉનલોડ">Download</span></button>
+        <button class="sp-btn primary" onclick="runExport()"><span id="exGo">↓ Download</span></button>
       </div>
     </div>
   </div>
@@ -618,6 +630,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/kinterms.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/treelayout.js"></script>
+<script src="js/families.js"></script>
+<script src="js/printcharts.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
 const DECODE_KEY = 137;
@@ -883,7 +897,7 @@ function panToNode(id) {
 }
 
 // ── Layout ──────────────────────────────────────────────
-const NODE_W = 140, NODE_H = 46;
+let NODE_W = 140, NODE_H = 46;   // smaller on the printed poster: see withPosterBoxes()
 let layoutNodes = [], layoutEdges = [], dGraph;
 let generationOf = {};       // person id → generation row, worked out once from the whole tree
 let layoutArranged = false;  // whole tree on screen, so arranged positions apply
@@ -1007,7 +1021,7 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
   // A generation wider than this fills several rows instead (js/treelayout.js)
   const rowW = {};
   layoutGroups.forEach(grp => { rowW[grp.row] = (rowW[grp.row] || 0) + grp.w + GROUP_GAP; });
-  layoutStacked = Math.max(0, ...Object.values(rowW)) > MAX_ROW_W;
+  layoutStacked = posterAspect > 0 || Math.max(0, ...Object.values(rowW)) > MAX_ROW_W;
 
   const slot = (grp, id) => memberOffset(grp, grp.members.indexOf(id));
   layoutGroups.forEach(grp => { grp.trunkX = grp.home = undefined; });
@@ -1017,7 +1031,7 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
       const i = grp.members.findIndex(id => (parentsOf[id] || []).includes(parents.key));
       return i - (grp.members.length - 1) / 2;
     };
-    stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, PAGE_ASPECT);
+    stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, posterAspect || PAGE_ASPECT);
   } else if (hasShared) {
     placeFromSaved(layoutGroups, saved, slot, parentKeys, GROUP_GAP);
   } else {
@@ -1036,12 +1050,13 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
 }
 
 // ── Spouse groups ─────────────────────────────────────────────
-const RANK_SEP   = 60;
-const ROW_STEP   = NODE_H + RANK_SEP;   // vertical distance between generations
-const COUPLE_GAP = 26;                  // horizontal gap between partners
+let RANK_SEP     = 60;
+let ROW_STEP     = NODE_H + RANK_SEP;   // vertical distance between generations
+let COUPLE_GAP   = 26;                  // horizontal gap between partners
 const MAX_ROW_W  = 2400;                // widest generation (about 14 people) kept on one row
 const PAGE_ASPECT = 4 / 3;              // a landscape page inside its margins
-const GROUP_GAP  = 28;                  // smallest gap between neighbours who aren't partners
+let posterAspect = 0;                   // set while the printed poster is laid out
+let GROUP_GAP    = 28;                  // smallest gap between neighbours who aren't partners
 let layoutGroups = [], groupOf = {};
 
 const isHiddenParent = id => !!(layoutGroups.find(g => g.key === id) || {}).hidden;
@@ -2655,8 +2670,32 @@ function openExport() {
   radio('exScope', 'view');
   if (p.scope === 'all') radio('exScope', 'all');
   if (p.scope === 'branch' && !branch.disabled) radio('exScope', 'branch');
+  radio('exStyle', p.style || 'screen');
+  showExportStyle();
   panel.classList.remove('hidden');
 }
+// Papers for each style of chart, the usual one first
+const EXPORT_PAPERS = { pages: ['letter', 'tabloid', 'a4', 'a3'], poster: ['p24', 'p36', 'a2', 'a1', 'tabloid', 'a3'] };
+const PAPER_NAMES = { letter: 'Letter, 8.5 × 11 in', tabloid: 'Tabloid, 11 × 17 in', a4: 'A4', a3: 'A3', p24: '18 × 24 in', p36: '24 × 36 in', a2: 'A2', a1: 'A1' };
+
+// Only the choices that apply to the picked style
+function showExportStyle() {
+  const panel = document.getElementById('exportPanel');
+  const style = panel.querySelector('input[name=exStyle]:checked').value, screen = style === 'screen';
+  document.getElementById('exFormatField').hidden = !screen;
+  document.getElementById('exPaperField').hidden = screen;
+  panel.querySelectorAll('[data-screen-only]').forEach(el => { el.hidden = !screen; });
+  document.getElementById('exGo').textContent = screen ? T('↓ Download', '↓ ડાઉનલોડ') : T('Open the chart to print', 'છાપવા માટે ખોલો');
+  if (screen) return;
+  const select = document.getElementById('exPaper'), saved = (exportPrefs().papers || {})[style];
+  select.innerHTML = '';
+  EXPORT_PAPERS[style].forEach(k => select.add(new Option(PAPER_NAMES[k], k)));
+  if (EXPORT_PAPERS[style].includes(saved)) select.value = saved;
+  document.getElementById('exPaperHint').textContent = style === 'pages'
+    ? T('Opens in a new tab, where you can print it or save it as a PDF.', 'નવી ટૅબમાં ખૂલશે, જ્યાંથી છાપી શકાય કે PDF તરીકે સાચવી શકાય.')
+    : T('Opens in a new tab. Save it as a PDF there to send to a print shop.', 'નવી ટૅબમાં ખૂલશે. છાપખાનામાં મોકલવા ત્યાંથી PDF તરીકે સાચવો.');
+}
+
 function closeExport() { document.getElementById('exportPanel').classList.add('hidden'); }
 
 function runExport() {
@@ -2670,9 +2709,108 @@ function runExport() {
     date:   q('#exDate').checked,
     legend: q('#exLegend').checked,
     theme:  q('#exTheme').checked,
+    style:  q('input[name=exStyle]:checked').value,
+    papers: exportPrefs().papers || {},
   };
+  if (opts.style !== 'screen') opts.papers[opts.style] = q('#exPaper').value;
   try { localStorage.setItem(EXPORT_KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ }
-  if (opts.format === 'svg') exportSVG(opts); else exportPNG(opts);
+  if (opts.style !== 'screen') openChart(opts);
+  else if (opts.format === 'svg') exportSVG(opts); else exportPNG(opts);
+}
+
+// ── Traditional charts (js/printcharts.js) ──
+// They open in a tab of their own, one sheet of paper to a page, to be printed
+// or saved as a PDF from there.
+function openChart(opts) {
+  const tab = window.open('', '_blank');   // before anything slow, or the browser blocks it
+  if (!tab) { toast(T('Your browser blocked the new tab. Allow pop-ups for this site and try again.', 'બ્રાઉઝરે નવી ટૅબ રોકી. આ સાઇટ માટે પૉપ-અપની છૂટ આપો અને ફરી પ્રયત્ન કરો.'), 7000); return; }
+  const paper = PAPERS[opts.papers[opts.style]];
+  const sheets = opts.style === 'poster' ? [posterSVG(opts, paper)] : branchPages(opts, paper);
+  const title = (opts.titleOn && opts.title) || T('Family tree', 'કુટુંબ વૃક્ષ');
+  tab.document.write(`<!DOCTYPE html><html lang="${isGu() ? 'gu' : 'en'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
+<style>@page{size:${paper.css};margin:0}*{box-sizing:border-box}body{margin:0;background:#D8D2C4;font-family:Inter,'Noto Sans Gujarati',Arial,sans-serif}
+svg{display:block;width:100%;height:auto}text{font-family:Inter,'Noto Sans Gujarati',Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.7rem 1rem;background:#2D4A3E;color:#F5EFE0;font-size:.9rem}
+button{font:inherit;font-weight:600;padding:.5rem 1rem;border:0;border-radius:6px;background:#C8973A;color:#1C1A14;cursor:pointer}
+.sheet{max-width:1100px;margin:1.2rem auto;box-shadow:0 2px 14px rgba(0,0,0,.25);background:#fff}
+@media print{body{background:#fff}.bar{display:none}.sheet{max-width:none;width:${paper.css.split(' ')[0]};height:${paper.css.split(' ')[1]};margin:0;box-shadow:none;overflow:hidden;break-after:page;break-inside:avoid}.sheet:last-child{break-after:auto}}</style></head>
+<body><div class="bar"><button onclick="print()">${T('Print or save as PDF', 'છાપો કે PDF તરીકે સાચવો')}</button><span>${T(`${sheets.length} ${sheets.length === 1 ? 'page' : 'pages'}, ${PAPER_NAMES[opts.papers[opts.style]]}. If your browser asks, choose landscape and no margins.`,
+      `${num(sheets.length)} પાનાં, ${PAPER_NAMES[opts.papers[opts.style]]}. બ્રાઉઝર પૂછે તો આડું પાનું (landscape) અને માર્જિન વગર પસંદ કરો.`)}</span></div>
+${sheets.map(svg => `<div class="sheet">${svg}</div>`).join('\n')}</body></html>`);
+  tab.document.close();
+}
+
+const chartDate = () => new Date().toLocaleDateString(isGu() ? 'gu-IN-u-nu-gujr' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// First name on top, then surname and years. Living people show a birth year only.
+function chartCell(id) {
+  const n = nodeMap[id], [name, ...rest] = nameOf(n).split(' ');
+  const year = v => (String(v || '').match(/\d{4}/) || [''])[0];
+  const born = year(n.dob) || year(n.birth_year), died = year(n.dod);
+  const years = died ? (born ? `${born}–${died}` : T(`d. ${died}`, `અવસાન ${died}`)) : born;
+  return { name, under: [...rest, num(years)].filter(Boolean).join(' '), stub: !!n.is_stub };
+}
+
+// Brothers and sisters in the order they were arranged
+function arrangedOrder(ids) {
+  const order = Object.assign({}, sharedLayout.order, loadManualOrder());
+  const saved = Object.assign({}, sharedLayout.positions, loadManualLayout());
+  return siblingOrder(ids.map(id => ({ members: [id] })), order, saved).map(g => g.members[0]);
+}
+
+function branchPages(opts, paper) {
+  const ids = exportIds(opts) || new Set(layoutNodes.map(n => n.id));
+  const pages = planPages(familyIndex(ids, kinGraph, { sort: arrangedOrder }), paper);
+  // A unit is named after its couple, or after its brothers and sisters when their parents aren't included
+  const who = u => (u.members.length ? u.members.slice(0, 2) : u.kids.slice(0, 2)).map(id => firstNameOf(nodeMap[id])).join(T(' & ', ' અને '));
+  const family = u => T(`${who(u)}’s family`, `${who(u)}નો પરિવાર`);
+  const p = n => T(`page ${n}`, `પાનું ${num(n)}`);
+  const text = {
+    cell: chartCell,
+    title: page => page.shared ? T('Other families', 'બીજા પરિવારો') : page.up ? T(`${who(page.unit)}’s branch`, `${who(page.unit)}ની શાખા`) : family(page.unit),
+    chartTitle: f => (f.size > 1 ? family(f.unit) : nameOf(nodeMap[f.unit.main])),
+    note: (kind, n) => ({ more: `${p(n)} ›`, parents: T(`parents: ${p(n)} ›`, `માતા-પિતા: ${p(n)} ›`), children: T(`children: ${p(n)} ›`, `સંતાનો: ${p(n)} ›`) }[kind]),
+    up: n => T(`‹ parents on ${p(n)}`, `‹ માતા-પિતા: ${p(n)}`),
+    foot: (n, of) => [opts.titleOn && opts.title, opts.date && chartDate(), T(`page ${n} of ${of}`, `પાનું ${num(n)} / ${num(of)}`)].filter(Boolean).join('  ·  '),
+  };
+  return pages.map(page => pageSVG(page, pages, paper, text));
+}
+
+// Lay the tree out with the printed charts' small boxes
+function withPosterBoxes(aspect, fn) {
+  const usual = { NODE_W, NODE_H, RANK_SEP, ROW_STEP, COUPLE_GAP, GROUP_GAP };
+  ({ NODE_W, NODE_H, RANK_SEP, ROW_STEP, COUPLE_GAP, GROUP_GAP } = { NODE_W: 84, NODE_H: 34, RANK_SEP: 46, ROW_STEP: 80, COUPLE_GAP: 8, GROUP_GAP: 14 });
+  posterAspect = aspect;
+  try { return fn(); }
+  finally { ({ NODE_W, NODE_H, RANK_SEP, ROW_STEP, COUPLE_GAP, GROUP_GAP } = usual); posterAspect = 0; }
+}
+
+function posterSVG(opts, paper) {
+  const M = 40, head = opts.titleOn || opts.date ? 56 : 0;
+  const W = paper.w - 2 * M, H = paper.h - 2 * M - head;
+  const chosen = exportIds(opts), ids = chosen || new Set(layoutNodes.map(n => n.id));
+  const joined = !chosen && generationsLimited() ? offScreenParents(ids) : [];
+  return withPosterBoxes(W / H, () => withLayoutFor(ids, () => {
+    const { width, height } = dGraph.graph();
+    const k = Math.min(W / width, H / height, 1.6);
+    const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${paper.w} ${paper.h}" width="${paper.w}pt" height="${paper.h}pt"><rect width="${paper.w}" height="${paper.h}" fill="#fff"/>`];
+    if (opts.titleOn && opts.title) out.push(printText(M, M + 14, opts.title, { size: 28, bold: true, colour: PRINT.green, anchor: 'start' }));
+    if (opts.date) out.push(printText(paper.w - M, M + 14, chartDate(), { size: 13, colour: PRINT.soft, anchor: 'end' }));
+    out.push(`<g transform="translate(${M + (W - width * k) / 2},${M + head + (H - height * k) / 3}) scale(${k})">`);
+    edgeShapes().forEach(sh => {
+      out.push(`<path d="${sh.d}" fill="none" stroke="${PRINT.line}" stroke-width="${sh.cls === 'edge-spouse' ? 4 : 1.2}"/>`);
+      if (sh.cls === 'edge-spouse') out.push(`<path d="${sh.d}" fill="none" stroke="#fff" stroke-width="2"/>`);   // a double line for a marriage
+    });
+    layoutNodes.forEach(n => {
+      const at = dGraph.node(n.id);
+      const marriedIn = !(kinGraph.parents.get(n.id) || new Set()).size && groupOf[n.id].includes('+') && layoutGroups.find(g => g.key === groupOf[n.id]).home;
+      out.push(printCell(at.x - NODE_W / 2, at.y - NODE_H / 2, NODE_W, NODE_H, chartCell(n.id), marriedIn));
+    });
+    out.push('</g></svg>');
+    return out.join('\n');
+  }, false, joined));
 }
 
 // The selected person, everyone above and below them in a direct line,
@@ -2700,11 +2838,11 @@ function branchIds(id) {
 // Run fn with the layout of a different set of people, then put the
 // on-screen layout back exactly as it was. automatic = ignore arranged
 // positions (they're made for the whole tree).
-function withLayoutFor(ids, fn, automatic) {
+function withLayoutFor(ids, fn, automatic, joined) {
   if (!ids) return fn();
-  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, frameX };
-  try { computeLayout(ids, false, automatic); return fn(); }
-  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, frameX } = snap); }
+  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, layoutStacked, frameX };
+  try { computeLayout(ids, false, automatic, joined); return fn(); }
+  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, layoutStacked, frameX } = snap); }
 }
 
 function exportIds(opts) {
