@@ -351,6 +351,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
         <span data-en="Generations around the selected person" data-gu="પસંદ કરેલ વ્યક્તિની આસપાસની પેઢીઓ">Generations around the selected person</span>
         <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
       </div>
+      <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
       <div class="mi-sep"></div>
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
       <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
@@ -1193,10 +1194,10 @@ function updateArrangeUi() {
   updateToolsDot();
 }
 
-// A dot on "Tools" when something in it is switched on
+// A dot on "Tools" when something in it isn't as it starts out
 function updateToolsDot() {
   const dot = document.getElementById('toolsDot');
-  if (dot) dot.hidden = !(arrangeMode || currentGenDepth < 6);
+  if (dot) dot.hidden = !(arrangeMode || currentGenDepth < 6 || PersonName.nicknames());
 }
 
 function attachDrag(sel) {
@@ -1918,18 +1919,42 @@ function initMenus() {
 }
 initMenus();
 SiteLang.init(document.getElementById('langToggle'));
-SiteLang.onChange(() => {
-  if (G.nodes.length) {
-    updateViewOptions();
-    populateSearchOptions(); updateSearchResults(); populateConnectorsPanel();
-    buildLayout();
-    if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
-    if (lastRelResult && !document.getElementById('relResult').hidden) {
-      ['relA', 'relB'].forEach((id, i) => { const pid = i ? relSel.b : relSel.a; if (pid) { const l = personLabel(nodeMap[pid]); document.getElementById(id).value = l; relLabelToId[l] = pid; } });
-      renderRelated(lastRelResult);
-      if (relPathIds) showRelPath(lastRelResult);
-    }
+// Redraw everything that shows a name, after the language or nickname switch
+function refreshNames() {
+  if (!G.nodes.length) return;
+  updateViewOptions();
+  populateSearchOptions(); updateSearchResults(); populateConnectorsPanel();
+  buildLayout();
+  if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
+  // People already picked in "Are we related?", unless something else has been typed since
+  ['relA', 'relB'].forEach((id, i) => {
+    const input = document.getElementById(id), pid = i ? relSel.b : relSel.a;
+    if (!pid || relLabelToId[input.value] !== pid) return;
+    input.value = personLabel(nodeMap[pid]); relLabelToId[input.value] = pid;
+  });
+  if (lastRelResult && !document.getElementById('relResult').hidden) {
+    renderRelated(lastRelResult);
+    if (relPathIds) showRelPath(lastRelResult);
   }
+}
+
+// ── Nicknames on or off (Tools) ───────────────────────────────
+function showNicknameState() {
+  const btn = document.getElementById('btnNicknames'), on = PersonName.nicknames();
+  btn.setAttribute('aria-checked', String(on));
+  btn.querySelector('.mi-ico').textContent = on ? '☑' : '☐';
+  updateToolsDot();
+}
+function toggleNicknames() {
+  PersonName.setNicknames(!PersonName.nicknames());
+  PersonName.index(G.nodes, G.edges);   // who shares a shown name has changed
+  showNicknameState();
+  refreshNames();
+}
+showNicknameState();
+
+SiteLang.onChange(() => {
+  refreshNames();
   const gv = document.getElementById('genVal');
   if (gv && currentGenDepth >= 6) gv.textContent = SiteLang.t('All', 'બધી');
 });
@@ -2225,7 +2250,7 @@ function attachTypeahead(input, onPick) {
       const name = Translit.hasGu(q) ? guName(n) : nameOf(n);
       const by = displayBirthInfo(n);
       const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
-                    PersonName.homeName(n) && n.first_name && `“${Translit.hasGu(q) || isGu() ? Translit.toGu(n.first_name) : Translit.toLatin(n.first_name)}”`,   // given name, when the home name is shown
+                    PersonName.other(n) && `“${Translit.hasGu(q) || isGu() ? Translit.toGu(PersonName.other(n)) : Translit.toLatin(PersonName.other(n))}”`,   // first name when the nickname is shown, and the other way round
                     relativeTag(n), n.is_stub && T('stub', 'અધૂરી માહિતી')]
         .filter(Boolean).join(' · ');
       li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
