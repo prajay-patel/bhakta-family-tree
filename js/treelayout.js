@@ -6,6 +6,9 @@
  *   spreadRow(items, gap)            → sets item.x so nothing on a row overlaps
  *   placeFromSaved(groups, saved, …) → sets group.x from an arrangement saved
  *                                      earlier, fitting in people it doesn't know
+ *   stackToFitPage(groups, …)        → for a wide tree: sets group.x and group.row
+ *                                      so that brothers and sisters fill several
+ *                                      rows and the tree fits a page
  *
  * links = { parents: [[parent, child]…], spouses: [[a, b]…], siblings: [[a, b]…] }
  */
@@ -169,4 +172,207 @@ function spreadRows(groups, parentKeys, gap) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { treeGenerations, spreadRow, placeFromSaved, spreadRows };
+// ── Wide trees: families stacked in several rows ──────────────
+// With one row per generation, a big family is many times wider than it is
+// tall and can't be printed. Here each couple's children, with everyone below
+// them, are packed side by side until the row is full, and the next brothers
+// and sisters start a new row underneath, joined by a line down the side.
+//
+// Everything is built from blocks: { rows: { row: [{ l, r, grp }…] } }, with
+// rows and x relative to the block's own top person. Blocks are pushed together
+// row by row, so nothing in them can overlap.
+
+function blockOf(grp) {
+  return { rows: { 0: [{ l: -grp.w / 2, r: grp.w / 2, grp }] }, trunks: [] };
+}
+function shiftBlock(b, dRow, dx) {
+  const rows = {};
+  Object.entries(b.rows).forEach(([r, list]) => {
+    rows[+r + dRow] = list.map(s => ({ ...s, l: s.l + dx, r: s.r + dx }));
+  });
+  return { rows, trunks: b.trunks.map(t => ({ ...t, x: t.x + dx })) };
+}
+function addBlock(a, b) {
+  Object.entries(b.rows).forEach(([r, list]) => { a.rows[r] = (a.rows[r] || []).concat(list); });
+  a.trunks = a.trunks.concat(b.trunks);
+  return a;
+}
+const rowLeft  = (b, r) => Math.min(...b.rows[r].map(s => s.l));
+const rowRight = (b, r) => Math.max(...b.rows[r].map(s => s.r));
+const rowsOf   = b => Object.keys(b.rows).map(Number);
+const blockLeft  = b => Math.min(...rowsOf(b).map(r => rowLeft(b, r)));
+const blockRight = b => Math.max(...rowsOf(b).map(r => rowRight(b, r)));
+
+// How far right b has to move to sit clear of a in every row they share
+function clearance(a, b, gap) {
+  const shared = rowsOf(b).filter(r => a.rows[r]);
+  return shared.length ? Math.max(...shared.map(r => rowRight(a, r) + gap - rowLeft(b, r)))
+                       : blockRight(a) + gap - blockLeft(b);
+}
+
+// The free place in a row nearest to `want` for something `w` wide
+function freeSlot(b, row, want, w, gap) {
+  const taken = (b.rows[row] || []).slice().sort((x, y) => x.l - y.l);
+  const fits = x => taken.every(s => x + w / 2 + gap <= s.l + .01 || x - w / 2 - gap >= s.r - .01);
+  return [want, ...taken.flatMap(s => [s.l - gap - w / 2, s.r + gap + w / 2])]
+    .filter(fits).sort((x, y) => Math.abs(x - want) - Math.abs(y - want))[0];
+}
+
+/**
+ * Lay the groups out no wider than about `maxW`. Sets grp.x, grp.row, grp.home
+ * (key of the parents it is drawn under), and grp.trunkX where the children
+ * take more than one row.
+ *   parentKeys = { groupKey: [keys of groups holding a member's parents] }
+ *   inOrder(groups) = the same brothers and sisters, left to right; with
+ *     .keepOrder set on the list when that order is more than a guess
+ *   sideOf(group, parents) = which partner's parents: < 0 the left one's, > 0 the right one's
+ */
+function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW) {
+  const byKey = {}, kids = {};
+  groups.forEach(g => { byKey[g.key] = g; kids[g.key] = []; g.trunkX = undefined; });
+  const parentsOf = g => (parentKeys[g.key] || []).map(k => byKey[k]);
+  groups.forEach(g => parentsOf(g).forEach(p => kids[p.key].push(g)));
+
+  // A couple belongs under one set of parents: the bigger family. The other
+  // set of parents is put beside them, a row up.
+  const reach = {};
+  const everyoneBelow = g => {
+    if (reach[g.key]) return reach[g.key];
+    const seen = new Set(), todo = [g];
+    while (todo.length) { const x = todo.pop(); if (!seen.has(x.key)) { seen.add(x.key); todo.push(...kids[x.key]); } }
+    return (reach[g.key] = seen.size);
+  };
+  const familySize = g => {
+    let most = 0;
+    const seen = new Set(), todo = [g];
+    while (todo.length) {
+      const x = todo.pop();
+      if (seen.has(x.key)) continue;
+      seen.add(x.key);
+      most = Math.max(most, everyoneBelow(x));
+      todo.push(...parentsOf(x));
+    }
+    return most;
+  };
+  const home = {};   // group → the parents it is drawn under
+  groups.forEach(g => {
+    const ps = parentsOf(g);
+    if (ps.length) home[g.key] = ps.map(p => ({ p, n: familySize(p), own: everyoneBelow(p) }))
+      .reduce((a, b) => (b.n > a.n || (b.n === a.n && b.own > a.own) ? b : a)).p;
+  });
+  // Entries that contradict each other can make someone their own ancestor
+  const topOf = g => {
+    const seen = new Set();
+    while (home[g.key] && !seen.has(g.key)) { seen.add(g.key); g = home[g.key]; }
+    return g;
+  };
+  groups.forEach(g => { if (home[g.key] && topOf(g) === g) delete home[g.key]; });
+
+  groups.forEach(g => { g.home = home[g.key] && home[g.key].key; });
+
+  const done = new Set();
+
+  // Side by side while there's room, then a new row. The first line's row is
+  // the row `at`; each block's own top person stands on its line's row.
+  // Unless their order matters, a small family can fill a gap further up.
+  const pack = (blocks, at, keepOrder) => {
+    const lines = [];
+    blocks.forEach(b => {
+      for (const line of keepOrder ? lines.slice(-1) : lines) {
+        const placed = shiftBlock(b, 0, clearance(line, b, gap));
+        const l = Math.min(blockLeft(line), blockLeft(placed)), r = Math.max(blockRight(line), blockRight(placed));
+        if (r - l <= maxW) { addBlock(line, placed); return; }
+      }
+      lines.push(shiftBlock(b, 0, 0));
+    });
+    let next = at;
+    return lines.map((line, i) => {
+      const above = i ? -Math.min(...rowsOf(line)) : 0;   // in-laws' parents need room above
+      const row = next + above;
+      const placed = shiftBlock(line, row, i ? -blockLeft(line) : 0);
+      next = Math.max(...rowsOf(placed)) + 1;
+      return { row, block: placed };
+    });
+  };
+
+  const build = grp => {
+    done.add(grp.key);
+    const mine = inOrder(kids[grp.key].filter(k => home[k.key] === grp && !done.has(k.key)));
+    let block = blockOf(grp);
+    if (mine.length) {
+      const lines = pack(mine.map(withInLaws), 1, mine.keepOrder);
+      const below = lines[0].block;
+      const left = blockLeft(below);
+      lines.slice(1).forEach(({ block: b }) => addBlock(below, shiftBlock(b, 0, left)));
+      if (lines.length > 1) {
+        // Keep a clear strip down the side for the line to the lower rows
+        const last = lines[lines.length - 1].row;
+        const x = Math.min(...rowsOf(below).filter(r => r >= 1 && r <= last).map(r => rowLeft(below, r))) - gap;
+        for (let r = 1; r < last; r++) (below.rows[r] = below.rows[r] || []).push({ l: x - 4, r: x + 4 });
+        below.trunks.push({ grp, x });
+      }
+      const first = below.rows[1].filter(s => s.grp && mine.includes(s.grp)).map(s => (s.l + s.r) / 2);
+      const x = freeSlot(below, 0, (Math.min(...first) + Math.max(...first)) / 2, grp.w, gap);
+      block = addBlock(shiftBlock(block, 0, x), below);
+      block = shiftBlock(block, 0, -x);
+    }
+    // The other parent of these children, with no family of their own on the tree
+    kids[grp.key].flatMap(parentsOf).forEach(o => {
+      if (done.has(o.key) || home[o.key] || !kids[o.key].every(k => home[k.key] === grp)) return;
+      done.add(o.key);
+      const x = freeSlot(block, 0, (grp.w + o.w) / 2 + gap, o.w, gap);
+      addBlock(block, shiftBlock(blockOf(o), 0, x));
+    });
+    return block;
+  };
+
+  // A couple with everyone below them, and beside them the other parents' family
+  const withInLaws = grp => {
+    let block = build(grp);
+    parentsOf(grp).filter(p => p !== home[grp.key]).forEach(p => {
+      const top = topOf(p);
+      if (done.has(top.key)) return;    // already on the tree: just a longer line
+      let family = withInLaws(top);
+      const at = rowsOf(family).find(r => family.rows[r].some(s => s.grp === p));
+      if (at === undefined) return;
+      family = shiftBlock(family, -1 - at, 0);
+      const toRight = clearance(block, family, gap);
+      const toLeft  = clearance(family, block, gap);
+      const placed = sideOf(grp, p) > 0 ? shiftBlock(family, 0, toRight) : shiftBlock(family, 0, -toLeft);
+      block = addBlock(block, placed);
+    });
+    return block;
+  };
+
+  const tops = groups.filter(g => !home[g.key])
+    .sort((a, b) => everyoneBelow(b) - everyoneBelow(a) || a.autoX - b.autoX);
+  const blocks = [];
+  tops.forEach(g => { if (!done.has(g.key)) blocks.push(withInLaws(g)); });
+  groups.forEach(g => { if (!done.has(g.key)) blocks.push(withInLaws(g)); });
+
+  pack(blocks, 0).forEach(({ block }) => {
+    Object.entries(block.rows).forEach(([r, list]) => list.forEach(s => {
+      if (s.grp) { s.grp.x = (s.l + s.r) / 2; s.grp.row = +r; }
+    }));
+    block.trunks.forEach(t => { t.grp.trunkX = t.x; });
+  });
+  const top = Math.min(...groups.map(g => g.row));
+  groups.forEach(g => { g.row -= top; });
+}
+
+// Try several widths and keep the one that comes out largest on a landscape page
+function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) {
+  const widest = Math.max(...groups.map(g => g.w));
+  const total = groups.reduce((s, g) => s + g.w + gap, 0);
+  let best = null;
+  for (let w = Math.max(widest, Math.sqrt(total * rowH * aspect) * .7); ; w *= 1.12) {
+    stackFamilies(groups, parentKeys, inOrder, sideOf, gap, w);
+    const left = Math.min(...groups.map(g => g.x - g.w / 2)), right = Math.max(...groups.map(g => g.x + g.w / 2));
+    const size = Math.max(right - left, (Math.max(...groups.map(g => g.row)) + 1) * rowH * aspect);
+    if (!best || size < best.size * .98) best = { size, at: groups.map(g => [g.x, g.row, g.trunkX]) };
+    if (w > total) break;
+  }
+  groups.forEach((g, i) => { [g.x, g.row, g.trunkX] = best.at[i]; });
+}
+
+if (typeof module !== 'undefined') module.exports = { treeGenerations, spreadRow, placeFromSaved, spreadRows, stackFamilies, stackToFitPage };

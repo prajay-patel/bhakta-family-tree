@@ -887,6 +887,7 @@ const NODE_W = 140, NODE_H = 46;
 let layoutNodes = [], layoutEdges = [], dGraph;
 let generationOf = {};       // person id → generation row, worked out once from the whole tree
 let layoutArranged = false;  // whole tree on screen, so arranged positions apply
+let layoutStacked = false;   // too wide for one row per generation, so families fill several rows
 let frameX = 0;              // on-screen x + frameX = the x that is saved
 
 // [from, to] pairs by kind, for js/treelayout.js
@@ -991,8 +992,21 @@ function computeLayout(visibleIds, keepView, automatic) {
     grp.members = keyed.sort((a, b) => a.k - b.k).map(m => m.id);
   });
 
+  // A generation wider than this fills several rows instead (js/treelayout.js)
+  const rowW = {};
+  layoutGroups.forEach(grp => { rowW[grp.row] = (rowW[grp.row] || 0) + grp.w + GROUP_GAP; });
+  layoutStacked = Math.max(0, ...Object.values(rowW)) > MAX_ROW_W;
+
   const slot = (grp, id) => memberOffset(grp, grp.members.indexOf(id));
-  if (hasShared) {
+  layoutGroups.forEach(grp => { grp.trunkX = grp.home = undefined; });
+  if (layoutStacked) {
+    const order = layoutArranged ? Object.assign({}, sharedLayout.order, loadManualOrder()) : {};
+    const sideOf = (grp, parents) => {
+      const i = grp.members.findIndex(id => (parentsOf[id] || []).includes(parents.key));
+      return i - (grp.members.length - 1) / 2;
+    };
+    stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, PAGE_ASPECT);
+  } else if (hasShared) {
     placeFromSaved(layoutGroups, saved, slot, parentKeys, GROUP_GAP);
   } else {
     layoutGroups.forEach(grp => {
@@ -1013,6 +1027,8 @@ function computeLayout(visibleIds, keepView, automatic) {
 const RANK_SEP   = 60;
 const ROW_STEP   = NODE_H + RANK_SEP;   // vertical distance between generations
 const COUPLE_GAP = 26;                  // horizontal gap between partners
+const MAX_ROW_W  = 2400;                // widest generation (about 14 people) kept on one row
+const PAGE_ASPECT = 4 / 3;              // a landscape page inside its margins
 const GROUP_GAP  = 28;                  // smallest gap between neighbours who aren't partners
 let layoutGroups = [], groupOf = {};
 
@@ -1036,6 +1052,23 @@ function buildSpouseGroups() {
     members.forEach(id => { groupOf[id] = key; });
     return { key, members };
   });
+}
+
+// Brothers and sisters, left to right: as arranged, else as saved when each
+// generation was one row, then anyone new. Birth order when that's all there is.
+function siblingOrder(list, order, saved) {
+  const mean = (grp, from) => {
+    const xs = grp.members.map(id => from[id]).filter(Number.isFinite);
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  };
+  const from = list.some(g => mean(g, order) !== null) ? order : saved;
+  const placed = list.filter(g => mean(g, from) !== null).sort((a, b) => mean(a, from) - mean(b, from));
+  const rest = list.filter(g => mean(g, from) === null);
+  const born = g => birthYearOf(nodeMap[g.members.find(id => G.edges.some(e =>
+    (e.type || '') === 'child_of' && (e.source || e.from) === id)) || g.members[0]]);
+  const allBorn = rest.every(born);
+  if (allBorn) rest.sort((a, b) => born(a) - born(b));
+  return Object.assign(placed.concat(rest), { keepOrder: from === order || !rest.length || (!placed.length && allBorn) });
 }
 
 // How far a couple's i-th member sits from the couple's centre
@@ -1063,11 +1096,12 @@ function normaliseBounds(keepView) {
     minX = Math.min(minX, d.x - NODE_W / 2); maxX = Math.max(maxX, d.x + NODE_W / 2);
     minY = Math.min(minY, d.y - NODE_H / 2); maxY = Math.max(maxY, d.y + NODE_H / 2);
   });
+  layoutGroups.forEach(grp => { if (grp.trunkX !== undefined) minX = Math.min(minX, grp.trunkX); });
   if (!isFinite(minX)) { minX = minY = maxX = maxY = 0; }
   frameX = minX;
   if (minX || minY) {
     dGraph.nodes().forEach(id => { const d = dGraph.node(id); d.x -= minX; d.y -= minY; });
-    layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; });
+    layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; if (grp.trunkX !== undefined) grp.trunkX -= minX; });
     if (keepView && !needsCenter && zoom) {
       transform = transform.translate(minX, minY);
       d3.select('#tree').call(zoom.transform, transform);
@@ -1086,13 +1120,17 @@ function normaliseBounds(keepView) {
 //   • the shared layout, data/layout.json in the repository — what every
 //     visitor starts with. "Save as everyone's layout" downloads it.
 //   • this browser's own changes (localStorage), applied on top.
+// When the tree is too wide for one row per generation, places along a row
+// mean nothing. Dragging then changes the order of brothers and sisters, kept
+// separately in the same two layers.
 const LAYOUT_KEY = 'bft-layout-v2';
+const ORDER_KEY = 'bft-order-v1';
 // Until December 2026 both layers held shifts from the automatic layout,
 // which went wrong whenever the tree changed. A browser's old arrangement is
 // kept but not applied; Tools → "Use my earlier arrangement" brings it back.
 const OLD_LAYOUT_KEY = 'bft-layout-v1';
 let arrangeMode = false;
-let sharedLayout = { positions: {}, oldShifts: {} };
+let sharedLayout = { positions: {}, order: {}, oldShifts: {} };
 
 function numbersOnly(obj) {
   return Object.fromEntries(Object.entries(obj && typeof obj === 'object' ? obj : {}).filter(([, v]) => Number.isFinite(v)));
@@ -1103,7 +1141,7 @@ async function loadSharedLayout() {
     const res = await fetch('data/layout.json', { cache: 'no-cache' });
     if (!res.ok) return;
     const j = await res.json();
-    sharedLayout = { positions: numbersOnly(j.positions), oldShifts: numbersOnly(j.v1_shifts) };
+    sharedLayout = { positions: numbersOnly(j.positions), order: numbersOnly(j.order), oldShifts: numbersOnly(j.v1_shifts) };
   } catch (e) { /* no shared layout yet — automatic layout */ }
 }
 
@@ -1111,13 +1149,21 @@ async function loadSharedLayout() {
 // tree, so that it has a place for everyone.
 function saveSharedLayout() {
   if (!layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
-  const positions = {};
-  layoutNodes.forEach(n => { positions[n.id] = Math.round(dGraph.node(n.id).x + frameX); });
+  let { positions, order } = sharedLayout;
+  if (layoutStacked) {
+    order = {};
+    layoutGroups.slice().sort((a, b) => a.y - b.y || a.x - b.x)
+      .forEach((grp, i) => grp.members.forEach(id => { order[id] = i; }));
+  } else {
+    positions = {};
+    layoutNodes.forEach(n => { positions[n.id] = Math.round(dGraph.node(n.id).x + frameX); });
+  }
   const file = {
     version: 2,
     saved: new Date().toISOString().slice(0, 10),
-    help: "Shared starting layout for the tree viewer. Commit this file to the repository as data/layout.json. positions: person id → place along their generation row, in pixels. People not listed are fitted in beside their family. v1_shifts is only used to bring back arrangements saved in a browser before December 2026.",
+    help: "Shared starting layout for the tree viewer. Commit this file to the repository as data/layout.json. positions: person id → place along their generation row, in pixels. People not listed are fitted in beside their family. order: person id → place among their brothers and sisters, used once a generation takes more than one row. v1_shifts is only used to bring back arrangements saved in a browser before December 2026.",
     positions,
+    order,
     v1_shifts: sharedLayout.oldShifts
   };
   downloadBlob(new Blob([JSON.stringify(file, null, 1) + '\n'], { type: 'application/json' }), 'layout.json');
@@ -1135,6 +1181,10 @@ function readStored(key) {
   catch (e) { return {}; }
 }
 function loadManualLayout() { return numbersOnly(readStored(LAYOUT_KEY)); }
+function loadManualOrder() { return numbersOnly(readStored(ORDER_KEY)); }
+function saveManualOrder(obj) {
+  try { localStorage.setItem(ORDER_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked */ }
+}
 function saveManualLayout(obj) {
   try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked */ }
 }
@@ -1174,7 +1224,9 @@ function useOldArrangement() {
 function toggleArrange() {
   arrangeMode = !arrangeMode;
   if (arrangeMode) toast(layoutArranged
-    ? T('Drag people left or right — couples move together', 'લોકોને ડાબે કે જમણે ખેંચો — યુગલ સાથે ખસે છે')
+    ? layoutStacked
+    ? T('Drag someone beside a brother or sister to change their order — their family moves too', 'ક્રમ બદલવા કોઈને તેમના ભાઈ કે બહેનની બાજુમાં ખેંચો — તેમનો પરિવાર પણ સાથે ખસે છે')
+    : T('Drag people left or right — couples move together', 'લોકોને ડાબે કે જમણે ખેંચો — યુગલ સાથે ખસે છે')
     : showEveryoneFirst(), 4000);
   render();
   updateArrangeUi();
@@ -1182,8 +1234,9 @@ function toggleArrange() {
 
 function resetArrangement() {
   saveManualLayout({});
+  saveManualOrder({});
   buildLayout();
-  toast(Object.keys(sharedLayout.positions).length
+  toast(Object.keys({ ...sharedLayout.positions, ...sharedLayout.order }).length
     ? T('Back to the shared layout', 'બધા માટેની ગોઠવણ પર પાછા')
     : T('Layout reset', 'ગોઠવણ પહેલા જેવી કરી'));
 }
@@ -1192,7 +1245,7 @@ function updateArrangeUi() {
   const btn = document.getElementById('btnArrange');
   const reset = document.getElementById('btnResetLayout');
   if (btn) btn.classList.toggle('active', arrangeMode);
-  const changed = Object.keys(loadManualLayout()).length > 0;
+  const changed = Object.keys({ ...loadManualLayout(), ...loadManualOrder() }).length > 0;
   if (reset) reset.hidden = !changed;
   const old = document.getElementById('btnOldLayout');
   if (old) old.hidden = changed || !hasOldArrangement();
@@ -1219,12 +1272,13 @@ function attachDrag(sel) {
     })
     .on('drag', function (ev) {
       const grp = this.__grp;
-      placeGroup(grp, grp.x + ev.dx, grp.y);   // along the row only
+      placeGroup(grp, grp.x + ev.dx, grp.y + (layoutStacked ? ev.dy : 0));   // else along the row only
       redrawMoved(grp);
     })
     .on('end', function () {
       const grp = this.__grp;
       d3.selectAll('.node-g.dragging').classed('dragging', false);
+      if (layoutStacked) { dropAmongSiblings(grp); buildLayout(); return; }
       // Keep a personal change only where it differs from the shared layout
       const own = loadManualLayout();
       grp.members.forEach(id => {
@@ -1235,6 +1289,19 @@ function attachDrag(sel) {
       saveManualLayout(own);
       buildLayout();
     }));
+}
+
+// Dropped beside a brother or sister: that's their new place in the family
+function dropAmongSiblings(grp) {
+  const others = layoutGroups.filter(g => g !== grp && g.home && g.home === grp.home)
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+  if (!others.length) { toast(T('No brothers or sisters to move past', 'ક્રમ બદલવા માટે કોઈ ભાઈ-બહેન નથી')); return; }
+  const far = g => Math.hypot(g.x - grp.x, g.y - grp.y);
+  const near = others.reduce((a, b) => (far(b) < far(a) ? b : a));
+  others.splice(others.indexOf(near) + (grp.x > near.x ? 1 : 0), 0, grp);
+  const own = loadManualOrder();
+  others.forEach((g, i) => g.members.forEach(id => { own[id] = i; }));
+  saveManualOrder(own);
 }
 
 // Move a dragged couple's boxes and the lines attached to them, without
@@ -1452,28 +1519,48 @@ function edgeShapes() {
     const startY = throughBox ? y + NODE_H / 2 : y;
     const kids = f.children.map(id => ({ id, d: pos(id) }));
     const below = kids.every(k => k.d.y - NODE_H / 2 > y + NODE_H / 2 + 4);
-    const xs = kids.map(k => k.d.x).concat(x);
-    return { ...f, x, y, startY, kids, below, left: Math.min(...xs), right: Math.max(...xs) };
+    return { ...f, x, y, startY, kids, below };
   });
 
-  // Assign lanes per generation gap so overlapping bars are offset
+  // Each family has a bar just under the parents. When the children take
+  // several rows, a line runs from it down the side to a bar over each
+  // lower row.
+  const bars = [];
+  fams.filter(f => f.below).forEach(f => {
+    const grp = layoutGroups.find(g => g.key === groupOf[f.parents[0]]);
+    const trunkX = grp.trunkX;
+    const lower = trunkX === undefined ? [] : f.kids.filter(k => k.d.y > f.y + ROW_STEP + 1
+      && layoutGroups.find(g => g.key === groupOf[k.id]).home === grp.key);
+    const add = (y, kids, x) => {
+      const xs = kids.map(k => k.d.x).concat(x);
+      const bar = { f, y, kids, left: Math.min(...xs), right: Math.max(...xs) };
+      bars.push(bar);
+      return bar;
+    };
+    f.top = add(f.y, f.kids.filter(k => !lower.includes(k)), lower.length ? [f.x, trunkX] : [f.x]);
+    f.trunkX = trunkX;
+    f.lowerBars = [...new Set(lower.map(k => k.d.y))].sort((p, q) => p - q)
+      .map(y => add(y - ROW_STEP, lower.filter(k => k.d.y === y), [trunkX]));
+  });
+
+  // Assign lanes per gap between rows so overlapping bars are offset
   const rows = {};
-  fams.filter(f => f.below).forEach(f => { (rows[Math.round(f.y)] = rows[Math.round(f.y)] || []).push(f); });
+  bars.forEach(b => { (rows[Math.round(b.y)] = rows[Math.round(b.y)] || []).push(b); });
   Object.values(rows).forEach(list => {
     list.sort((a, b) => a.left - b.left);
     const laneEnds = [];
-    list.forEach(f => {
-      let lane = laneEnds.findIndex(r => r < f.left - 6);
+    list.forEach(b => {
+      let lane = laneEnds.findIndex(r => r < b.left - 6);
       if (lane === -1) { lane = laneEnds.length; laneEnds.push(0); }
-      laneEnds[lane] = f.right;
-      f.lane = lane;
+      laneEnds[lane] = b.right;
+      b.lane = lane;
     });
     const n = laneEnds.length;
-    list.forEach(f => {
-      const gapTop = f.y + NODE_H / 2;
-      const gapBottom = Math.min(...f.kids.map(k => k.d.y - NODE_H / 2));
-      const mid = gapTop + Math.min(RANK_SEP, gapBottom - gapTop) / 2;
-      f.busY = Math.max(gapTop + 6, Math.min(gapBottom - 8, mid + (f.lane - (n - 1) / 2) * LANE_STEP));
+    list.forEach(b => {
+      const gapTop = b.y + NODE_H / 2;
+      const gapBottom = Math.min(gapTop + RANK_SEP, ...b.kids.map(k => k.d.y - NODE_H / 2));
+      const mid = (gapTop + gapBottom) / 2;
+      b.busY = Math.max(gapTop + 6, Math.min(gapBottom - 8, mid + (b.lane - (n - 1) / 2) * LANE_STEP));
     });
   });
 
@@ -1485,10 +1572,13 @@ function edgeShapes() {
         cls: 'edge-parent', d: computeParentChildPath(pos(pId), k.d), ids: [pId, k.id], marker: true })));
       return;
     }
+    const across = b => `M${b.left},${b.busY} H${b.right}`;
     shapes.push({ cls: 'edge-parent', marker: false, ids: f.parents.concat(f.children),
-      d: `M${f.x},${f.startY} V${f.busY} M${f.left},${f.busY} H${f.right}` });
-    f.kids.forEach(k => shapes.push({ cls: 'edge-parent', marker: true, ids: f.parents.concat(k.id),
-      d: `M${k.d.x},${f.busY} V${k.d.y - NODE_H / 2}` }));
+      d: `M${f.x},${f.startY} V${f.top.busY} ${across(f.top)}` });
+    f.lowerBars.forEach((b, i) => shapes.push({ cls: 'edge-parent', marker: false, ids: f.parents.concat(b.kids.map(k => k.id)),
+      d: `M${f.trunkX},${(f.lowerBars[i - 1] || f.top).busY} V${b.busY} ${across(b)}` }));
+    [f.top, ...f.lowerBars].forEach(b => b.kids.forEach(k => shapes.push({ cls: 'edge-parent', marker: true, ids: f.parents.concat(k.id),
+      d: `M${k.d.x},${b.busY} V${k.d.y - NODE_H / 2}` })));
   });
   return shapes;
 }
