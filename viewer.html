@@ -353,6 +353,7 @@ svg#tree{width:100%;height:100%;display:block}
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
       <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
       <button class="mi" role="menuitem" id="btnResetLayout" onclick="resetArrangement()" hidden><span class="mi-ico">↺</span><span data-en="Reset layout" data-gu="ગોઠવણ પહેલા જેવી કરો">Reset layout</span></button>
+      <button class="mi" role="menuitem" id="btnOldLayout" onclick="useOldArrangement()" hidden><span class="mi-ico">⟲</span><span data-en="Use my earlier arrangement" data-gu="મારી પહેલાની ગોઠવણ વાપરો">Use my earlier arrangement</span></button>
       <div class="mi-sep"></div>
       <button class="mi" role="menuitem" onclick="openExport()"><span class="mi-ico">↓</span><span data-en="Download or print…" data-gu="ડાઉનલોડ કે છાપો…">Download or print…</span></button>
     </div>
@@ -507,7 +508,7 @@ svg#tree{width:100%;height:100%;display:block}
         <label class="sp-check"><input type="checkbox" id="exLegend" checked/><span data-en="Key (what the boxes and lines mean)" data-gu="સંકેત (ખાનાં અને રેખાઓનો અર્થ)">Key (what the boxes and lines mean)</span></label>
         <label class="sp-check"><input type="checkbox" id="exTheme"/><span data-en="Use my colour scheme" data-gu="મારી રંગ યોજના વાપરો">Use my colour scheme</span></label>
       </div>
-      <p class="sp-hint" data-en="Your arrangement (Tools → Arrange) is used for what's on screen and the whole tree. A branch is laid out on its own." data-gu="તમારી ગોઠવણ (સાધનો → ગોઠવો) સ્ક્રીન પરના અને આખા વૃક્ષ માટે વપરાય છે. શાખા અલગથી ગોઠવાય છે.">Your arrangement (Tools → Arrange) is used for what's on screen and the whole tree. A branch is laid out on its own.</p>
+      <p class="sp-hint" data-en="Your arrangement (Tools → Arrange) is used for the whole tree. Searches and branches are laid out on their own." data-gu="તમારી ગોઠવણ (સાધનો → ગોઠવો) આખા વૃક્ષ માટે વપરાય છે. શોધ અને શાખા અલગથી ગોઠવાય છે.">Your arrangement (Tools → Arrange) is used for the whole tree. Searches and branches are laid out on their own.</p>
       <div class="sp-actions">
         <button class="sp-btn primary" onclick="runExport()">↓ <span data-en="Download" data-gu="ડાઉનલોડ">Download</span></button>
       </div>
@@ -606,6 +607,7 @@ svg#tree{width:100%;height:100%;display:block}
 <script src="js/unlock.js"></script>
 <script src="js/kinterms.js"></script>
 <script src="js/kinship.js"></script>
+<script src="js/treelayout.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
 const DECODE_KEY = 137;
@@ -724,6 +726,7 @@ async function loadData() {
       nodeMap = {};
       G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
       document.getElementById('emptyState').style.display = 'none';
+      generationOf = treeGenerations(G.nodes.map(n => n.id), familyLinks(G.edges));
       computeNodeDegrees();
       populateSearchOptions();
       populateConnectorsPanel();
@@ -732,6 +735,7 @@ async function loadData() {
       initZoom();
       await loadSharedLayout();
       buildLayout();  // buildLayout calls render() then centerGraph()
+      mentionOldArrangement();
       // viewer.html?focus=<id> — opened from the family map
       const focusId = new URLSearchParams(location.search).get('focus');
       if (focusId && nodeMap[focusId]) focusOnNode(focusId);
@@ -857,9 +861,25 @@ function panToNode(id) {
   d3.select('#tree').transition().duration(400).call(zoom.transform, t);
 }
 
-// ── Dagre layout ──────────────────────────────────────────────
+// ── Layout ──────────────────────────────────────────────
 const NODE_W = 140, NODE_H = 46;
 let layoutNodes = [], layoutEdges = [], dGraph;
+let generationOf = {};       // person id → generation row, worked out once from the whole tree
+let layoutArranged = false;  // whole tree on screen, so arranged positions apply
+let frameX = 0;              // on-screen x + frameX = the x that is saved
+
+// [from, to] pairs by kind, for js/treelayout.js
+function familyLinks(edges) {
+  const links = { parents: [], spouses: [], siblings: [] };
+  edges.forEach(e => {
+    const type = e.type || 'parent_of', a = e.source || e.from, b = e.target || e.to;
+    if (type.includes('spouse')) links.spouses.push([a, b]);
+    else if (type.includes('sibling')) links.siblings.push([a, b]);
+    else if (type.includes('parent_of')) links.parents.push([a, b]);
+    else if (type.includes('child_of')) links.parents.push([b, a]);
+  });
+  return links;
+}
 
 function buildLayout() {
   // Filter nodes by branch and generation depth
@@ -887,59 +907,84 @@ function computeLayout(visibleIds, keepView, automatic) {
   // top row and drags their partner with them.
   layoutGroups = buildSpouseGroups();
 
-  const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: 'TB', nodesep: 28, ranksep: RANK_SEP, edgesep: 10 });
-  g.setDefaultEdgeLabel(() => ({}));
+  // Generation rows come from the whole tree, so people keep their row
+  // whatever is being shown; rows with nobody in them are closed up.
+  const rowsShown = [...new Set(layoutNodes.map(n => generationOf[n.id]))].sort((a, b) => a - b);
+  const byKey = {};
   layoutGroups.forEach(grp => {
-    g.setNode(grp.key, { width: groupWidth(grp.members.length), height: NODE_H });
+    byKey[grp.key] = grp;
+    grp.row = rowsShown.indexOf(generationOf[grp.members[0]]);
+    grp.w = groupWidth(grp.members.length);
   });
-  // Parent → child links between couples drive the generation rows.
+
+  // Dagre works out the left-to-right order. minlen holds each couple to
+  // its generation row.
+  const g = new dagre.graphlib.Graph();
+  g.setGraph({ rankdir: 'TB', nodesep: GROUP_GAP, ranksep: RANK_SEP, edgesep: 10 });
+  g.setDefaultEdgeLabel(() => ({}));
+  layoutGroups.forEach(grp => g.setNode(grp.key, { width: grp.w, height: NODE_H }));
+  const parentsOf = {}, parentKeys = {};
   layoutEdges.forEach(e => {
     if ((e.type || 'parent_of') !== 'parent_of') return;
-    const gp = groupOf[e.source || e.from], gc = groupOf[e.target || e.to];
+    const p = e.source || e.from, c = e.target || e.to;
+    const gp = groupOf[p], gc = groupOf[c];
     if (!gp || !gc || gp === gc) return;
+    (parentsOf[c] = parentsOf[c] || []).push(gp);
+    const keys = parentKeys[gc] = parentKeys[gc] || [];
+    if (!keys.includes(gp)) keys.push(gp);
     const existing = g.edge(gp, gc);
     if (existing) existing.weight += 1;
-    else g.setEdge(gp, gc, { weight: 1, minlen: 1 });
+    else g.setEdge(gp, gc, { weight: 1, minlen: Math.max(1, byKey[gc].row - byKey[gp].row) });
   });
   dagre.layout(g);
+  layoutGroups.forEach(grp => { grp.autoX = g.node(grp.key).x; });
 
-  // ── 2. Expand each couple back into individual people ──
+  // ── 2. Positions along each row ──
+  // The whole tree uses the arrangement: the shared layout everyone sees
+  // (data/layout.json), then this viewer's own changes on top. Searches,
+  // one side of the family and branches are laid out on their own.
+  layoutArranged = !automatic && layoutNodes.length === G.nodes.length;
+  const own = layoutArranged ? loadManualLayout() : {};
+  const shared = layoutArranged ? sharedLayout.positions : {};
+  const hasShared = Object.keys(shared).length > 0;
+  const saved = Object.assign({}, shared, own);
+
   // Order partners so each sits on the side nearest their own parents,
-  // which keeps the lines up to each family from crossing.
-  const parentsOf = {};
-  layoutEdges.forEach(e => {
-    if ((e.type || 'parent_of') !== 'parent_of') return;
-    const c = e.target || e.to;
-    (parentsOf[c] = parentsOf[c] || []).push(e.source || e.from);
+  // which keeps the lines up to each family from crossing — unless they
+  // were all arranged already.
+  const groupX = grp => {
+    const xs = hasShared ? grp.members.map(id => saved[id]).filter(Number.isFinite) : [grp.autoX];
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  };
+  layoutGroups.forEach(grp => {
+    const arranged = grp.members.every(id => Number.isFinite(saved[id]));
+    const centre = groupX(grp) ?? grp.autoX;
+    const keyed = grp.members.map((id, i) => {
+      if (arranged) return { id, k: saved[id] };
+      const xs = (parentsOf[id] || []).map(k => groupX(byKey[k])).filter(x => x !== null);
+      // Partners who married in (no parents shown) take the couple's
+      // centre as their key, so they land on the side away from their
+      // partner's parents and the line up to that family stays clear.
+      return { id, k: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : centre + 0.5 + i * 0.01 };
+    });
+    grp.members = keyed.sort((a, b) => a.k - b.k).map(m => m.id);
   });
+
+  const slot = (grp, id) => memberOffset(grp, grp.members.indexOf(id));
+  if (hasShared) {
+    placeFromSaved(layoutGroups, saved, slot, parentKeys, GROUP_GAP);
+  } else {
+    layoutGroups.forEach(grp => {
+      const at = grp.members.filter(id => Number.isFinite(own[id])).map(id => own[id] - slot(grp, id));
+      grp.want = at.length ? at.reduce((a, b) => a + b, 0) / at.length : grp.autoX;
+    });
+    spreadRows(layoutGroups, {}, GROUP_GAP);
+  }
+
+  // ── 3. Expand each couple back into individual people ──
   dGraph = new dagre.graphlib.Graph();
   dGraph.setGraph({});
-  layoutGroups.forEach(grp => {
-    const gn = g.node(grp.key);
-    const sideKey = id => {
-      const ps = (parentsOf[id] || []).map(p => groupOf[p]).filter(k => k && k !== grp.key);
-      return ps.length ? ps.reduce((s, k) => s + g.node(k).x, 0) / ps.length : null;
-    };
-    const keyed = grp.members.map((id, i) => ({ id, i, k: sideKey(id) }));
-    // Partners who married in (no parents shown) take the couple's
-    // centre as their key, so they land on the side away from their
-    // partner's parents and the line up to that family stays clear.
-    keyed.forEach(m => { if (m.k === null) m.k = gn.x + 0.5 + m.i * 0.01; });
-    keyed.sort((a, b) => a.k - b.k);
-    grp.members = keyed.map(m => m.id);
-    grp.autoX = gn.x; grp.autoY = gn.y;
-    placeGroup(grp, gn.x, gn.y);
-  });
-
-  // ── 3. Apply arranged positions: the shared layout everyone sees
-  // (data/layout.json), then this viewer's own changes on top ──
-  const offsets = automatic ? {} : effectiveOffsets();
-  layoutGroups.forEach(grp => {
-    const o = offsets[grp.key];
-    if (o) placeGroup(grp, grp.autoX + (o.dx || 0), grp.autoY + (o.dr || 0) * ROW_STEP);
-  });
-
+  layoutGroups.forEach(grp => placeGroup(grp, grp.x, NODE_H / 2 + grp.row * ROW_STEP));
   normaliseBounds(keepView);
 }
 
@@ -947,6 +992,7 @@ function computeLayout(visibleIds, keepView, automatic) {
 const RANK_SEP   = 60;
 const ROW_STEP   = NODE_H + RANK_SEP;   // vertical distance between generations
 const COUPLE_GAP = 26;                  // horizontal gap between partners
+const GROUP_GAP  = 28;                  // smallest gap between neighbours who aren't partners
 let layoutGroups = [], groupOf = {};
 
 function groupWidth(n) { return n * NODE_W + (n - 1) * COUPLE_GAP; }
@@ -971,11 +1017,15 @@ function buildSpouseGroups() {
   });
 }
 
+// How far a couple's i-th member sits from the couple's centre
+function memberOffset(grp, i) {
+  return (NODE_W - groupWidth(grp.members.length)) / 2 + i * (NODE_W + COUPLE_GAP);
+}
+
 function placeGroup(grp, cx, cy) {
-  const left = cx - groupWidth(grp.members.length) / 2;
   grp.x = cx; grp.y = cy;
   grp.members.forEach((id, i) => {
-    const x = left + NODE_W / 2 + i * (NODE_W + COUPLE_GAP);
+    const x = cx + memberOffset(grp, i);
     const dn = dGraph.node(id);
     if (dn) { dn.x = x; dn.y = cy; }
     else dGraph.setNode(id, { x, y: cy, width: NODE_W, height: NODE_H });
@@ -993,9 +1043,10 @@ function normaliseBounds(keepView) {
     minY = Math.min(minY, d.y - NODE_H / 2); maxY = Math.max(maxY, d.y + NODE_H / 2);
   });
   if (!isFinite(minX)) { minX = minY = maxX = maxY = 0; }
+  frameX = minX;
   if (minX || minY) {
     dGraph.nodes().forEach(id => { const d = dGraph.node(id); d.x -= minX; d.y -= minY; });
-    layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; grp.autoX -= minX; grp.autoY -= minY; });
+    layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; });
     if (keepView && !needsCenter && zoom) {
       transform = transform.translate(minX, minY);
       d3.select('#tree').call(zoom.transform, transform);
@@ -1006,71 +1057,104 @@ function normaliseBounds(keepView) {
 }
 
 // ── Manual arrangement ────────────────────────────────────────
-// In Arrange mode people can be dragged. A couple moves together, and
-// on release it snaps to the nearest generation row. Positions are
-// offsets from the automatic layout, so they survive the tree being
-// updated. Two layers:
+// In Arrange mode people can be dragged along their generation row; a
+// couple moves together. What's saved is each person's place along the row,
+// by person id, so it survives the tree being updated: people the
+// arrangement doesn't know yet are fitted in beside their family, and
+// nobody is ever drawn on top of anyone else (js/treelayout.js). Two layers:
 //   • the shared layout, data/layout.json in the repository — what every
 //     visitor starts with. "Save as everyone's layout" downloads it.
 //   • this browser's own changes (localStorage), applied on top.
-const LAYOUT_KEY = 'bft-layout-v1';
+const LAYOUT_KEY = 'bft-layout-v2';
+// Until December 2026 both layers held shifts from the automatic layout,
+// which went wrong whenever the tree changed. A browser's old arrangement is
+// kept but not applied; Tools → "Use my earlier arrangement" brings it back.
+const OLD_LAYOUT_KEY = 'bft-layout-v1';
 let arrangeMode = false;
-let sharedLayout = { offsets: {} };
+let sharedLayout = { positions: {}, oldShifts: {} };
+
+function numbersOnly(obj) {
+  return Object.fromEntries(Object.entries(obj && typeof obj === 'object' ? obj : {}).filter(([, v]) => Number.isFinite(v)));
+}
 
 async function loadSharedLayout() {
   try {
     const res = await fetch('data/layout.json', { cache: 'no-cache' });
     if (!res.ok) return;
     const j = await res.json();
-    const offsets = {};
-    Object.entries((j && j.offsets) || {}).forEach(([k, o]) => {
-      const dx = Number(o && o.dx), dr = Number(o && o.dr);
-      if (Number.isFinite(dx) && Number.isFinite(dr)) offsets[k] = { dx: Math.round(dx), dr: Math.round(dr) };
-    });
-    sharedLayout = { saved: j.saved || '', offsets };
+    sharedLayout = { positions: numbersOnly(j.positions), oldShifts: numbersOnly(j.v1_shifts) };
   } catch (e) { /* no shared layout yet — automatic layout */ }
 }
 
-function effectiveOffsets() {
-  return Object.assign({}, sharedLayout.offsets, loadManualLayout());
-}
-
 // Download what's on screen now as data/layout.json. Only from the whole
-// tree: a filtered view lays couples out differently, so offsets saved
-// from it wouldn't line up for everyone else.
+// tree, so that it has a place for everyone.
 function saveSharedLayout() {
-  if (getVisibleIds().size !== G.nodes.length) {
-    toast(T('Show everyone first (View: Everyone, no search) — the shared layout is saved from the whole tree',
-            'પહેલા બધાને બતાવો (દૃશ્ય: બધા, શોધ વગર) — બધા માટેની ગોઠવણ આખા વૃક્ષ પરથી સચવાય છે'), 6000);
-    return;
-  }
-  const offsets = {};
-  layoutGroups.forEach(grp => {
-    const dx = Math.round(grp.x - grp.autoX), dr = Math.round((grp.y - grp.autoY) / ROW_STEP);
-    if (dr || Math.abs(dx) > 2) offsets[grp.key] = { dx, dr };
-  });
+  if (!layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
+  const positions = {};
+  layoutNodes.forEach(n => { positions[n.id] = Math.round(dGraph.node(n.id).x + frameX); });
   const file = {
-    version: 1,
+    version: 2,
     saved: new Date().toISOString().slice(0, 10),
-    help: 'Shared starting layout for the tree viewer. Commit this file to the repository as data/layout.json. Keys are person ids of a couple; dx is a sideways shift in pixels, dr a shift in generation rows.',
-    offsets
+    help: "Shared starting layout for the tree viewer. Commit this file to the repository as data/layout.json. positions: person id → place along their generation row, in pixels. People not listed are fitted in beside their family. v1_shifts is only used to bring back arrangements saved in a browser before December 2026.",
+    positions,
+    v1_shifts: sharedLayout.oldShifts
   };
   downloadBlob(new Blob([JSON.stringify(file, null, 1) + '\n'], { type: 'application/json' }), 'layout.json');
   toast(T('Downloaded layout.json — add it to the repository as data/layout.json and everyone will see this layout',
           'layout.json ડાઉનલોડ થયું — તેને રિપોઝીટરીમાં data/layout.json તરીકે ઉમેરો, પછી બધાને આ ગોઠવણ દેખાશે'), 9000);
 }
 
-function loadManualLayout() {
-  try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; }
+function showEveryoneFirst() {
+  return T('Show everyone first (View: Everyone, no search) — arranging works on the whole tree',
+           'પહેલા બધાને બતાવો (દૃશ્ય: બધા, શોધ વગર) — ગોઠવણ આખા વૃક્ષ પર થાય છે');
+}
+
+function readStored(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; }
   catch (e) { return {}; }
 }
+function loadManualLayout() { return numbersOnly(readStored(LAYOUT_KEY)); }
 function saveManualLayout(obj) {
   try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked */ }
 }
 
+// ── An arrangement saved before December 2026 ──
+function hasOldArrangement() {
+  return Object.keys(readStored(OLD_LAYOUT_KEY)).some(k => k.split('+').some(id => nodeMap[id]));
+}
+
+function mentionOldArrangement() {
+  const SEEN = 'bft-layout-v1-seen';
+  if (!hasOldArrangement() || readStored(SEEN).seen) return;
+  try { localStorage.setItem(SEEN, '{"seen":true}'); } catch (e) { return; }
+  toast(T('The tree has a new layout. Your own arrangement is kept: Tools → Use my earlier arrangement',
+          'વૃક્ષની નવી ગોઠવણ છે. તમારી ગોઠવણ સચવાયેલી છે: સાધનો → મારી પહેલાની ગોઠવણ વાપરો'), 9000);
+}
+
+// Old entries are { "id+id": { dx } }, measured from the same automatic
+// layout as the old shared shifts, so the difference between the two is how
+// far this viewer had moved that couple from where everyone else saw them.
+function useOldArrangement() {
+  if (!layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
+  const own = {};
+  Object.entries(readStored(OLD_LAYOUT_KEY)).forEach(([key, o]) => {
+    const dx = Number(o && o.dx);
+    if (!Number.isFinite(dx)) return;
+    key.split('+').filter(id => nodeMap[id]).forEach(id => {
+      const base = sharedLayout.positions[id] ?? dGraph.node(id).x + frameX;
+      own[id] = Math.round(base + dx - (sharedLayout.oldShifts[id] || 0));
+    });
+  });
+  saveManualLayout(own);
+  buildLayout();
+  toast(T('Your earlier arrangement is back — Reset layout undoes it', 'તમારી પહેલાની ગોઠવણ પાછી આવી — "ગોઠવણ પહેલા જેવી કરો" થી રદ થશે'), 5000);
+}
+
 function toggleArrange() {
   arrangeMode = !arrangeMode;
-  if (arrangeMode) toast('Drag people to rearrange — couples move together');
+  if (arrangeMode) toast(layoutArranged
+    ? T('Drag people left or right — couples move together', 'લોકોને ડાબે કે જમણે ખેંચો — યુગલ સાથે ખસે છે')
+    : showEveryoneFirst(), 4000);
   render();
   updateArrangeUi();
 }
@@ -1078,7 +1162,7 @@ function toggleArrange() {
 function resetArrangement() {
   saveManualLayout({});
   buildLayout();
-  toast(Object.keys(sharedLayout.offsets).length
+  toast(Object.keys(sharedLayout.positions).length
     ? T('Back to the shared layout', 'બધા માટેની ગોઠવણ પર પાછા')
     : T('Layout reset', 'ગોઠવણ પહેલા જેવી કરી'));
 }
@@ -1087,7 +1171,10 @@ function updateArrangeUi() {
   const btn = document.getElementById('btnArrange');
   const reset = document.getElementById('btnResetLayout');
   if (btn) btn.classList.toggle('active', arrangeMode);
-  if (reset) reset.hidden = !Object.keys(loadManualLayout()).length;
+  const changed = Object.keys(loadManualLayout()).length > 0;
+  if (reset) reset.hidden = !changed;
+  const old = document.getElementById('btnOldLayout');
+  if (old) old.hidden = changed || !hasOldArrangement();
   const share = document.getElementById('btnSaveShared');
   if (share) share.hidden = !arrangeMode;
   const canvas = document.getElementById('canvas');
@@ -1111,20 +1198,20 @@ function attachDrag(sel) {
     })
     .on('drag', function (ev) {
       const grp = this.__grp;
-      placeGroup(grp, grp.x + ev.dx, grp.y + ev.dy);
+      placeGroup(grp, grp.x + ev.dx, grp.y);   // along the row only
       redrawMoved(grp);
     })
     .on('end', function () {
       const grp = this.__grp;
       d3.selectAll('.node-g.dragging').classed('dragging', false);
-      const dr = Math.round((grp.y - grp.autoY) / ROW_STEP);
-      const dx = Math.round(grp.x - grp.autoX);
       // Keep a personal change only where it differs from the shared layout
-      const saved = loadManualLayout();
-      const base = sharedLayout.offsets[grp.key] || { dx: 0, dr: 0 };
-      if (dr === base.dr && Math.abs(dx - base.dx) <= 2) delete saved[grp.key];
-      else saved[grp.key] = { dx, dr };
-      saveManualLayout(saved);
+      const own = loadManualLayout();
+      grp.members.forEach(id => {
+        const x = Math.round(dGraph.node(id).x + frameX);
+        if (Math.abs(x - sharedLayout.positions[id]) <= 2) delete own[id];
+        else own[id] = x;
+      });
+      saveManualLayout(own);
       buildLayout();
     }));
 }
@@ -1371,7 +1458,7 @@ function edgeShapes() {
 
   fams.forEach(f => {
     if (!f.below) {
-      // A child moved level with or above a parent (by hand) — fall back
+      // A child level with or above a parent (contradictory entries) — fall back
       // to a direct line per parent.
       f.parents.forEach(pId => f.kids.forEach(k => shapes.push({
         cls: 'edge-parent', d: computeParentChildPath(pos(pId), k.d), ids: [pId, k.id], marker: true })));
@@ -1449,7 +1536,7 @@ function render() {
       .attr('data-id', n.id)
       .attr('transform', `translate(${x - NODE_W/2},${y - NODE_H/2})`)
       .on('click', ev => { ev.stopPropagation(); onNodeClick(n); });
-    if (arrangeMode) attachDrag(g);
+    if (arrangeMode && layoutArranged) attachDrag(g);
 
     g.append('rect').attr('width', NODE_W).attr('height', NODE_H);
 
@@ -2383,12 +2470,12 @@ function branchIds(id) {
 
 // Run fn with the layout of a different set of people, then put the
 // on-screen layout back exactly as it was. automatic = ignore arranged
-// positions (they're made for the whole tree, and leave gaps in a branch).
+// positions (they're made for the whole tree).
 function withLayoutFor(ids, fn, automatic) {
   if (!ids) return fn();
-  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf };
+  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, frameX };
   try { computeLayout(ids, false, automatic); return fn(); }
-  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf } = snap); }
+  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, frameX } = snap); }
 }
 
 function exportIds(opts) {
