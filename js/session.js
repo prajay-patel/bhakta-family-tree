@@ -89,8 +89,8 @@ function refreshWhoBar(phaseId) {
 window.addEventListener('DOMContentLoaded', () => {
   buildRelPickers();
   populateStubRelSelect();
-  attachVillageHint('sVillageOrigin');
-  attachVillageHint('villageOrigin');
+  // Every village field (input[data-village]) gets the village picker
+  if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   NameGuField.attach('sNameGuField', 's', ['sFirst', 'sMiddle', 'sLast']);
   NameGuField.attach('pNameGuField', 'p', ['pFirst', 'pMiddle', 'pLast']);
 });
@@ -257,6 +257,7 @@ function collectSelfRecord() {
       lastName:   v('sMotherLast')   || null,
       maidenName: v('sMotherMaiden') || null,
       dob:        v('sMotherDOB')    || null,
+      village:    v('sMotherVillage') || null,
     },
     spouses,
     children,
@@ -377,7 +378,7 @@ function populateStubRelSelect() {
     g.relations.forEach(r => {
       const opt = document.createElement('option');
       opt.value = r.key;
-      opt.textContent = `${r.terms[0]} — ${r.label}`;
+      opt.textContent = r.heading ? `${r.heading} (${r.label})` : `${r.terms[0]} — ${r.label}`;
       og.appendChild(opt);
     });
     sel.appendChild(og);
@@ -442,7 +443,7 @@ function cancelPersonForm() { session.currentPerson = null; refreshSessionUI(); 
 function clearPersonForm() {
   ['pFirst','pAlias','pMiddle','pLast','pMaiden','pGotra','pGender',
    'fatherFirst','fatherLast','fatherDOB','fatherVillage',
-   'motherFirst','motherLast','motherMaiden','motherDOB',
+   'motherFirst','motherLast','motherMaiden','motherDOB','motherVillage',
    'dobDay','dobMonth','dobYear','approxAge','birthPlace','villageOrigin',
    'countryEmigrated','currentLocation','dodDay','dodMonth','dodYear','pNotes','customRelation'].forEach(id => {
     const el = document.getElementById(id);
@@ -459,8 +460,10 @@ function clearPersonForm() {
   document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
   document.getElementById('spouseList').innerHTML = '';
   document.getElementById('childList').innerHTML  = '';
-  const vh = document.getElementById('villageOrigin-hint');
-  if (vh) vh.hidden = true;
+  ['villageOrigin', 'fatherVillage', 'motherVillage'].forEach(id => {
+    const vh = document.getElementById(id + '-hint');
+    if (vh) vh.hidden = true;
+  });
   NameGuField.clear('p');
 }
 
@@ -559,7 +562,7 @@ function makeRelCard(rel) {
   card.className = 'rel-card' + (rel.key === selectedRelKey ? ' selected' : '');
   card.dataset.key = rel.key;
   card.innerHTML = `
-    <div class="rc-term"><span class="branch-dot ${DOT[rel.branch]||'dot-d'}"></span>${rel.terms[0]}</div>
+    <div class="rc-term"><span class="branch-dot ${DOT[rel.branch]||'dot-d'}"></span>${rel.heading || rel.terms[0]}</div>
     ${rel.gujaratiTerm ? `<div class="rc-gu">${rel.gujaratiTerm}</div>` : ''}
     <div class="rc-gloss">${rel.label}</div>`;
   card.addEventListener('click', () => selectRelation(rel.key));
@@ -644,8 +647,8 @@ function buildPersonSummary() {
   if (document.getElementById('dodUnknown')?.checked) lines.push(`<strong>Deceased:</strong> date unknown`);
   const fName = [v('fatherFirst'), v('fatherLast')].filter(Boolean).join(' ');
   const mName = [v('motherFirst'), v('motherLast')].filter(Boolean).join(' ');
-  if (fName) lines.push(`<strong>Father:</strong> ${fName}${v('fatherDOB') ? ' (b. '+v('fatherDOB')+')' : ''}`);
-  if (mName) lines.push(`<strong>Mother:</strong> ${mName}${v('motherMaiden') ? ' née '+v('motherMaiden') : ''}${v('motherDOB') ? ' (b. '+v('motherDOB')+')' : ''}`);
+  if (fName) lines.push(`<strong>Father:</strong> ${fName}${v('fatherDOB') ? ' (b. '+v('fatherDOB')+')' : ''}${v('fatherVillage') ? ', from '+v('fatherVillage') : ''}`);
+  if (mName) lines.push(`<strong>Mother:</strong> ${mName}${v('motherMaiden') ? ' née '+v('motherMaiden') : ''}${v('motherDOB') ? ' (b. '+v('motherDOB')+')' : ''}${v('motherVillage') ? ', from '+v('motherVillage') : ''}`);
   const spouseNames = Array.from(document.querySelectorAll('[name="spouseName[]"]')).map(el => el.value.trim()).filter(Boolean);
   if (spouseNames.length)   lines.push(`<strong>Spouse(s):</strong> ${spouseNames.join(', ')}`);
   const childNames  = Array.from(document.querySelectorAll('[name="childName[]"]')).map(el => el.value.trim()).filter(Boolean);
@@ -687,7 +690,7 @@ function collectPerson() {
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
     father: { firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null },
-    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null },
+    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null },
     spouses, children, notes: v('pNotes')||null,
     submitterName:    session.submitterName, submitterEmail: session.submitterEmail,
     submittedAt:      new Date().toISOString(), isStub: false,
@@ -707,6 +710,7 @@ function prefillPersonForm(p) {
   set('fatherDOB',    p.father?.dob);       set('fatherVillage', p.father?.village);
   set('motherFirst',  p.mother?.firstName); set('motherLast',  p.mother?.lastName);
   set('motherMaiden', p.mother?.maidenName); set('motherDOB', p.mother?.dob);
+  set('motherVillage', p.mother?.village);
   if (p.dobUnknown) { document.getElementById('dobUnknown').checked = true; toggleHide('dobFields', true); }
   else if (p.dob) {
     const pts = p.dob.split('/');

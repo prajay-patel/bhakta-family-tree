@@ -245,7 +245,7 @@
         <div class="field-row">
           <div class="field-group">
             <label for="aVillageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
-            <input type="text" id="aVillageOrigin" placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+            <input type="text" id="aVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
             <span id="aVillageOrigin-hint" class="village-hint" hidden></span>
           </div>
           <div class="field-group">
@@ -335,7 +335,7 @@
         </div>
         <div class="field-row">
           <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aFatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-          <div class="field-group"><label data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label><input type="text" id="aFatherVillage" autocomplete="off"/></div>
+          <div class="field-group"><label for="aFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="aFatherVillage" data-village placeholder="e.g. Chikhli"/></div>
         </div>
       </fieldset>
       <fieldset class="rel-fieldset">
@@ -347,6 +347,9 @@
         <div class="field-row">
           <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="aMotherMaiden" autocomplete="off"/></div>
           <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aMotherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+        </div>
+        <div class="field-row">
+          <div class="field-group"><label for="aMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="aMotherVillage" data-village placeholder="e.g. Chikhli"/></div>
         </div>
       </fieldset>
 
@@ -532,11 +535,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Village autocomplete
-  const vEl = document.getElementById('aVillageOrigin');
-  if (vEl && typeof attachVillageAutocomplete === 'function') {
-    attachVillageAutocomplete(vEl);
-  }
+  // Village pickers (every input[data-village]); js/villages.js also does
+  // this on load, so this only matters if that ran before the form existed.
+  if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
   SiteLang.apply();
 });
@@ -647,6 +648,7 @@ async function submitUpdate() {
       lastName:   v('aMotherLast')   || null,
       maidenName: v('aMotherMaiden') || null,
       dob:        v('aMotherDOB')    || null,
+      village:    v('aMotherVillage') || null,
     },
 
     spouses:  collectSpouses(),

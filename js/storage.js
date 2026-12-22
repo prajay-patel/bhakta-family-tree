@@ -18,6 +18,7 @@ function flattenForSheet(data) {
     father_dob:   data.father?.dob||'',       father_village: data.father?.village||'',
     mother_first: data.mother?.firstName||'', mother_last: data.mother?.lastName||'',
     mother_maiden: data.mother?.maidenName||'', mother_dob: data.mother?.dob||'',
+    mother_village: data.mother?.village||'',
     parent1_name: data.parent1?.name||'', parent1_dob: data.parent1?.dob||'',
     parent2_name: data.parent2?.name||'', parent2_dob: data.parent2?.dob||'',
     spouses_json: JSON.stringify(data.spouses||[]),
