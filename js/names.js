@@ -36,10 +36,18 @@ const PersonName = (() => {
   const shown = n => join(homeName(n) || n.first_name, n.last_name) || n.display_name || '';
   const en = n => latin(shown(n));
 
+  // Someone nobody has named yet, known by their place: "Asha's mother"
+  const ROLE_GU = { father: 'ના પિતા', mother: 'ની માતા', husband: 'ના પતિ', wife: 'ની પત્ની', spouse: 'ના જીવનસાથી', parent: 'ના માતા/પિતા' };
+  function placeGu(n) {
+    const m = String(n.display_name || '').match(/^(.*?)['’]s? (\w+)$/);
+    return m && ROLE_GU[m[2]] ? `${Translit.toGu(m[1])} ${ROLE_GU[m[2]]}` : Translit.toGu(n.display_name);
+  }
+
   // A Gujarati spelling given on the form (name_gu) wins over a guess. It is
   // one box for the whole name, so the middle is whatever is left between as
   // many first and last words as the English name has.
   function gu(n) {
+    if (n.unnamed) return placeGu(n);
     const given = words(n.name_gu), home = homeName(n);
     if (!given.length) return Translit.toGu(shown(n));
     if (home) return join(Translit.toGu(home), n.last_name && given.slice(-words(n.last_name).length).join(' '));

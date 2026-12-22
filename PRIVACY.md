@@ -41,6 +41,10 @@ Your submission travels directly from your browser to a private Google Sheet
 using an encrypted (HTTPS) connection. It does not pass through or touch this
 GitHub repository at any point.
 
+Until you submit, an unfinished form is kept only in the browser on the device
+you are using, so that you can carry on later. It is removed when you submit,
+when you choose "Delete it", or after two weeks.
+
 The Google Sheet is:
 - Stored in the curator's personal Google Drive
 - Not shared with anyone else

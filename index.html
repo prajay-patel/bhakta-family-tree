@@ -47,6 +47,14 @@
       <p class="phase-desc" data-en="First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like." data-gu="પ્રથમ જણાવો કે આ કોણ ભરે છે. પછી એક વ્યક્તિ — તમે કે બીજું કોઈ — ની વિગત ભરો, અને તેમના ઘણા સ્વજન ઉમેરો.">First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like.</p>
     </div>
 
+    <div class="draft-offer" id="draftOffer" role="status" hidden>
+      <p id="draftOfferText"></p>
+      <div class="draft-actions">
+        <button type="button" class="btn-primary" id="draftResume" data-en="Carry on with it" data-gu="આગળ ભરો">Carry on with it</button>
+        <button type="button" class="btn-secondary" id="draftDiscard" data-en="Delete it" data-gu="કાઢી નાખો">Delete it</button>
+      </div>
+    </div>
+
     <div class="anchor-card">
       <div class="anchor-section-label" data-en="About you — the person filling this in" data-gu="તમારા વિશે — જે આ ભરે છે">About you — the person filling this in</div>
       <div class="field-row">
@@ -396,6 +404,7 @@
       </button>
     </div>
 
+    <p class="send-error" id="sendError" role="alert" hidden></p>
     <div class="phase-nav">
       <button class="btn-ghost" id="editSelfBtn" onclick="showSelfSub(1); showPhase('phase-self')" data-en="← Edit my details" data-gu="← મારી વિગત સુધારો">← Edit my details</button>
       <button class="btn-primary" id="finishBtn" onclick="finishSession()" disabled>
@@ -732,5 +741,6 @@
 <script src="js/namefield.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/session.js"></script>
+<script src="js/draft.js"></script>
 </body>
 </html>
