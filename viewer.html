@@ -3,52 +3,93 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=5"/>
-<title>Family Tree — Viewer</title>
+<script src="js/theme.js"></script>
+  <title>Bhakta Family Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="js/vendor/d3.min.js"></script>
+<script src="js/vendor/dagre.min.js"></script>
 <style>
 :root{--forest:#2D4A3E;--forest-l:#3D6254;--rust:#8B3A2A;--gold:#C8973A;
+  --surface:#FFFFFF;--forest-bg:#2D4A3E;--on-primary:#F5EFE0;--on-primary-soft:#A8B8A0;--on-accent:#1C1A14;--on-secondary:#FFFFFF;
   --parchment:#F5EFE0;--parchment-d:#E8DFC8;--ink:#1C1A14;--ink-soft:#4A4438;
   --mist:#A8B8A0;--radius:6px;--t:.15s ease}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
+html,body{height:100%;overflow:hidden;font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
+body{display:flex;flex-direction:column}
 
 /* Top bar */
-.topbar{height:54px;background:var(--forest);display:flex;align-items:center;gap:.6rem;padding:0 1rem;flex-shrink:0;position:relative;z-index:20}
-.topbar-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--parchment);flex-shrink:0}
-.topbar-sep{width:1px;height:22px;background:rgba(255,255,255,.2);flex-shrink:0}
-.search-wrap{position:relative;flex:0 0 200px}
-.search-wrap input{width:100%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:var(--radius);color:var(--parchment);font-size:.82rem;padding:.3rem .7rem .3rem 1.8rem;outline:none}
-.search-wrap input::placeholder{color:rgba(255,255,255,.5)}
-.search-wrap input:focus{background:rgba(255,255,255,.2)}
-.search-icon{position:absolute;left:.5rem;top:50%;transform:translateY(-50%);font-size:.85rem;color:rgba(255,255,255,.6);pointer-events:none}
-.tb-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:var(--parchment);border-radius:var(--radius);padding:.28rem .7rem;font-size:.78rem;cursor:pointer;white-space:nowrap;transition:background var(--t)}
-.tb-btn:hover{background:rgba(255,255,255,.2)}
-.tb-btn.active{background:rgba(200,151,58,.35);border-color:var(--gold)}
+.topbar{min-height:54px;background:var(--forest-bg);display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .6rem;padding:.45rem 1rem;flex-shrink:0;position:relative;z-index:20}
+.topbar-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--on-primary);flex-shrink:0}
+.topbar-sep{width:1px;height:22px;background:color-mix(in srgb,var(--on-primary) 20%,transparent);flex-shrink:0}
+.search-wrap{position:relative;flex:0 1 230px;min-width:150px}
+.search-wrap input{width:100%;background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.82rem;padding:.34rem 2.3rem .34rem 1.8rem;outline:none}
+.search-wrap input::placeholder{color:color-mix(in srgb,var(--on-primary) 50%,transparent)}
+.search-wrap input:focus{background:color-mix(in srgb,var(--on-primary) 20%,transparent)}
+.search-icon{position:absolute;left:.5rem;top:50%;transform:translateY(-50%);font-size:.85rem;color:color-mix(in srgb,var(--on-primary) 60%,transparent);pointer-events:none}
+.tb-btn{background:color-mix(in srgb,var(--on-primary) 10%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);color:var(--on-primary);border-radius:var(--radius);padding:.28rem .7rem;font-size:.78rem;cursor:pointer;white-space:nowrap;transition:background var(--t)}
+.tb-btn:hover{background:color-mix(in srgb,var(--on-primary) 20%,transparent)}
+.tb-btn.active{background:color-mix(in srgb,var(--gold) 35%,transparent);border-color:var(--gold)}
 .tb-spacer{flex:1}
-.gen-label{font-size:.75rem;color:var(--mist);white-space:nowrap}
-#genSlider{width:90px;accent-color:var(--gold)}
+/* Primary actions (search, village, Are we related?) get more weight */
+.tb-main{display:flex;align-items:center;gap:.5rem;min-width:0}
+.tb-btn.tb-primary{background:var(--gold);border-color:var(--gold);color:var(--on-accent);font-weight:600;padding:.32rem .85rem}
+.tb-btn.tb-primary:hover{background:color-mix(in srgb,var(--gold) 85%,#000)}
+.search-adv{position:absolute;right:3px;top:50%;transform:translateY(-50%);background:none;border:none;border-radius:4px;color:color-mix(in srgb,var(--on-primary) 75%,transparent);font-size:.85rem;padding:.12rem .4rem;cursor:pointer;display:flex;align-items:center;gap:2px}
+.search-adv:hover,.search-adv.active{background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary)}
+.search-adv .tb-count[hidden]{display:none}
+.search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.75rem;line-height:15px;text-align:center}
+/* Secondary controls: View dropdown, Tools and site menus */
+.tb-view[hidden]{display:none!important}
+.tb-view{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
+.tb-menu{position:relative}
+.tb-icon{padding:.28rem .55rem}
+.tb-btn .tb-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle}
+.tb-btn .tb-dot[hidden]{display:none}
+.tb-pop{position:absolute;top:calc(100% + 6px);left:0;min-width:220px;background:var(--surface);color:var(--ink);border:1px solid var(--parchment-d);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:40;display:flex;flex-direction:column}
+.tb-pop[hidden]{display:none}
+.tb-pop.right{left:auto;right:0}
+.tb-pop .mi{display:flex;align-items:center;gap:.55rem;width:100%;font:inherit;font-size:.82rem;text-align:left;padding:.45rem .6rem;border:none;border-radius:6px;background:none;color:var(--ink);cursor:pointer;text-decoration:none}
+.tb-pop .mi:hover,.tb-pop .mi:focus-visible{background:color-mix(in srgb,var(--forest) 10%,var(--surface));outline:none}
+.tb-pop .mi.active{color:var(--forest);font-weight:600}
+.tb-pop .mi[hidden]{display:none}
+.tb-pop .mi-ico{width:1.1rem;text-align:center;color:var(--forest)}
+.tb-pop .mi-sep{height:1px;background:var(--parchment-d);margin:4px 2px}
+.tb-pop .mi-gen{padding:.45rem .6rem .35rem;font-size:.78rem;color:var(--ink-soft)}
+.tb-pop .mi-gen div{display:flex;align-items:center;gap:.5rem;margin-top:.3rem}
+.tb-pop .mi-gen b{color:var(--ink);font-weight:600;min-width:2.2em;text-align:right}
+.tb-select{background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.78rem;padding:.28rem .5rem;max-width:170px;outline:none;cursor:pointer;font-family:inherit}
+.tb-select option{color:var(--ink);background:var(--surface)}
+.tb-select.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
+.tb-btn .tb-count[hidden]{display:none}
+.tb-btn .tb-count{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.75rem;line-height:16px;text-align:center}
+.gen-label{font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
+#genSlider{flex:1;accent-color:var(--gold)}
 .add-link{font-size:.78rem;color:var(--gold);text-decoration:none;white-space:nowrap}
 .add-link:hover{text-decoration:underline}
 
 /* Canvas */
-#canvas{width:100%;height:calc(100vh - 54px);overflow:hidden;cursor:grab;touch-action:none;position:relative}
+#canvas{width:100%;flex:1;min-height:0;overflow:hidden;overflow:clip;cursor:grab;touch-action:none;position:relative}
 #canvas.grabbing{cursor:grabbing}
 svg#tree{width:100%;height:100%;display:block}
 
 /* Node styles */
-.node-g{cursor:pointer}
+.node-g{cursor:pointer;outline:none}
+.node-g:focus-visible rect{stroke:var(--rust);stroke-width:3}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .node-g rect{rx:7;stroke-width:.8}
-.node-g.confirmed rect{fill:#fff;stroke:var(--forest)}
-.node-g.stub rect{fill:var(--parchment);stroke:#aaa;stroke-dasharray:5 3}
-.node-g.deceased rect{fill:var(--parchment-d);stroke:var(--rust)}
+.node-g.confirmed rect{fill:var(--surface);stroke:var(--forest)}
+.node-g.stub rect{fill:var(--parchment);stroke:var(--mist);stroke-dasharray:5 3}
 .node-g.focused rect{stroke:var(--gold);stroke-width:2}
 .node-g.dimmed{opacity:.2}
-.node-name{font-family:'Inter',sans-serif;font-size:11.5px;font-weight:500;fill:var(--ink);pointer-events:none}
-.node-sub{font-family:'Inter',sans-serif;font-size:9.5px;fill:var(--ink-soft);pointer-events:none}
-.node-stub-label{font-size:9px;fill:#aaa;font-style:italic;pointer-events:none}
+.node-g.match rect{stroke:var(--gold);stroke-width:1.8}
+.node-g.context{opacity:.55}
+#canvas.arranging .node-g{cursor:move}
+.node-g.dragging rect{stroke:var(--gold);stroke-width:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
+.tb-btn[hidden]{display:none}
+.node-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:11.5px;font-weight:500;fill:var(--ink);pointer-events:none}
+.node-sub{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:9.5px;fill:var(--ink-soft);pointer-events:none}
+.node-stub-label{font-size:9px;fill:var(--ink-soft);font-style:italic;pointer-events:none}
 .stub-cta{font-size:8.5px;fill:var(--forest);text-decoration:underline;cursor:pointer}
 
 /* Edges */
@@ -58,61 +99,180 @@ svg#tree{width:100%;height:100%;display:block}
 .edge.dimmed{opacity:.06}
 
 /* Detail panel */
-#panel{position:absolute;top:12px;right:12px;width:220px;background:#fff;border:1px solid var(--parchment-d);border-radius:10px;padding:14px 16px;font-size:12.5px;color:var(--ink-soft);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.09);transition:opacity var(--t)}
+#panel{position:absolute;top:12px;right:12px;width:220px;max-height:calc(100% - 24px);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:14px 16px;font-size:12.5px;color:var(--ink-soft);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.09);transition:opacity var(--t)}
 #panel.hidden{opacity:0;pointer-events:none}
 #panel h3{font-family:'Playfair Display',serif;font-size:15px;color:var(--ink);margin-bottom:8px;line-height:1.2}
 .pd-row{display:flex;justify-content:space-between;margin-top:5px;gap:6px}
+.pd-row[hidden]{display:none}
 .pd-label{color:var(--ink-soft);white-space:nowrap}
 .pd-val{color:var(--ink);font-weight:500;text-align:right}
-.pd-badge{font-size:10px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
+.pd-badge{font-size:12px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
 .pd-stub{background:var(--parchment-d);color:var(--ink-soft)}
-.pd-deceased{background:#f5e8e6;color:var(--rust)}
-.pd-living{background:#e1f5ee;color:var(--forest)}
-#panelClose{float:right;background:none;border:none;cursor:pointer;color:var(--ink-soft);font-size:14px;line-height:1;margin:-2px -4px 0 0}
-.pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:11px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
-.pd-add-btn:hover{background:rgba(45,74,62,.06)}
+.pd-deceased{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
+.pd-living{background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
+#panelClose{float:right;background:none;border:none;cursor:pointer;color:var(--ink-soft);font-size:14px;line-height:1;margin:-8px -10px 0 0;padding:8px 10px}
+.pd-notes{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d);font-size:12px;line-height:1.45;color:var(--ink-soft);white-space:pre-line;max-height:140px;overflow-y:auto}
+.pd-locked{margin-top:8px;font-size:12px;color:var(--ink-soft)}
+.pd-locked button{font:inherit;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
+.pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:12px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
+.pd-stub-note{margin-top:8px;font-size:12px;line-height:1.45;color:var(--ink-soft)}
+.pd-family{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d)}
+.pd-family:empty{display:none}
+.pf-row{margin-top:5px}
+.pf-label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:2px}
+.pf-chip{font:inherit;font-size:12px;background:var(--parchment);border:1px solid var(--parchment-d);border-radius:12px;padding:2px 8px;margin:2px 4px 2px 0;color:var(--ink);cursor:pointer}
+.pf-chip:hover{border-color:var(--forest);color:var(--forest)}
+.pf-chip.is-stub{border-style:dashed;color:var(--ink-soft)}
+.pd-rel-btn{display:block;width:100%;margin-top:10px;font:inherit;font-size:12px;background:none;border:1px solid var(--parchment-d);border-radius:var(--radius);padding:4px;color:var(--ink-soft);cursor:pointer}
+.pd-rel-btn:hover{border-color:var(--gold);color:var(--ink)}
+.pd-add-btn:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
 
 /* Zoom controls */
 .zoom-btns{position:absolute;bottom:16px;right:16px;display:flex;flex-direction:column;gap:4px;z-index:10}
-.zoom-btn{width:32px;height:32px;background:#fff;border:1px solid var(--parchment-d);border-radius:var(--radius);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--ink-soft)}
+.zoom-btn{width:32px;height:32px;background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--ink-soft)}
 .zoom-btn:hover{border-color:var(--forest);color:var(--forest)}
 
 /* Legend */
-.legend{position:absolute;bottom:16px;left:16px;background:#fff;border:1px solid var(--parchment-d);border-radius:var(--radius);padding:8px 12px;font-size:11px;color:var(--ink-soft);z-index:10}
+.legend{position:absolute;bottom:16px;left:16px;background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--ink-soft);z-index:10}
 .leg-row{display:flex;align-items:center;gap:6px;margin-top:4px}
 .leg-swatch{width:18px;height:10px;border-radius:2px}
 .leg-line{width:18px;height:0;border-bottom:2px solid}
 
 /* History panel */
-.history-panel{position:absolute;top:0;left:0;width:300px;height:100%;background:#fff;border-right:1px solid var(--parchment-d);z-index:15;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:2px 0 12px rgba(0,0,0,.08)}
+.history-panel{position:absolute;top:0;left:0;width:300px;height:100%;background:var(--surface);border-right:1px solid var(--parchment-d);z-index:15;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:2px 0 12px rgba(0,0,0,.08)}
 .history-panel.hidden{transform:translateX(-300px)}
-.hp-header{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1rem;background:var(--forest);flex-shrink:0}
-.hp-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--parchment)}
-.hp-close{background:none;border:none;color:var(--mist);cursor:pointer;font-size:1rem;padding:.2rem .3rem}
-.hp-close:hover{color:var(--parchment)}
+.hp-header{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1rem;background:var(--forest-bg);flex-shrink:0}
+.hp-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--on-primary)}
+.hp-close{background:none;border:none;color:var(--on-primary-soft);cursor:pointer;font-size:1rem;padding:.2rem .3rem}
+.hp-close:hover{color:var(--on-primary)}
 .hp-body{padding:1rem;overflow-y:auto;flex:1;font-size:13px;color:var(--ink-soft)}
 .hp-intro{margin-bottom:1rem;line-height:1.6;font-size:13px}
 .hp-intro strong{color:var(--forest)}
 .hp-section{margin-bottom:1.1rem}
-.hp-section-title{font-size:.68rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:.5px solid var(--parchment-d)}
+.hp-section-title{font-size:.75rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:.5px solid var(--parchment-d)}
 .hp-fact-row{display:flex;justify-content:space-between;gap:.5rem;padding:.3rem 0;border-bottom:.5px solid var(--parchment-d);font-size:12px}
 .hp-fact-row:last-child{border-bottom:none}
-.hp-fact-row span{color:var(--mist)}
+.hp-fact-row span{color:var(--ink-soft)}
 .hp-fact-row strong{color:var(--ink);text-align:right}
 .hp-timeline{display:flex;flex-direction:column;gap:.4rem}
 .hp-tl-row{display:grid;grid-template-columns:52px 1fr;gap:.5rem;font-size:12px}
-.hp-tl-date{color:var(--gold);font-weight:500;font-size:11px;padding-top:.05rem}
+.hp-tl-date{color:var(--gold);font-weight:500;font-size:12px;padding-top:.05rem}
 .hp-text{font-size:12px;line-height:1.6;color:var(--ink-soft)}
 .hp-text strong{color:var(--ink)}
-.hp-full-link{display:block;margin-top:1rem;background:var(--forest);color:var(--parchment);text-align:center;text-decoration:none;border-radius:5px;padding:.5rem .8rem;font-size:12px;font-weight:500;transition:background .15s}
+.hp-full-link{display:block;margin-top:1rem;background:var(--forest-bg);color:var(--on-primary);text-align:center;text-decoration:none;border-radius:5px;padding:.5rem .8rem;font-size:12px;font-weight:500;transition:background .15s}
 .hp-full-link:hover{background:var(--forest-l)}
 
 /* History toggle button */
-.history-toggle-btn{position:absolute;bottom:56px;left:16px;background:var(--forest);color:var(--parchment);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter',sans-serif}
+.history-toggle-btn{position:absolute;bottom:152px;left:16px;background:var(--forest-bg);color:var(--on-primary);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter','Noto Sans Gujarati',sans-serif}
 .history-toggle-btn:hover{background:var(--forest-l)}
 
+/* Key connectors — hub badge on well-connected nodes */
+.hub-badge{cursor:pointer}
+.hub-badge circle{fill:var(--gold);stroke:var(--surface);stroke-width:1.2}
+.hub-badge text{font-size:8.5px;font-weight:600;fill:var(--on-accent);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+
+/* Key connectors panel — same pattern as history panel, opens from the right */
+.connectors-panel{position:absolute;top:0;right:0;width:270px;height:100%;background:var(--surface);border-left:1px solid var(--parchment-d);z-index:15;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:-2px 0 12px rgba(0,0,0,.08)}
+.connectors-panel.hidden{transform:translateX(270px)}
+.cp-header{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1rem;background:var(--forest-bg);flex-shrink:0}
+.cp-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--on-primary)}
+.cp-close{background:none;border:none;color:var(--on-primary-soft);cursor:pointer;font-size:1rem;padding:.2rem .3rem}
+.cp-close:hover{color:var(--on-primary)}
+.cp-body{padding:1rem;overflow-y:auto;flex:1;font-size:13px;color:var(--ink-soft)}
+.cp-intro{margin-bottom:1rem;line-height:1.55;font-size:12.5px}
+.cp-list{display:flex;flex-direction:column;gap:.5rem}
+.cp-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--parchment-d);border-radius:var(--radius);cursor:pointer;background:var(--parchment);transition:border-color .15s,background .15s}
+.cp-item:hover{border-color:var(--gold);background:var(--surface)}
+.cp-rank{width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-accent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cp-info{flex:1;min-width:0}
+.cp-name{font-size:.85rem;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-meta{font-size:.75rem;color:var(--ink-soft);margin-top:1px}
+.cp-count{font-size:.75rem;color:var(--forest);font-weight:600;white-space:nowrap}
+.connectors-toggle-btn{position:absolute;bottom:16px;right:60px;background:var(--gold);color:var(--on-accent);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter','Noto Sans Gujarati',sans-serif}
+.connectors-toggle-btn:hover{background:color-mix(in srgb,var(--gold) 85%,#000)}
+
+/* Advanced search panel — slides in from the right like Key Connectors */
+.search-panel{position:absolute;top:0;right:0;width:310px;height:100%;background:var(--surface);border-left:1px solid var(--parchment-d);z-index:16;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:-2px 0 12px rgba(0,0,0,.08)}
+.search-panel.hidden{transform:translateX(310px);box-shadow:none}
+.sp-body{padding:.9rem 1rem;overflow-y:auto;flex:1;font-size:12.5px;color:var(--ink-soft)}
+.sp-field{display:flex;flex-direction:column;gap:3px;margin-bottom:.65rem}
+.sp-field label,.sp-label{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.sp-field input,.sp-field select{width:100%;font:inherit;font-size:.82rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.34rem .5rem;outline:none}
+.sp-field input:focus,.sp-field select:focus{border-color:var(--forest);background:var(--surface)}
+.sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.sp-seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--parchment-d);border-radius:var(--radius);overflow:hidden;background:var(--parchment)}
+.sp-seg label{position:relative;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:400}
+.sp-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sp-seg span{display:block;text-align:center;font-size:.8rem;padding:.36rem .3rem;color:var(--ink-soft);border-left:1px solid var(--parchment-d)}
+.sp-seg label:first-child span{border-left:none}
+.sp-seg.two{grid-template-columns:1fr 1fr}
+.sp-check input[type=radio]:disabled + span{opacity:.45}
+.ex-count{color:var(--ink-soft);font-size:.75rem}
+.sp-field .sp-check{text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-soft);font-size:.8rem}
+.sp-field .sp-check input{width:auto;flex:none;margin:0}
+.ex-title{width:100%;font:inherit;font-size:.82rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.34rem .5rem;outline:none;margin:-.1rem 0 .55rem}
+.ex-title:focus{border-color:var(--forest);background:var(--surface)}
+.ex-title:disabled{opacity:.5}
+.sp-actions .primary{background:var(--forest-bg);color:var(--on-primary);border-color:var(--forest-bg)}
+.sp-actions .primary:hover{background:var(--forest-l)}
+.sp-seg input:checked + span{background:var(--forest-bg);color:var(--on-primary);font-weight:500}
+.sp-seg input:focus-visible + span{outline:2px solid var(--gold);outline-offset:-2px}
+.sp-hint{font-size:.75rem;color:var(--ink-soft);font-style:italic}
+.sp-check{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-soft);margin-bottom:.4rem;cursor:pointer}
+.sp-check input{accent-color:var(--forest)}
+.sp-actions{display:flex;gap:.5rem;margin:.3rem 0 .9rem}
+.sp-btn{flex:1;font:inherit;font-size:.78rem;padding:.38rem .6rem;border-radius:var(--radius);cursor:pointer;border:1px solid var(--forest);background:var(--surface);color:var(--forest)}
+.sp-btn:hover{background:color-mix(in srgb,var(--forest) 8%,var(--surface))}
+.sp-summary{font-size:.78rem;color:var(--ink);font-weight:500;margin-bottom:.45rem;padding-top:.6rem;border-top:.5px solid var(--parchment-d)}
+.sp-results{display:flex;flex-direction:column;gap:.35rem}
+.sp-item{display:block;width:100%;text-align:left;font:inherit;padding:.45rem .6rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--parchment);cursor:pointer;color:inherit}
+.sp-item:hover{border-color:var(--gold);background:var(--surface)}
+.sp-item .n{font-size:.84rem;font-weight:500;color:var(--ink)}
+.sp-item .m{font-size:.75rem;color:var(--ink-soft);margin-top:1px}
+.sp-empty{font-size:.78rem;color:var(--ink-soft)}
+
+/* "Are we related?" panel (reuses the search-panel frame) */
+.rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
+.rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem;position:relative}
+/* Name suggestions dropdown (typeahead) */
+.ta-list{position:absolute;left:0;right:0;top:100%;margin-top:3px;min-width:240px;max-height:min(320px,60vh);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);z-index:40;padding:4px;list-style:none}
+.ta-list[hidden]{display:none}
+.ta-item{padding:.4rem .55rem;border-radius:6px;cursor:pointer;line-height:1.3}
+.ta-item .n{font-size:.84rem;color:var(--ink);font-weight:500}
+.ta-item .m{font-size:.75rem;color:var(--ink-soft)}
+.ta-item mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+.ta-item.active,.ta-item:hover{background:color-mix(in srgb,var(--forest) 10%,var(--surface))}
+.ta-empty{padding:.45rem .55rem;font-size:.76rem;color:var(--ink-soft)}
+.rel-pick label{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.rel-pick input{width:100%;font:inherit;font-size:.84rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.38rem .55rem;outline:none}
+.rel-pick input:focus{border-color:var(--forest);background:var(--surface)}
+.rel-choices{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.2rem}
+.rel-choices button{font:inherit;font-size:.75rem;padding:.2rem .5rem;border-radius:12px;border:1px solid var(--gold);background:var(--surface);color:var(--ink);cursor:pointer}
+.rel-err{font-size:.75rem;color:var(--rust)}
+.rel-actions{display:flex;gap:.5rem;margin:.4rem 0 .9rem}
+.rel-actions .primary{background:var(--forest-bg);color:var(--on-primary);border-color:var(--forest-bg)}
+.rel-actions .primary:hover{background:var(--forest-l)}
+.rel-result{border-top:.5px solid var(--parchment-d);padding-top:.8rem}
+.rel-head{font-family:'Playfair Display',serif;font-size:1.02rem;color:var(--ink);line-height:1.35}
+.rel-head b{color:var(--forest);font-weight:600}
+.rel-gu{font-size:.8rem;color:var(--ink-soft);margin-top:.25rem}
+.rel-gu b{color:var(--gold);font-weight:600}
+.rel-kind{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:10px;margin-top:.45rem;background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
+.rel-kind.none{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
+.rel-note{font-size:.78rem;line-height:1.5;margin-top:.5rem;color:var(--ink-soft)}
+.rel-steps{list-style:none;margin:.7rem 0 .2rem;padding:0;border-left:2px solid var(--gold);margin-left:.4rem}
+.rel-steps li{position:relative;padding:.18rem 0 .18rem .75rem;font-size:.8rem}
+.rel-steps li::before{content:'';position:absolute;left:-5px;top:.55rem;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--gold)}
+.rel-steps .rel-w{color:var(--ink-soft);font-size:.75rem}
+.rel-steps button{font:inherit;background:none;border:none;padding:0;color:var(--forest);font-weight:500;cursor:pointer;text-align:left}
+.rel-steps button:hover{text-decoration:underline}
+#relChip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;background:var(--forest-bg);color:var(--on-primary);border-radius:20px;padding:.35rem .5rem .35rem .9rem;font-size:.78rem;display:flex;align-items:center;gap:.6rem;box-shadow:0 2px 10px rgba(0,0,0,.15);max-width:calc(100% - 24px)}
+#relChip[hidden]{display:none}
+#relChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#relChip button{font:inherit;font-size:.75rem;border:none;border-radius:14px;padding:.2rem .65rem;background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary);cursor:pointer;white-space:nowrap}
+
 /* Toast */
-#toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:rgba(45,74,62,.92);color:var(--parchment);padding:6px 14px;border-radius:20px;font-size:12px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--forest-bg) 92%,transparent);color:var(--on-primary);padding:6px 14px;border-radius:20px;font-size:12px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
 
 /* Empty state */
@@ -120,12 +280,40 @@ svg#tree{width:100%;height:100%;display:block}
 #emptyState h2{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--forest)}
 
 /* Mobile */
+@media(max-width:1180px){ .tb-view>span{display:none} }
 @media(max-width:600px){
   .topbar{flex-wrap:wrap;height:auto;padding:.5rem .7rem;gap:.4rem}
   .topbar-title{font-size:.95rem}
   .search-wrap{flex:1 1 140px}
-  #panel{width:calc(100vw - 24px);right:12px}
-  .gen-label,.topbar-sep{display:none}
+  /* Details panel becomes a bottom sheet so the tapped person stays visible above it */
+  #panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:55%;border-radius:14px 14px 0 0;z-index:30;transition:transform .2s ease,opacity .2s ease}
+  #panel.hidden{transform:translateY(100%)}
+  .topbar-sep{display:none}
+  /* 3 rows instead of 4: title + icons / search / view, tools, related.
+     The village filter is still available under More filters (⚲). */
+  .tb-main{display:contents}
+  .topbar-title{order:1;flex:1 1 auto}
+  #btnUnlock,#langToggle,[data-theme-slot],.topbar>.tb-menu:last-child{order:2}
+  .tb-main .search-wrap{order:3;flex:1 1 100%}
+  #villageFilter{display:none}
+  .tb-view,.topbar>.tb-menu:not(:last-child),#btnRelated{order:4}
+  .tb-view{flex:1 1 0;display:flex}
+  .tb-view .tb-select{width:100%}
+  .tb-view>span{display:none}
+  .tb-spacer{display:none}
+  .tb-menu{position:static}
+  .tb-pop,.tb-pop.right{left:8px;right:8px;top:calc(100% + 4px);min-width:0}
+  .connectors-panel{width:calc(100vw - 24px)}
+  .connectors-panel.hidden{transform:translateX(calc(100vw - 24px))}
+  .search-panel{width:100vw}
+  .search-panel.hidden{transform:translateX(100vw)}
+  .tb-select{flex:1 1 120px;max-width:none}
+  .legend{display:none}
+  .history-toggle-btn{bottom:16px;left:16px;font-size:.75rem;padding:.36rem .7rem}
+  .connectors-toggle-btn{bottom:16px;right:16px;font-size:.75rem;padding:.36rem .7rem}
+  .zoom-btns{bottom:64px}
+  .search-adv{padding:.4rem .55rem}
+  #panelClose{font-size:18px}
 }
 </style>
 </head>
@@ -133,102 +321,279 @@ svg#tree{width:100%;height:100%;display:block}
 
 <!-- Top bar -->
 <div class="topbar">
-  <span class="topbar-title">❧ Family Tree</span>
+  <span class="topbar-title">❧ Bhakta Family Tree</span>
   <div class="topbar-sep"></div>
-  <div class="search-wrap">
-    <span class="search-icon">⌕</span>
-    <input type="text" id="searchInput" placeholder="Search name…" oninput="onSearch(this.value)"/>
+  <div class="tb-main">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="searchInput" placeholder="Search name…" data-en-ph="Search name…" data-gu-ph="નામ શોધો…" autocomplete="off" oninput="onSearch(this.value)"/>
+      <button class="search-adv" id="btnAdvanced" onclick="toggleAdvanced()" title="More filters: location, emigration, age…" data-en-title="More filters: location, emigration, age…" data-gu-title="વધુ ફિલ્ટર: સ્થળ, સ્થળાંતર, ઉંમર…">⚲<span class="tb-count" id="advCount" hidden></span></button>
+    </div>
+    <select id="villageFilter" class="tb-select" onchange="setVillage(this.value)" aria-label="Filter by village (gaam)" title="Show people from a village (gaam)">
+      <option value="">All villages (gaam)</option>
+    </select>
+    <button class="tb-btn tb-primary" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related" data-en-title="Find out how two people in the tree are related" data-gu-title="વૃક્ષમાંના બે વ્યક્તિ કેવી રીતે સગાં છે તે જુઓ">⚭ <span data-en="Are we related?" data-gu="શું આપણે સગાં છીએ?">Are we related?</span></button>
   </div>
-  <div class="topbar-sep"></div>
-  <button class="tb-btn active" id="btnAll"       onclick="setFilter('all',this)">All</button>
-  <button class="tb-btn"        id="btnMaternal"  onclick="setFilter('maternal',this)">Maternal</button>
-  <button class="tb-btn"        id="btnPaternal"  onclick="setFilter('paternal',this)">Paternal</button>
-  <button class="tb-btn"        id="btnInlaw"     onclick="setFilter('inlaw',this)">In-law</button>
-  <div class="topbar-sep"></div>
-  <span class="gen-label">Generations</span>
-  <input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)"/>
-  <span class="gen-label" id="genVal">All</span>
-  <div class="topbar-sep"></div>
-  <button class="tb-btn" onclick="exportPNG()">↓ PNG</button>
-  <button class="tb-btn" onclick="exportGEDCOM()">↓ GEDCOM</button>
   <div class="tb-spacer"></div>
-  <a class="add-link" href="index.html">+ Add member</a>
-  <a class="add-link" href="history.html" target="_blank" rel="noopener" style="color:var(--gold)">Our History</a>
-  <a class="add-link" href="PRIVACY.md" target="_blank" rel="noopener" style="opacity:.7">Privacy</a>
+  <label class="tb-view"><span data-en="View" data-gu="દૃશ્ય">View</span>
+    <select id="viewFilter" class="tb-select" onchange="setFilter(this.value)" aria-label="Which side of the family to show">
+      <option value="all" data-en="Everyone" data-gu="બધા">Everyone</option>
+      <!-- Sides are measured from the person selected in the tree; labels set by updateViewOptions() -->
+      <option value="paternal">Father's side</option>
+      <option value="maternal">Mother's side</option>
+      <option value="inlaw">In-laws</option>
+    </select>
+  </label>
+  <div class="tb-menu">
+    <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
+    <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
+      <div class="mi-gen">
+        <span data-en="Generations around the selected person" data-gu="પસંદ કરેલ વ્યક્તિની આસપાસની પેઢીઓ">Generations around the selected person</span>
+        <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
+      </div>
+      <div class="mi-sep"></div>
+      <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
+      <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
+      <button class="mi" role="menuitem" id="btnResetLayout" onclick="resetArrangement()" hidden><span class="mi-ico">↺</span><span data-en="Reset layout" data-gu="ગોઠવણ પહેલા જેવી કરો">Reset layout</span></button>
+      <button class="mi" role="menuitem" id="btnOldLayout" onclick="useOldArrangement()" hidden><span class="mi-ico">⟲</span><span data-en="Use my earlier arrangement" data-gu="મારી પહેલાની ગોઠવણ વાપરો">Use my earlier arrangement</span></button>
+      <div class="mi-sep"></div>
+      <button class="mi" role="menuitem" onclick="openExport()"><span class="mi-ico">↓</span><span data-en="Download or print…" data-gu="ડાઉનલોડ કે છાપો…">Download or print…</span></button>
+    </div>
+  </div>
+  <button class="tb-btn" id="btnUnlock" hidden title="Family details: full dates, maiden names, birthplaces and more (family passphrase)">🔒 Details</button>
+  <button class="tb-btn" id="langToggle" type="button">ગુ / EN</button>
+  <span data-theme-slot></span>
+  <div class="tb-menu">
+    <button class="tb-btn tb-icon" id="btnMenu" aria-haspopup="true" aria-expanded="false" aria-controls="navMenu" title="Menu" data-en-title="Menu" data-gu-title="મેનૂ">☰</button>
+    <div class="tb-pop right" id="navMenu" role="menu" hidden>
+      <a class="mi" role="menuitem" href="map.html"><span class="mi-ico">🗺</span><span data-en="Family map" data-gu="કૌટુંબિક નકશો">Family map</span></a>
+      <a class="mi" role="menuitem" href="index.html"><span class="mi-ico">＋</span><span data-en="Add a family member" data-gu="સભ્ય ઉમેરો">Add a family member</span></a>
+      <a class="mi" role="menuitem" href="history.html" target="_blank" rel="noopener"><span class="mi-ico">❧</span><span data-en="Our history" data-gu="આપણો ઇતિહાસ">Our history</span></a>
+      <div class="mi-sep"></div>
+      <a class="mi" role="menuitem" href="PRIVACY.md" target="_blank" rel="noopener"><span class="mi-ico">🔏</span><span data-en="Privacy" data-gu="ગોપનીયતા">Privacy</span></a>
+    </div>
+  </div>
 </div>
 
 <!-- Canvas -->
 <div id="canvas">
-  <svg id="tree"><g id="root"></g></svg>
+  <svg id="tree" role="group" aria-label="Family tree" data-en-label="Family tree. Use the arrow keys to move and Enter to open a person." data-gu-label="વંશવૃક્ષ. ખસવા માટે તીર કી અને વ્યક્તિ ખોલવા Enter દબાવો."><g id="root"></g></svg>
   <div id="panel" class="hidden">
-    <button id="panelClose" onclick="closePanel()" aria-label="Close">✕</button>
+    <button id="panelClose" onclick="closePanel()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     <h3 id="pdName"></h3>
     <div id="pdBadge"></div>
-    <div class="pd-row"><span class="pd-label">Born</span><span class="pd-val" id="pdBorn">—</span></div>
-    <div class="pd-row"><span class="pd-label">Died</span><span class="pd-val" id="pdDied">—</span></div>
-    <div class="pd-row"><span class="pd-label">Village</span><span class="pd-val" id="pdVillage">—</span></div>
-    <div class="pd-row"><span class="pd-label">Country</span><span class="pd-val" id="pdCountry">—</span></div>
-    <div class="pd-row"><span class="pd-label">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
-    <div class="pd-row"><span class="pd-label">Branch</span><span class="pd-val" id="pdBranch">—</span></div>
-    <div class="pd-row"><span class="pd-label">Sources</span><span class="pd-val" id="pdSources">—</span></div>
+    <div class="pd-stub-note" id="pdStubNote" hidden></div>
+    <div class="pd-row" id="pdBornRow"><span class="pd-label" data-en="Born" data-gu="જન્મ">Born</span><span class="pd-val" id="pdBorn">—</span></div>
+    <div class="pd-row" id="pdDiedRow"><span class="pd-label" data-en="Died" data-gu="અવસાન">Died</span><span class="pd-val" id="pdDied">—</span></div>
+    <div class="pd-row" id="pdVillageRow"><span class="pd-label" data-en="Village" data-gu="ગામ">Village</span><span class="pd-val" id="pdVillage">—</span></div>
+    <div class="pd-row" id="pdCountryRow"><span class="pd-label" data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
+    <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
+    <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
+    <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label" data-en="Maiden name" data-gu="પિયરની અટક">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
+    <div class="pd-row" id="pdSideRow" hidden><span class="pd-label" data-en="Family side" data-gu="પક્ષ">Family side</span><span class="pd-val" id="pdSide">—</span></div>
+    <div class="pd-row" id="pdGotraRow"><span class="pd-label" data-en="Gotra" data-gu="ગોત્ર">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
+    <div class="pd-row"><span class="pd-label" data-en="Sources" data-gu="સ્રોત">Sources</span><span class="pd-val" id="pdSources">—</span></div>
+    <div class="pd-family" id="pdFamily"></div>
+    <div class="pd-notes" id="pdNotes" hidden></div>
+    <div class="pd-locked" id="pdLocked" hidden>🔒 More details for family members — <button type="button" onclick="document.getElementById('btnUnlock').click()">unlock</button></div>
+    <button type="button" class="pd-rel-btn" id="pdRelBtn">⚭ How is someone related to them?</button>
     <a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a>
   </div>
 
   <!-- History panel -->
   <div id="historyPanel" class="history-panel hidden">
     <div class="hp-header">
-      <div class="hp-title">❧ Our Family History</div>
-      <button class="hp-close" onclick="closeHistory()" aria-label="Close">✕</button>
+      <div class="hp-title">❧ <span data-en="Our Family History" data-gu="આપણા પરિવારનો ઇતિહાસ">Our Family History</span></div>
+      <button class="hp-close" onclick="closeHistory()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     </div>
     <div class="hp-body">
-      <p class="hp-intro">The Bhakta family belongs to the <strong>Bhakta (Ramkabir)</strong> branch of the Leuva Patidar — a community whose journey spans Central Asia, the Indian subcontinent, East Africa, and the modern diaspora.</p>
+      <p class="hp-intro" data-en="The Bhakta family belongs to the Bhakta (Ramkabir) branch of the Leuva Patidar — a community whose journey spans Central Asia, the Indian subcontinent, East Africa, and the modern diaspora." data-gu="ભક્ત પરિવાર લેઉવા પાટીદારની ભક્ત (રામકબીર) શાખાનો છે. આ સમાજની સફર મધ્ય એશિયા, ભારતીય ઉપખંડ, પૂર્વ આફ્રિકા અને આજે દુનિયાભરમાં ફેલાયેલી છે.">The Bhakta family belongs to the Bhakta (Ramkabir) branch of the Leuva Patidar — a community whose journey spans Central Asia, the Indian subcontinent, East Africa, and the modern diaspora.</p>
 
       <div class="hp-section">
-        <div class="hp-section-title">Our branch</div>
-        <div class="hp-fact-row"><span>Sub-group</span><strong>Bhakta (Ramkabir)</strong></div>
-        <div class="hp-fact-row"><span>Lineage</span><strong>Leuva Patel · Suryavanshi</strong></div>
-        <div class="hp-fact-row"><span>Heartland</span><strong>Surat / Navsari, South Gujarat</strong></div>
-        <div class="hp-fact-row"><span>Language</span><strong>Gujarati</strong></div>
+        <div class="hp-section-title" data-en="Our branch" data-gu="આપણી શાખા">Our branch</div>
+        <div class="hp-fact-row"><span data-en="Sub-group" data-gu="પેટા જૂથ">Sub-group</span><strong data-en="Bhakta (Ramkabir)" data-gu="ભક્ત (રામકબીર)">Bhakta (Ramkabir)</strong></div>
+        <div class="hp-fact-row"><span data-en="Lineage" data-gu="વંશ">Lineage</span><strong data-en="Leuva Patel · Suryavanshi" data-gu="લેઉવા પટેલ · સૂર્યવંશી">Leuva Patel · Suryavanshi</strong></div>
+        <div class="hp-fact-row"><span data-en="Heartland" data-gu="મૂળ વિસ્તાર">Heartland</span><strong data-en="Surat / Navsari, South Gujarat" data-gu="સુરત / નવસારી, દક્ષિણ ગુજરાત">Surat / Navsari, South Gujarat</strong></div>
+        <div class="hp-fact-row"><span data-en="Language" data-gu="ભાષા">Language</span><strong data-en="Gujarati" data-gu="ગુજરાતી">Gujarati</strong></div>
       </div>
 
       <div class="hp-section">
-        <div class="hp-section-title">Key migrations</div>
+        <div class="hp-section-title" data-en="Key migrations" data-gu="મુખ્ય સ્થળાંતરો">Key migrations</div>
         <div class="hp-timeline">
-          <div class="hp-tl-row"><span class="hp-tl-date">~1093 AD</span><span>Kanbis arrive in Gujarat, invited by King Siddharaj</span></div>
-          <div class="hp-tl-row"><span class="hp-tl-date">~1830</span><span>Leuvas move south to Surat via Champaner</span></div>
-          <div class="hp-tl-row"><span class="hp-tl-date">1900s</span><span>Patidars migrate to East African British colonies</span></div>
-          <div class="hp-tl-row"><span class="hp-tl-date">Post-1960s</span><span>Second migration — UK, USA, Canada, and beyond</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="~1093 AD" data-gu="ઈ.સ. ~૧૦૯૩">~1093 AD</span><span data-en="Kanbis arrive in Gujarat, invited by King Siddharaj" data-gu="રાજા સિદ્ધરાજના આમંત્રણથી કણબીઓ ગુજરાતમાં આવ્યા">Kanbis arrive in Gujarat, invited by King Siddharaj</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="~1830" data-gu="~૧૮૩૦">~1830</span><span data-en="Leuvas move south to Surat via Champaner" data-gu="લેઉવાઓ ચાંપાનેર થઈને દક્ષિણમાં સુરત આવ્યા">Leuvas move south to Surat via Champaner</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="1900s" data-gu="૧૯૦૦નો દાયકો">1900s</span><span data-en="Patidars migrate to East African British colonies" data-gu="પાટીદારો પૂર્વ આફ્રિકાની બ્રિટિશ વસાહતોમાં ગયા">Patidars migrate to East African British colonies</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="Post-1960s" data-gu="૧૯૬૦ પછી">Post-1960s</span><span data-en="Second migration — UK, USA, Canada, and beyond" data-gu="બીજું સ્થળાંતર — યુકે, યુએસએ, કેનેડા અને અન્ય દેશો">Second migration — UK, USA, Canada, and beyond</span></div>
         </div>
       </div>
 
       <div class="hp-section">
-        <div class="hp-section-title">East Africa</div>
-        <p class="hp-text">From the early 1900s, Patidar families settled across <strong>Kenya, Uganda, Tanzania, Zambia, Malawi, Zimbabwe, Mozambique,</strong> and <strong>South Africa</strong> — developing farming and retail sectors under British colonial rule. Many Bhakta family members made this journey, creating the trans-generational family this tree captures.</p>
+        <div class="hp-section-title" data-en="East Africa" data-gu="પૂર્વ આફ્રિકા">East Africa</div>
+        <p class="hp-text" data-en="From the early 1900s, Patidar families settled across Kenya, Uganda, Tanzania, Zambia, Malawi, Zimbabwe, Mozambique, and South Africa — developing farming and retail sectors under British colonial rule. Many Bhakta family members made this journey, creating the trans-generational family this tree captures." data-gu="૧૯૦૦ના દાયકાની શરૂઆતથી પાટીદાર પરિવારો કેન્યા, યુગાન્ડા, ટાન્ઝાનિયા, ઝામ્બિયા, મલાવી, ઝિમ્બાબ્વે, મોઝામ્બિક અને દક્ષિણ આફ્રિકામાં વસ્યા અને બ્રિટિશ શાસન હેઠળ ખેતી અને વેપાર વિકસાવ્યા. ભક્ત પરિવારના ઘણા સભ્યોએ આ સફર કરી, અને આ વૃક્ષ તેમની પેઢીઓને જોડે છે.">From the early 1900s, Patidar families settled across Kenya, Uganda, Tanzania, Zambia, Malawi, Zimbabwe, Mozambique, and South Africa — developing farming and retail sectors under British colonial rule. Many Bhakta family members made this journey, creating the trans-generational family this tree captures.</p>
       </div>
 
       <div class="hp-section">
-        <div class="hp-section-title">South Gujarat — 243 villages</div>
-        <p class="hp-text">The Leuva Patidar heartland spans the Surat, Navsari, Valsad, and Tapi districts of South Gujarat. The tree covers all 243 known Leuva Patidar villages in this region — if a node shows a village of origin, it links directly to this heritage.</p>
+        <div class="hp-section-title" data-en="South Gujarat — 243 villages" data-gu="દક્ષિણ ગુજરાત — ૨૪૩ ગામ">South Gujarat — 243 villages</div>
+        <p class="hp-text" data-en="The Leuva Patidar heartland spans the Surat, Navsari, Valsad, and Tapi districts of South Gujarat. The tree covers all 243 known Leuva Patidar villages in this region — if a node shows a village of origin, it links directly to this heritage." data-gu="લેઉવા પાટીદારનો મૂળ વિસ્તાર દક્ષિણ ગુજરાતના સુરત, નવસારી, વલસાડ અને તાપી જિલ્લાઓમાં છે. આ વૃક્ષમાં આ વિસ્તારનાં લેઉવા પાટીદારનાં બધાં ૨૪૩ જાણીતાં ગામ છે. કોઈ વ્યક્તિના ખાનામાં મૂળ ગામ લખેલું હોય, તો તે આ વારસા સાથે જોડાય છે.">The Leuva Patidar heartland spans the Surat, Navsari, Valsad, and Tapi districts of South Gujarat. The tree covers all 243 known Leuva Patidar villages in this region — if a node shows a village of origin, it links directly to this heritage.</p>
       </div>
 
-      <a class="hp-full-link" href="history.html" target="_blank" rel="noopener">
+      <a class="hp-full-link" href="history.html" target="_blank" rel="noopener" data-en="Read the full family history →" data-gu="પરિવારનો પૂરો ઇતિહાસ વાંચો (અંગ્રેજીમાં) →">
         Read the full family history →
       </a>
     </div>
   </div>
 
-  <button class="history-toggle-btn" onclick="toggleHistory()" title="Our Family History">❧ History</button>
+  <!-- Key connectors panel -->
+  <div id="connectorsPanel" class="connectors-panel hidden">
+    <div class="cp-header">
+      <div class="cp-title">★ <span data-en="Key Connectors" data-gu="મુખ્ય જોડાણો">Key Connectors</span></div>
+      <button class="cp-close" onclick="closeConnectors()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
+    </div>
+    <div class="cp-body">
+      <p class="cp-intro" data-en="The most-connected people in the tree — usually elders whose children, grandchildren, and spouse are all documented. A good place to start exploring." data-gu="વૃક્ષમાં સૌથી વધુ જોડાણો ધરાવતી વ્યક્તિઓ — મોટે ભાગે એવા વડીલો જેમનાં સંતાનો, પૌત્ર-પૌત્રીઓ અને જીવનસાથી બધાં નોંધાયેલાં છે. વૃક્ષ જોવાની શરૂઆત કરવા માટે સારી જગ્યા.">The most-connected people in the tree — usually elders whose children, grandchildren, and spouse are all documented. A good place to start exploring.</p>
+      <div class="cp-list" id="cpList"></div>
+    </div>
+  </div>
+
+  <!-- "Are we related?" panel -->
+  <div id="relPanel" class="search-panel hidden" aria-label="Are we related?">
+    <div class="cp-header">
+      <div class="cp-title">⚭ <span data-en="Are we related?" data-gu="શું આપણે સગાં છીએ?">Are we related?</span></div>
+      <button class="cp-close" onclick="closeRelated()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
+    </div>
+    <div class="sp-body">
+      <p class="rel-intro" data-en="Pick two people to see whether — and how — they're connected in the tree." data-gu="બે વ્યક્તિ પસંદ કરો અને જુઓ કે તેઓ સગાં છે કે નહીં — અને કેવી રીતે.">Pick two people to see whether — and how — they're connected in the tree.</p>
+      <div class="rel-pick">
+        <label for="relA"><span data-en="First person" data-gu="પહેલી વ્યક્તિ">First person</span></label>
+        <input type="text" id="relA" placeholder="Start typing a name…" data-en-ph="Start typing a name…" data-gu-ph="નામ લખવાનું શરૂ કરો…" autocomplete="off"/>
+        <div class="rel-choices" id="relAChoices"></div>
+      </div>
+      <div class="rel-pick">
+        <label for="relB"><span data-en="Second person" data-gu="બીજી વ્યક્તિ">Second person</span></label>
+        <input type="text" id="relB" placeholder="Start typing a name…" data-en-ph="Start typing a name…" data-gu-ph="નામ લખવાનું શરૂ કરો…" autocomplete="off"/>
+        <div class="rel-choices" id="relBChoices"></div>
+      </div>
+      <div class="rel-err" id="relErr"></div>
+      <div class="rel-actions">
+        <button class="sp-btn primary" onclick="checkRelated()"><span data-en="Check" data-gu="તપાસો">Check</span></button>
+        <button class="sp-btn" onclick="swapRelated()" title="Swap the two people">⇅ <span data-en="Swap" data-gu="અદલાબદલી">Swap</span></button>
+      </div>
+      <div class="rel-result" id="relResult" hidden></div>
+    </div>
+  </div>
+  <!-- Download / print panel -->
+  <div id="exportPanel" class="search-panel hidden" aria-label="Download or print">
+    <div class="cp-header">
+      <div class="cp-title">↓ <span data-en="Download or print" data-gu="ડાઉનલોડ કે છાપો">Download or print</span></div>
+      <button class="cp-close" onclick="closeExport()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
+    </div>
+    <div class="sp-body">
+      <div class="sp-field">
+        <span class="sp-label" data-en="File type" data-gu="ફાઇલનો પ્રકાર">File type</span>
+        <div class="sp-seg two">
+          <label><input type="radio" name="exFormat" value="png" checked/><span data-en="Picture (PNG)" data-gu="ચિત્ર (PNG)">Picture (PNG)</span></label>
+          <label><input type="radio" name="exFormat" value="svg"/><span data-en="Printing (SVG)" data-gu="છાપવા (SVG)">Printing (SVG)</span></label>
+        </div>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" data-en="Who to include" data-gu="કોને સમાવવા">Who to include</span>
+        <label class="sp-check"><input type="radio" name="exScope" value="view" checked/><span><span data-en="What's on screen now" data-gu="અત્યારે સ્ક્રીન પર છે તે">What's on screen now</span> <span class="ex-count" id="exCountView"></span></span></label>
+        <label class="sp-check"><input type="radio" name="exScope" value="all"/><span><span data-en="The whole tree" data-gu="આખું વૃક્ષ">The whole tree</span> <span class="ex-count" id="exCountAll"></span></span></label>
+        <label class="sp-check"><input type="radio" name="exScope" value="branch" id="exScopeBranch"/><span><span data-en="Selected person's branch" data-gu="પસંદ કરેલ વ્યક્તિની શાખા">Selected person's branch</span> <span class="ex-count" id="exCountBranch"></span></span></label>
+        <span class="sp-hint" id="exBranchHint"></span>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" data-en="Add to the picture" data-gu="ચિત્રમાં ઉમેરો">Add to the picture</span>
+        <label class="sp-check"><input type="checkbox" id="exTitleOn" checked/><span data-en="Title" data-gu="શીર્ષક">Title</span></label>
+        <input type="text" id="exTitle" class="ex-title" maxlength="80" aria-label="Title text"/>
+        <label class="sp-check"><input type="checkbox" id="exDate" checked/><span data-en="Today's date" data-gu="આજની તારીખ">Today's date</span></label>
+        <label class="sp-check"><input type="checkbox" id="exLegend" checked/><span data-en="Key (what the boxes and lines mean)" data-gu="સંકેત (ખાનાં અને રેખાઓનો અર્થ)">Key (what the boxes and lines mean)</span></label>
+        <label class="sp-check"><input type="checkbox" id="exTheme"/><span data-en="Use my colour scheme" data-gu="મારી રંગ યોજના વાપરો">Use my colour scheme</span></label>
+      </div>
+      <p class="sp-hint" data-en="Your arrangement (Tools → Arrange) is used for the whole tree. Searches and branches are laid out on their own." data-gu="તમારી ગોઠવણ (સાધનો → ગોઠવો) આખા વૃક્ષ માટે વપરાય છે. શોધ અને શાખા અલગથી ગોઠવાય છે.">Your arrangement (Tools → Arrange) is used for the whole tree. Searches and branches are laid out on their own.</p>
+      <div class="sp-actions">
+        <button class="sp-btn primary" onclick="runExport()">↓ <span data-en="Download" data-gu="ડાઉનલોડ">Download</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="relChip" hidden><span id="relChipText"></span><button onclick="clearRelPath()">✕ <span data-en="Show whole tree" data-gu="આખું વૃક્ષ બતાવો">Show whole tree</span></button></div>
+
+  <!-- Advanced search panel -->
+  <div id="searchPanel" class="search-panel hidden" aria-label="Advanced search">
+    <div class="cp-header">
+      <div class="cp-title">⚲ <span data-en="More filters" data-gu="વધુ ફિલ્ટર">More filters</span></div>
+      <button class="cp-close" onclick="closeAdvanced()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
+    </div>
+    <div class="sp-body">
+      <div class="sp-field">
+        <label for="advName"><span data-en="Name" data-gu="નામ">Name</span></label>
+        <input type="text" id="advName" placeholder="Any part of a name" data-en-ph="Any part of a name" data-gu-ph="નામનો કોઈ પણ ભાગ" oninput="onAdvancedInput()"/>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" id="advStatusLabel" data-en="Dead or alive" data-gu="જીવિત કે સ્વર્ગસ્થ">Dead or alive</span>
+        <div class="sp-seg" role="radiogroup" aria-labelledby="advStatusLabel">
+          <label><input type="radio" name="advStatus" value="" checked onchange="onAdvancedInput()"/><span data-en="Either" data-gu="બંને">Either</span></label>
+          <label><input type="radio" name="advStatus" value="living" onchange="onAdvancedInput()"/><span data-en="Alive" data-gu="જીવિત">Alive</span></label>
+          <label><input type="radio" name="advStatus" value="deceased" onchange="onAdvancedInput()"/><span data-en="Deceased" data-gu="સ્વર્ગસ્થ">Deceased</span></label>
+        </div>
+      </div>
+      <div class="sp-field">
+        <label for="advVillage"><span data-en="Village (gaam)" data-gu="ગામ">Village (gaam)</span></label>
+        <select id="advVillage" onchange="setVillage(this.value)"><option value="">Any village</option></select>
+      </div>
+      <div class="sp-field">
+        <label for="advLocation"><span data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</span></label>
+        <input type="text" id="advLocation" placeholder="City or country, e.g. Leicester" data-en-ph="City or country, e.g. Leicester" data-gu-ph="શહેર કે દેશ, દા.ત. લેસ્ટર" oninput="onAdvancedInput()"/>
+        <span class="sp-hint" data-en="Uses the country emigrated to when no current location was given." data-gu="હાલનું સ્થળ ન આપ્યું હોય તો સ્થળાંતરનો દેશ વપરાય છે.">Uses the country emigrated to when no current location was given.</span>
+      </div>
+      <div class="sp-field">
+        <label for="advCountry"><span data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span></label>
+        <select id="advCountry" onchange="onAdvancedInput()"><option value="">Any country</option></select>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" data-en="Age" data-gu="ઉંમર">Age</span>
+        <div class="sp-pair">
+          <input type="number" id="advAgeMin" min="0" max="130" placeholder="From" data-en-ph="From" data-gu-ph="થી" aria-label="Minimum age" data-en-label="Minimum age" data-gu-label="ઓછામાં ઓછી ઉંમર" oninput="onAdvancedInput()"/>
+          <input type="number" id="advAgeMax" min="0" max="130" placeholder="To" data-en-ph="To" data-gu-ph="સુધી" aria-label="Maximum age" data-en-label="Maximum age" data-gu-label="વધુમાં વધુ ઉંમર" oninput="onAdvancedInput()"/>
+        </div>
+        <span class="sp-hint" data-en="Age today, or age at death for those who have passed." data-gu="આજની ઉંમર, અથવા સ્વર્ગસ્થ માટે અવસાન સમયની ઉંમર.">Age today, or age at death for those who have passed.</span>
+      </div>
+      <div class="sp-field">
+        <span class="sp-label" data-en="Born between" data-gu="જન્મ વર્ષ વચ્ચે">Born between</span>
+        <div class="sp-pair">
+          <input type="number" id="advBornFrom" min="1700" max="2100" placeholder="Year" data-en-ph="Year" data-gu-ph="વર્ષ" aria-label="Born from year" data-en-label="Born from year" data-gu-label="આ વર્ષથી જન્મેલા" oninput="onAdvancedInput()"/>
+          <input type="number" id="advBornTo" min="1700" max="2100" placeholder="Year" data-en-ph="Year" data-gu-ph="વર્ષ" aria-label="Born to year" data-en-label="Born to year" data-gu-label="આ વર્ષ સુધી જન્મેલા" oninput="onAdvancedInput()"/>
+        </div>
+      </div>
+      <div class="sp-field">
+        <label for="advGender"><span data-en="Gender" data-gu="જાતિ">Gender</span></label>
+        <select id="advGender" onchange="onAdvancedInput()">
+          <option value="" data-en="Any" data-gu="કોઈપણ">Any</option><option value="female" data-en="Female" data-gu="સ્ત્રી">Female</option><option value="male" data-en="Male" data-gu="પુરુષ">Male</option>
+        </select>
+      </div>
+      <label class="sp-check"><input type="checkbox" id="advStubs" checked onchange="onAdvancedInput()"/><span data-en="Include placeholder (stub) people" data-gu="અધૂરી માહિતીવાળા લોકો પણ">Include placeholder (stub) people</span></label>
+      <label class="sp-check"><input type="checkbox" id="advContext" checked onchange="onAdvancedInput()"/><span data-en="Show their close relatives on the tree" data-gu="વૃક્ષ પર તેમના નજીકના સગાં પણ બતાવો">Show their close relatives on the tree</span></label>
+      <div class="sp-actions">
+        <button class="sp-btn" onclick="clearCriteria()"><span data-en="Clear all" data-gu="બધું સાફ કરો">Clear all</span></button>
+      </div>
+      <div class="sp-summary" id="advSummary">Set any filter above to find people.</div>
+      <div class="sp-results" id="advResults"></div>
+    </div>
+  </div>
+
+  <button class="history-toggle-btn" onclick="toggleHistory()" title="Our Family History">❧ <span data-en="History" data-gu="ઇતિહાસ">History</span></button>
+  <button class="connectors-toggle-btn" onclick="toggleConnectors()" title="Key Connectors" data-en-title="Key Connectors" data-gu-title="મુખ્ય જોડાણો">★ <span data-en="Connectors" data-gu="મુખ્ય જોડાણો">Connectors</span></button>
   <div class="zoom-btns">
-    <button class="zoom-btn" onclick="zoomBy(1.25)" title="Zoom in">+</button>
-    <button class="zoom-btn" onclick="zoomBy(0.8)"  title="Zoom out">−</button>
-    <button class="zoom-btn" onclick="resetView()"  title="Reset">⌖</button>
+    <button class="zoom-btn" onclick="zoomBy(1.25)" title="Zoom in" data-en-title="Zoom in" data-gu-title="મોટું કરો">+</button>
+    <button class="zoom-btn" onclick="zoomBy(0.8)"  title="Zoom out" data-en-title="Zoom out" data-gu-title="નાનું કરો">−</button>
+    <button class="zoom-btn" onclick="resetView()"  title="Reset" data-en-title="Reset" data-gu-title="ફરી ગોઠવો">⌖</button>
   </div>
   <div class="legend">
-    <div class="leg-row"><div class="leg-swatch" style="background:#fff;border:1px solid var(--forest)"></div>Living</div>
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment-d);border:1px solid var(--rust)"></div>Deceased</div>
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed #aaa"></div>Stub (inferred)</div>
-    <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div>Parent–child</div>
-    <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div>Spouse</div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
+    <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
+    <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
+    <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
   <div id="emptyState">
     <h2>No tree data yet</h2>
@@ -238,99 +603,673 @@ svg#tree{width:100%;height:100%;display:block}
 </div>
 <div id="toast"></div>
 
+<script src="js/lang.js"></script>
+<script src="js/translit.js"></script>
+<script src="js/names.js"></script>
+<script src="js/treedata.js"></script>
+<script src="js/unlock.js"></script>
+<script src="js/kinterms.js"></script>
+<script src="js/kinship.js"></script>
+<script src="js/treelayout.js"></script>
 <script>
+// ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
+const DECODE_KEY = 137;
+
+function xorDecode(b64, key) {
+  // Decode base64 → Uint8Array
+  const bin    = atob(b64);
+  const bytes  = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  // Reverse the rolling XOR
+  const out = new Uint8Array(bytes.length);
+  const k   = key & 0xFF;
+  for (let i = 0; i < bytes.length; i++) {
+    const roll = ((k * 31 + i * 17) & 0xFF);
+    out[i] = bytes[i] ^ roll;
+  }
+  return new TextDecoder().decode(out);
+}
+
 // ── Data loading ──────────────────────────────────────────────
 let G = { nodes: [], edges: [] };
-let nodeMap = {};          // id → node
+let nodeMap = {};
 let currentFilter = 'all';
 let currentGenDepth = 6;
 let focusNodeId = null;
 let searchTerm = '';
-let transform = { x: 0, y: 0, k: 1 };
+// Village drop-down + advanced search. Empty string = no filter.
+const criteria = { village: '', name: '', location: '', country: '',
+                   ageMin: '', ageMax: '', bornFrom: '', bornTo: '',
+                   status: '', gender: '', stubs: true, context: true };
+let matchIds = null;   // ids that satisfy the current search (null = no search)
+let relPathIds = null; // people on an "Are we related?" path shown on the tree (null = off)
+let kinGraph = null;
+// "View: father's side / mother's side / in-laws" is measured from the person
+// selected in the tree ("Mukesh's father's side"), so anyone can select
+// themselves and see their own sides. (The relation_branch stored on each
+// person was recorded from the point of view of whoever submitted them, so it
+// can't be used for this.) While a side is shown, it stays measured from the
+// person it was picked for, even if someone else is then selected.
+let sidesFromId = null;          // whose sides the active view shows (null = "Everyone")
+const sideMapCache = new Map();  // person id → Map(person id → Set of 'own' | 'paternal' | 'maternal' | 'inlaw')
+function sideMapFor(id) {
+  if (!id || !kinGraph || !nodeMap[id]) return new Map();
+  if (!sideMapCache.has(id)) sideMapCache.set(id, familySides(kinGraph, nodeMap, id));
+  return sideMapCache.get(id);
+}
+// The person the View menu's labels name: the one the active side is
+// measured from, otherwise whoever is selected now.
+const viewPersonId = () => currentFilter !== 'all' ? sidesFromId : focusNodeId;
+
+// ── Language-aware display (names, places, numbers) ───────────
+// Names: js/names.js decides what is shown (home name or first name, then
+// surname; no middle name). Names typed in Gujarati show in English letters.
+const isGu = () => SiteLang.get() === 'gu';
+const T = (en, gu) => SiteLang.t(en, gu);
+const enName = n => PersonName.en(n);
+const guName = n => PersonName.gu(n);
+function nameOf(n, fallback) { if (!n) return fallback || ''; const v = isGu() ? guName(n) : enName(n); return v || fallback || T('Unknown', 'અજ્ઞાત'); }
+function firstNameOf(n) { return nameOf(n).split(' ')[0]; }
+// For places that show a name with nothing beside it: "Priya Bhakta (b. 1979)"
+// when someone else is shown under the same name, otherwise just the name.
+// Given a list of ids, only when that someone is in the list.
+function nameApart(n, among) {
+  const tag = (!among || among.some(id => id !== n.id && nodeMap[id] && nameOf(nodeMap[id]) === nameOf(n))) && PersonName.tag(n);
+  return tag ? `${nameOf(n)} (${tag})` : nameOf(n);
+}
+const num = v => isGu() ? Translit.digits(v) : String(v);
+const placeGu = v => (v && isGu()) ? Translit.toGu(v) : (v || '');
+const countryGu = v => (v && isGu()) ? Translit.country(v) : (v || '');
+// "Mukesh's father's side" etc. (પક્ષ is masculine, so નો in Gujarati)
+function sideLabel(side, fromId) {
+  const who = firstNameOf(nodeMap[fromId]);
+  const en = { paternal: `${who}'s father's side`, maternal: `${who}'s mother's side`, inlaw: `${who}'s in-laws`, own: `${who}'s immediate family` }[side];
+  const gu = { paternal: `${who}નો પિતૃ પક્ષ`, maternal: `${who}નો મોસાળ પક્ષ`, inlaw: `${who}નો સાસરી પક્ષ`, own: `${who}નો નજીકનો પરિવાર` }[side];
+  return T(en, gu);
+}
+// Gujarati part of a kinship term: "Nana (નાના), also called Kaka (કાકા)" → "નાના (કાકા)"
+function guTerm(r) {
+  if (r.guShort) return r.guShort;
+  const g = r.gu || '';
+  const m = g.match(/\(([^)]*[\u0A80-\u0AFF][^)]*)\)/);
+  return m ? m[1] : (Translit.hasGu(g) ? g : r.en);
+}
+const REL_GU = { father: 'પિતા', mother: 'માતા', parent: 'માતા/પિતા', son: 'દીકરો', daughter: 'દીકરી', child: 'સંતાન',
+                 husband: 'પતિ', wife: 'પત્ની', spouse: 'જીવનસાથી', brother: 'ભાઈ', sister: 'બહેન', sibling: 'ભાઈ/બહેન' };
+let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
 
 async function loadData() {
-  try {
-    const res = await fetch('data/family_tree.json');
-    if (!res.ok) throw new Error('not found');
-    const data = await res.json();
-    // Support both node-link format (D3) and custom format
-    G.nodes = data.nodes || data.people || [];
-    G.edges = data.links || data.edges || [];
-    nodeMap = {};
-    G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
-    document.getElementById('emptyState').style.display = 'none';
-    buildLayout();
-  } catch(e) {
-    // Keep empty state visible
-    console.warn('No tree data:', e.message);
+  // Try encoded file first, fall back to plain JSON for local dev
+  const attempts = [
+    { url: 'data/family_tree.enc', encoded: true  },
+    { url: 'data/family_tree.json', encoded: false },
+  ];
+
+  for (const { url, encoded } of attempts) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+
+      let data;
+      if (encoded) {
+        console.log(`Loading encoded tree from ${url}`);
+        const envelope = await res.json();
+        if (envelope.v !== 1) { console.warn('Unknown envelope version:', envelope.v); continue; }
+        if ((envelope.k & 0xFF) !== (DECODE_KEY & 0xFF)) {
+          console.error(`Key mismatch: file key=${envelope.k}, viewer key=${DECODE_KEY}`);
+          continue;
+        }
+        const json_str = xorDecode(envelope.d, DECODE_KEY);
+        const byteLen = new TextEncoder().encode(json_str).length;
+        if (byteLen !== envelope.n) {
+          console.error(`Integrity check failed: got ${byteLen} bytes, expected ${envelope.n}`);
+          continue;
+        }
+        console.log(`Decoded ${byteLen} bytes successfully`);
+        data = JSON.parse(json_str);
+      } else {
+        data = await res.json();
+      }
+
+      G.nodes = data.nodes || data.people || [];
+      G.edges = data.links  || data.edges  || [];
+      nodeMap = {};
+      G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
+      document.getElementById('emptyState').style.display = 'none';
+      PersonName.index(G.nodes, G.edges);
+      generationOf = treeGenerations(G.nodes.map(n => n.id), familyLinks(G.edges));
+      computeNodeDegrees();
+      populateSearchOptions();
+      populateConnectorsPanel();
+      initRelated();
+      FamilyUnlock.init(document.getElementById('btnUnlock'), onPrivateUnlocked);
+      initZoom();
+      await loadSharedLayout();
+      buildLayout();  // buildLayout calls render() then centerGraph()
+      mentionOldArrangement();
+      // viewer.html?focus=<id> — opened from the family map
+      const focusId = new URLSearchParams(location.search).get('focus');
+      if (focusId && nodeMap[focusId]) focusOnNode(focusId);
+      // viewer.html?related=<idA>,<idB> — a shared "Are we related?" result
+      const rel = (new URLSearchParams(location.search).get('related') || '').split(',');
+      if (rel.length === 2 && nodeMap[rel[0]] && nodeMap[rel[1]]) openRelated(rel[0], rel[1], true);
+      return;
+
+    } catch(e) {
+      console.warn(`Could not load ${url}:`, e.message);
+    }
   }
+  // Keep empty state visible
+  console.warn('No tree data found');
 }
 
-// ── Dagre layout ──────────────────────────────────────────────
+// ── Key connectors — most-connected people act as natural anchors ──
+let nodeDegree = {};
+const HUB_MIN_DEGREE = 5;   // minimum real connections to earn a hub badge
+const HUB_TOP_N       = 8;  // how many people the panel lists
+
+function computeNodeDegrees() {
+  nodeDegree = {};
+  G.nodes.forEach(n => { nodeDegree[n.id] = 0; });
+  // Count each relationship ONCE. tree.py stores reciprocal pairs
+  // (parent_of/child_of, spouse both ways), so counting raw edges
+  // doubles every person's true connection count.
+  const counted = new Set();
+  G.edges.forEach(e => {
+    const src = e.source || e.from, tgt = e.target || e.to;
+    const type = (e.type || '').replace('child_of', 'parent_of');
+    const key = [src, tgt].sort().join('|') + '|' + type;
+    if (counted.has(key)) return;
+    counted.add(key);
+    if (nodeDegree[src] !== undefined) nodeDegree[src]++;
+    if (nodeDegree[tgt] !== undefined) nodeDegree[tgt]++;
+  });
+}
+
+function getTopConnected(n = HUB_TOP_N) {
+  return G.nodes
+    .filter(node => !node.is_stub)   // confirmed people make better anchors than placeholders
+    .map(node => ({ node, degree: nodeDegree[node.id] || 0 }))
+    .filter(x => x.degree > 0)
+    .sort((a, b) => b.degree - a.degree)
+    .slice(0, n);
+}
+
+function populateConnectorsPanel() {
+  const list = document.getElementById('cpList');
+  if (!list) return;
+  list.innerHTML = '';
+  const top = getTopConnected();
+  if (!top.length) {
+    list.innerHTML = `<p style="font-size:.8rem;color:var(--mist)">${T('Not enough connections yet — as more relatives are added, key figures will appear here.', 'હજુ પૂરતાં જોડાણ નથી — વધુ સગાં ઉમેરાશે તેમ મુખ્ય વ્યક્તિઓ અહીં દેખાશે.')}</p>`;
+    return;
+  }
+  top.forEach(({ node, degree }, i) => {
+    const item = document.createElement('div');
+    item.className = 'cp-item';
+    const name = esc(nameOf(node, '?'));
+    const meta = esc(subLabel(node) || placeGu(node.village_origin || ''));
+    item.innerHTML = `
+      <div class="cp-rank">${num(i + 1)}</div>
+      <div class="cp-info">
+        <div class="cp-name">${name}</div>
+        <div class="cp-meta">${meta || '&nbsp;'}</div>
+      </div>
+      <div class="cp-count">${num(degree)}</div>`;
+    item.addEventListener('click', () => focusOnNode(node.id));
+    list.appendChild(item);
+  });
+}
+
+function toggleConnectors() {
+  document.getElementById('connectorsPanel').classList.toggle('hidden');
+  closeAdvanced(); closeRelated(); closeExport();
+}
+function closeConnectors() {
+  document.getElementById('connectorsPanel').classList.add('hidden');
+}
+
+// Jump to any node by id — resets filters if it's currently hidden by
+// them, then focuses and pans the viewport to bring it into view.
+function focusOnNode(id) {
+  const inView = layoutNodes.some(n => n.id === id);
+  if (!inView) {
+    setFilter('all', true);
+    resetCriteria();
+    relPathIds = null;
+    document.getElementById('relChip').hidden = true;
+    currentGenDepth = 6;
+    const slider = document.getElementById('genSlider');
+    if (slider) slider.value = 6;
+    const genVal = document.getElementById('genVal');
+    if (genVal) genVal.textContent = SiteLang.t('All', 'બધી');
+    updateToolsDot();
+    searchTerm = '';
+    const search = document.getElementById('searchInput');
+    if (search) search.value = '';
+    buildLayout();
+  }
+  const node = nodeMap[id];
+  if (!node) return;
+  focusNodeId = id;
+  render();
+  openPanel(node);
+  closeConnectors();
+  panToNode(id);
+}
+
+function panToNode(id) {
+  const dn = dGraph && dGraph.node(id);
+  if (!dn) return;
+  const svgEl = document.getElementById('tree');
+  const W = svgEl.clientWidth  || 800;
+  const H = svgEl.clientHeight || 600;
+  const k = transform.k || 1;
+  const tx = W / 2 - dn.x * k;
+  const ty = (isPhone() ? H * 0.25 : H / 2) - dn.y * k;   // phone: above the bottom-sheet panel
+  const t  = d3.zoomIdentity.translate(tx, ty).scale(k);
+  transform = t;
+  d3.select('#tree').transition().duration(400).call(zoom.transform, t);
+}
+
+// ── Layout ──────────────────────────────────────────────
 const NODE_W = 140, NODE_H = 46;
 let layoutNodes = [], layoutEdges = [], dGraph;
+let generationOf = {};       // person id → generation row, worked out once from the whole tree
+let layoutArranged = false;  // whole tree on screen, so arranged positions apply
+let frameX = 0;              // on-screen x + frameX = the x that is saved
+
+// [from, to] pairs by kind, for js/treelayout.js
+function familyLinks(edges) {
+  const links = { parents: [], spouses: [], siblings: [] };
+  edges.forEach(e => {
+    const type = e.type || 'parent_of', a = e.source || e.from, b = e.target || e.to;
+    if (type.includes('spouse')) links.spouses.push([a, b]);
+    else if (type.includes('sibling')) links.siblings.push([a, b]);
+    else if (type.includes('parent_of')) links.parents.push([a, b]);
+    else if (type.includes('child_of')) links.parents.push([b, a]);
+  });
+  return links;
+}
 
 function buildLayout() {
   // Filter nodes by branch and generation depth
-  const visibleIds = getVisibleIds();
+  computeLayout(getVisibleIds(), true);
+  render();
+  updateArrangeUi();
+}
 
-  dGraph = new dagre.graphlib.Graph({ multigraph: true });
-  dGraph.setGraph({
-    rankdir: 'TB', nodesep: 28, ranksep: 60, edgesep: 10,
-  });
-  dGraph.setDefaultEdgeLabel(() => ({}));
-
+// Lay out the given people into the layout globals (layoutNodes,
+// layoutEdges, dGraph, layoutGroups, groupOf) without drawing. Exports
+// call this for a different set of people, then restore the globals.
+function computeLayout(visibleIds, keepView, automatic) {
   layoutNodes = G.nodes.filter(n => visibleIds.has(n.id));
-  layoutEdges = G.edges.filter(e => {
+  layoutEdges = dedupeReciprocal(G.edges.filter(e => {
     const src = e.source || e.from;
     const tgt = e.target || e.to;
     return visibleIds.has(src) && visibleIds.has(tgt) && shouldShowEdge(e);
+  }));
+
+  // ── 1. Couples are laid out as one unit ──
+  // Each married couple (or wider chain of spouses) becomes a single
+  // wide box for Dagre. This keeps partners side by side on the same
+  // generation row, and a spouse who has no parents or children in the
+  // data (e.g. a stub for a husband or wife) no longer floats up to the
+  // top row and drags their partner with them.
+  layoutGroups = buildSpouseGroups();
+
+  // Generation rows come from the whole tree, so people keep their row
+  // whatever is being shown; rows with nobody in them are closed up.
+  const rowsShown = [...new Set(layoutNodes.map(n => generationOf[n.id]))].sort((a, b) => a - b);
+  const byKey = {};
+  layoutGroups.forEach(grp => {
+    byKey[grp.key] = grp;
+    grp.row = rowsShown.indexOf(generationOf[grp.members[0]]);
+    grp.w = groupWidth(grp.members.length);
   });
 
-  layoutNodes.forEach(n => {
-    dGraph.setNode(n.id, { width: NODE_W, height: NODE_H, label: n.id });
+  // Dagre works out the left-to-right order. minlen holds each couple to
+  // its generation row.
+  const g = new dagre.graphlib.Graph();
+  g.setGraph({ rankdir: 'TB', nodesep: GROUP_GAP, ranksep: RANK_SEP, edgesep: 10 });
+  g.setDefaultEdgeLabel(() => ({}));
+  layoutGroups.forEach(grp => g.setNode(grp.key, { width: grp.w, height: NODE_H }));
+  const parentsOf = {}, parentKeys = {};
+  layoutEdges.forEach(e => {
+    if ((e.type || 'parent_of') !== 'parent_of') return;
+    const p = e.source || e.from, c = e.target || e.to;
+    const gp = groupOf[p], gc = groupOf[c];
+    if (!gp || !gc || gp === gc) return;
+    (parentsOf[c] = parentsOf[c] || []).push(gp);
+    const keys = parentKeys[gc] = parentKeys[gc] || [];
+    if (!keys.includes(gp)) keys.push(gp);
+    const existing = g.edge(gp, gc);
+    if (existing) existing.weight += 1;
+    else g.setEdge(gp, gc, { weight: 1, minlen: Math.max(1, byKey[gc].row - byKey[gp].row) });
   });
-  layoutEdges.forEach((e, i) => {
-    const src = e.source || e.from;
-    const tgt = e.target || e.to;
-    const type = e.type || 'parent_of';
-    // Only add parent_of to Dagre for ranking; render others as overlays
-    if (type === 'parent_of') {
-      dGraph.setEdge(src, tgt, {}, `e${i}`);
-    }
+  dagre.layout(g);
+  layoutGroups.forEach(grp => { grp.autoX = g.node(grp.key).x; });
+
+  // ── 2. Positions along each row ──
+  // The whole tree uses the arrangement: the shared layout everyone sees
+  // (data/layout.json), then this viewer's own changes on top. Searches,
+  // one side of the family and branches are laid out on their own.
+  layoutArranged = !automatic && layoutNodes.length === G.nodes.length;
+  const own = layoutArranged ? loadManualLayout() : {};
+  const shared = layoutArranged ? sharedLayout.positions : {};
+  const hasShared = Object.keys(shared).length > 0;
+  const saved = Object.assign({}, shared, own);
+
+  // Order partners so each sits on the side nearest their own parents,
+  // which keeps the lines up to each family from crossing — unless they
+  // were all arranged already.
+  const groupX = grp => {
+    const xs = hasShared ? grp.members.map(id => saved[id]).filter(Number.isFinite) : [grp.autoX];
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  };
+  layoutGroups.forEach(grp => {
+    const arranged = grp.members.every(id => Number.isFinite(saved[id]));
+    const centre = groupX(grp) ?? grp.autoX;
+    const keyed = grp.members.map((id, i) => {
+      if (arranged) return { id, k: saved[id] };
+      const xs = (parentsOf[id] || []).map(k => groupX(byKey[k])).filter(x => x !== null);
+      // Partners who married in (no parents shown) take the couple's
+      // centre as their key, so they land on the side away from their
+      // partner's parents and the line up to that family stays clear.
+      return { id, k: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : centre + 0.5 + i * 0.01 };
+    });
+    grp.members = keyed.sort((a, b) => a.k - b.k).map(m => m.id);
   });
 
-  dagre.layout(dGraph);
-  render();
+  const slot = (grp, id) => memberOffset(grp, grp.members.indexOf(id));
+  if (hasShared) {
+    placeFromSaved(layoutGroups, saved, slot, parentKeys, GROUP_GAP);
+  } else {
+    layoutGroups.forEach(grp => {
+      const at = grp.members.filter(id => Number.isFinite(own[id])).map(id => own[id] - slot(grp, id));
+      grp.want = at.length ? at.reduce((a, b) => a + b, 0) / at.length : grp.autoX;
+    });
+    spreadRows(layoutGroups, {}, GROUP_GAP);
+  }
+
+  // ── 3. Expand each couple back into individual people ──
+  dGraph = new dagre.graphlib.Graph();
+  dGraph.setGraph({});
+  layoutGroups.forEach(grp => placeGroup(grp, grp.x, NODE_H / 2 + grp.row * ROW_STEP));
+  normaliseBounds(keepView);
 }
 
+// ── Spouse groups ─────────────────────────────────────────────
+const RANK_SEP   = 60;
+const ROW_STEP   = NODE_H + RANK_SEP;   // vertical distance between generations
+const COUPLE_GAP = 26;                  // horizontal gap between partners
+const GROUP_GAP  = 28;                  // smallest gap between neighbours who aren't partners
+let layoutGroups = [], groupOf = {};
+
+function groupWidth(n) { return n * NODE_W + (n - 1) * COUPLE_GAP; }
+
+function buildSpouseGroups() {
+  const parent = {};
+  const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  layoutNodes.forEach(n => { parent[n.id] = n.id; });
+  layoutEdges.forEach(e => {
+    if (!(e.type || '').includes('spouse')) return;
+    const a = e.source || e.from, b = e.target || e.to;
+    if (parent[a] === undefined || parent[b] === undefined) return;
+    parent[find(a)] = find(b);
+  });
+  const byRoot = {};
+  layoutNodes.forEach(n => { (byRoot[find(n.id)] = byRoot[find(n.id)] || []).push(n.id); });
+  groupOf = {};
+  return Object.values(byRoot).map(members => {
+    const key = members.slice().sort().join('+');
+    members.forEach(id => { groupOf[id] = key; });
+    return { key, members };
+  });
+}
+
+// How far a couple's i-th member sits from the couple's centre
+function memberOffset(grp, i) {
+  return (NODE_W - groupWidth(grp.members.length)) / 2 + i * (NODE_W + COUPLE_GAP);
+}
+
+function placeGroup(grp, cx, cy) {
+  grp.x = cx; grp.y = cy;
+  grp.members.forEach((id, i) => {
+    const x = cx + memberOffset(grp, i);
+    const dn = dGraph.node(id);
+    if (dn) { dn.x = x; dn.y = cy; }
+    else dGraph.setNode(id, { x, y: cy, width: NODE_W, height: NODE_H });
+  });
+}
+
+// Shift everything so the tree starts at (0,0) and record its size — the
+// fit-to-screen and export code assume that. If the view is already
+// placed, compensate so nothing visibly jumps.
+function normaliseBounds(keepView) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  dGraph.nodes().forEach(id => {
+    const d = dGraph.node(id);
+    minX = Math.min(minX, d.x - NODE_W / 2); maxX = Math.max(maxX, d.x + NODE_W / 2);
+    minY = Math.min(minY, d.y - NODE_H / 2); maxY = Math.max(maxY, d.y + NODE_H / 2);
+  });
+  if (!isFinite(minX)) { minX = minY = maxX = maxY = 0; }
+  frameX = minX;
+  if (minX || minY) {
+    dGraph.nodes().forEach(id => { const d = dGraph.node(id); d.x -= minX; d.y -= minY; });
+    layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; });
+    if (keepView && !needsCenter && zoom) {
+      transform = transform.translate(minX, minY);
+      d3.select('#tree').call(zoom.transform, transform);
+    }
+  }
+  dGraph.graph().width = maxX - minX;
+  dGraph.graph().height = maxY - minY;
+}
+
+// ── Manual arrangement ────────────────────────────────────────
+// In Arrange mode people can be dragged along their generation row; a
+// couple moves together. What's saved is each person's place along the row,
+// by person id, so it survives the tree being updated: people the
+// arrangement doesn't know yet are fitted in beside their family, and
+// nobody is ever drawn on top of anyone else (js/treelayout.js). Two layers:
+//   • the shared layout, data/layout.json in the repository — what every
+//     visitor starts with. "Save as everyone's layout" downloads it.
+//   • this browser's own changes (localStorage), applied on top.
+const LAYOUT_KEY = 'bft-layout-v2';
+// Until December 2026 both layers held shifts from the automatic layout,
+// which went wrong whenever the tree changed. A browser's old arrangement is
+// kept but not applied; Tools → "Use my earlier arrangement" brings it back.
+const OLD_LAYOUT_KEY = 'bft-layout-v1';
+let arrangeMode = false;
+let sharedLayout = { positions: {}, oldShifts: {} };
+
+function numbersOnly(obj) {
+  return Object.fromEntries(Object.entries(obj && typeof obj === 'object' ? obj : {}).filter(([, v]) => Number.isFinite(v)));
+}
+
+async function loadSharedLayout() {
+  try {
+    const res = await fetch('data/layout.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const j = await res.json();
+    sharedLayout = { positions: numbersOnly(j.positions), oldShifts: numbersOnly(j.v1_shifts) };
+  } catch (e) { /* no shared layout yet — automatic layout */ }
+}
+
+// Download what's on screen now as data/layout.json. Only from the whole
+// tree, so that it has a place for everyone.
+function saveSharedLayout() {
+  if (!layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
+  const positions = {};
+  layoutNodes.forEach(n => { positions[n.id] = Math.round(dGraph.node(n.id).x + frameX); });
+  const file = {
+    version: 2,
+    saved: new Date().toISOString().slice(0, 10),
+    help: "Shared starting layout for the tree viewer. Commit this file to the repository as data/layout.json. positions: person id → place along their generation row, in pixels. People not listed are fitted in beside their family. v1_shifts is only used to bring back arrangements saved in a browser before December 2026.",
+    positions,
+    v1_shifts: sharedLayout.oldShifts
+  };
+  downloadBlob(new Blob([JSON.stringify(file, null, 1) + '\n'], { type: 'application/json' }), 'layout.json');
+  toast(T('Downloaded layout.json — add it to the repository as data/layout.json and everyone will see this layout',
+          'layout.json ડાઉનલોડ થયું — તેને રિપોઝીટરીમાં data/layout.json તરીકે ઉમેરો, પછી બધાને આ ગોઠવણ દેખાશે'), 9000);
+}
+
+function showEveryoneFirst() {
+  return T('Show everyone first (View: Everyone, no search) — arranging works on the whole tree',
+           'પહેલા બધાને બતાવો (દૃશ્ય: બધા, શોધ વગર) — ગોઠવણ આખા વૃક્ષ પર થાય છે');
+}
+
+function readStored(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function loadManualLayout() { return numbersOnly(readStored(LAYOUT_KEY)); }
+function saveManualLayout(obj) {
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked */ }
+}
+
+// ── An arrangement saved before December 2026 ──
+function hasOldArrangement() {
+  return Object.keys(readStored(OLD_LAYOUT_KEY)).some(k => k.split('+').some(id => nodeMap[id]));
+}
+
+function mentionOldArrangement() {
+  const SEEN = 'bft-layout-v1-seen';
+  if (!hasOldArrangement() || readStored(SEEN).seen) return;
+  try { localStorage.setItem(SEEN, '{"seen":true}'); } catch (e) { return; }
+  toast(T('The tree has a new layout. Your own arrangement is kept: Tools → Use my earlier arrangement',
+          'વૃક્ષની નવી ગોઠવણ છે. તમારી ગોઠવણ સચવાયેલી છે: સાધનો → મારી પહેલાની ગોઠવણ વાપરો'), 9000);
+}
+
+// Old entries are { "id+id": { dx } }, measured from the same automatic
+// layout as the old shared shifts, so the difference between the two is how
+// far this viewer had moved that couple from where everyone else saw them.
+function useOldArrangement() {
+  if (!layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
+  const own = {};
+  Object.entries(readStored(OLD_LAYOUT_KEY)).forEach(([key, o]) => {
+    const dx = Number(o && o.dx);
+    if (!Number.isFinite(dx)) return;
+    key.split('+').filter(id => nodeMap[id]).forEach(id => {
+      const base = sharedLayout.positions[id] ?? dGraph.node(id).x + frameX;
+      own[id] = Math.round(base + dx - (sharedLayout.oldShifts[id] || 0));
+    });
+  });
+  saveManualLayout(own);
+  buildLayout();
+  toast(T('Your earlier arrangement is back — Reset layout undoes it', 'તમારી પહેલાની ગોઠવણ પાછી આવી — "ગોઠવણ પહેલા જેવી કરો" થી રદ થશે'), 5000);
+}
+
+function toggleArrange() {
+  arrangeMode = !arrangeMode;
+  if (arrangeMode) toast(layoutArranged
+    ? T('Drag people left or right — couples move together', 'લોકોને ડાબે કે જમણે ખેંચો — યુગલ સાથે ખસે છે')
+    : showEveryoneFirst(), 4000);
+  render();
+  updateArrangeUi();
+}
+
+function resetArrangement() {
+  saveManualLayout({});
+  buildLayout();
+  toast(Object.keys(sharedLayout.positions).length
+    ? T('Back to the shared layout', 'બધા માટેની ગોઠવણ પર પાછા')
+    : T('Layout reset', 'ગોઠવણ પહેલા જેવી કરી'));
+}
+
+function updateArrangeUi() {
+  const btn = document.getElementById('btnArrange');
+  const reset = document.getElementById('btnResetLayout');
+  if (btn) btn.classList.toggle('active', arrangeMode);
+  const changed = Object.keys(loadManualLayout()).length > 0;
+  if (reset) reset.hidden = !changed;
+  const old = document.getElementById('btnOldLayout');
+  if (old) old.hidden = changed || !hasOldArrangement();
+  const share = document.getElementById('btnSaveShared');
+  if (share) share.hidden = !arrangeMode;
+  const canvas = document.getElementById('canvas');
+  if (canvas) canvas.classList.toggle('arranging', arrangeMode);
+  updateToolsDot();
+}
+
+// A dot on "Tools" when something in it is switched on
+function updateToolsDot() {
+  const dot = document.getElementById('toolsDot');
+  if (dot) dot.hidden = !(arrangeMode || currentGenDepth < 6);
+}
+
+function attachDrag(sel) {
+  sel.call(d3.drag()
+    .clickDistance(4)
+    .on('start', function (ev) {
+      const grp = layoutGroups.find(g => g.key === groupOf[this.dataset.id]);
+      this.__grp = grp;
+      d3.selectAll('.node-g').filter(function () { return groupOf[this.dataset.id] === grp.key; }).raise().classed('dragging', true);
+    })
+    .on('drag', function (ev) {
+      const grp = this.__grp;
+      placeGroup(grp, grp.x + ev.dx, grp.y);   // along the row only
+      redrawMoved(grp);
+    })
+    .on('end', function () {
+      const grp = this.__grp;
+      d3.selectAll('.node-g.dragging').classed('dragging', false);
+      // Keep a personal change only where it differs from the shared layout
+      const own = loadManualLayout();
+      grp.members.forEach(id => {
+        const x = Math.round(dGraph.node(id).x + frameX);
+        if (Math.abs(x - sharedLayout.positions[id]) <= 2) delete own[id];
+        else own[id] = x;
+      });
+      saveManualLayout(own);
+      buildLayout();
+    }));
+}
+
+// Move a dragged couple's boxes and the lines attached to them, without
+// rebuilding the whole drawing (which would cancel the drag).
+function redrawMoved(grp) {
+  const moved = new Set(grp.members);
+  d3.selectAll('.node-g').each(function () {
+    if (!moved.has(this.dataset.id)) return;
+    const d = dGraph.node(this.dataset.id);
+    this.setAttribute('transform', `translate(${d.x - NODE_W/2},${d.y - NODE_H/2})`);
+  });
+  const edgeGroup = d3.select('#root g.edges');
+  edgeGroup.selectAll('*').remove();
+  drawEdges(edgeGroup, getFocusNeighbours(focusNodeId));
+}
 function getVisibleIds() {
+  // "Are we related?" path mode: just the people on the path
+  if (relPathIds) { matchIds = new Set([relSel.a, relSel.b]); return new Set(relPathIds); }
   const ids = new Set();
   let candidates = G.nodes;
 
-  // Branch filter
+  // Side of the family, measured from sidesFromId. That person's own
+  // parents, siblings, spouse and children stay in every side's view, so
+  // each side is shown connected to them.
   if (currentFilter !== 'all') {
+    const sideMap = sideMapFor(sidesFromId);
     candidates = candidates.filter(n => {
-      const b = n.relation_branch || n.branch;
-      return !b || b === currentFilter || b === 'direct';
+      const s = sideMap.get(n.id);
+      return s && (s.has(currentFilter) || s.has('own'));
     });
   }
 
-  // Search filter
-  if (searchTerm) {
-    const q = searchTerm.toLowerCase();
-    candidates = candidates.filter(n => {
-      const name = (n.display_name || n.first_name || '').toLowerCase();
-      const alias = (n.alias || '').toLowerCase();
-      return name.includes(q) || alias.includes(q);
-    });
-    // When searching, also include direct relatives of matches
-    const matchIds = new Set(candidates.map(n => n.id));
-    G.edges.forEach(e => {
-      const src = e.source || e.from, tgt = e.target || e.to;
-      if (matchIds.has(src)) ids.add(tgt);
-      if (matchIds.has(tgt)) ids.add(src);
-    });
+  // Name search, village drop-down and advanced search
+  matchIds = null;
+  if (searchTerm || criteriaActive()) {
+    candidates = candidates.filter(n => nameMatches(n, searchTerm) && matchesCriteria(n));
+    matchIds = new Set(candidates.map(n => n.id));
+    // Also include direct relatives of matches, for context
+    if (criteria.context) {
+      G.edges.forEach(e => {
+        const src = e.source || e.from, tgt = e.target || e.to;
+        if (matchIds.has(src)) ids.add(tgt);
+        if (matchIds.has(tgt)) ids.add(src);
+      });
+    }
   }
 
   // Generation depth from focused node
@@ -361,113 +1300,364 @@ function getGenerationReachable(centerId, depth) {
 
 function shouldShowEdge(e) {
   const type = e.type || '';
+  // tree.py exports reciprocal pairs (parent_of + child_of, and spouse_of
+  // in both directions). Rendering both halves draws every line twice and
+  // double-counts every connection, so keep only one side of each pair.
+  if (type.includes('child_of')) return false;
   return ['parent_of','spouse_of','sibling_of'].some(t => type.includes(t));
 }
 
-// ── Render ────────────────────────────────────────────────────
-const FORM_URL = 'index.html';
-let svg, rootG, zoom;
+// Deduplicate reciprocal spouse/sibling edges (A->B and B->A are the
+// same relationship) so each is laid out and drawn exactly once.
+function dedupeReciprocal(edges) {
+  const seen = new Set();
+  return edges.filter(e => {
+    const src = e.source || e.from, tgt = e.target || e.to;
+    const type = e.type || '';
+    if (type.includes('spouse') || type.includes('sibling')) {
+      const key = [src, tgt].sort().join('|') + '|' + type;
+      if (seen.has(key)) return false;
+      seen.add(key);
+    }
+    return true;
+  });
+}
+
+// ── Zoom & pan — initialised once, preserved across redraws ──
+let zoom;
+let needsCenter = true;  // true until first successful center
+
+function initZoom() {
+  zoom = d3.zoom()
+    .scaleExtent([0.1, 4])
+    .on('zoom', e => {
+      transform = e.transform;
+      d3.select('#root').attr('transform', e.transform.toString());
+    });
+  d3.select('#tree').call(zoom);
+}
+
+// ── Edge path routing ─────────────────────────────────────────
+// Family-tree charts read best with clean right-angle "elbow"
+// connectors rather than generic bezier curves, which tend to
+// overlap and cross unpredictably once the tree has any density.
+
+function computeParentChildPath(sn, tn) {
+  const startX = sn.x, startY = sn.y + NODE_H / 2;
+  const endX   = tn.x, endY   = tn.y - NODE_H / 2;
+
+  // Directly stacked — a straight vertical line, no elbow needed
+  if (Math.abs(startX - endX) < 2) {
+    return `M${startX},${startY} L${endX},${endY}`;
+  }
+
+  const midY = startY + (endY - startY) / 2;
+  const dir  = endX > startX ? 1 : -1;
+  const r    = Math.min(10, Math.abs(endX - startX) / 2, Math.abs(midY - startY), Math.abs(endY - midY));
+
+  return [
+    `M${startX},${startY}`,
+    `L${startX},${midY - r}`,
+    `Q${startX},${midY} ${startX + dir * r},${midY}`,
+    `L${endX - dir * r},${midY}`,
+    `Q${endX},${midY} ${endX},${midY + r}`,
+    `L${endX},${endY}`,
+  ].join(' ');
+}
+
+function computeSpousePath(sn, tn) {
+  const sameRank = Math.abs(sn.y - tn.y) < NODE_H * 0.6;
+
+  if (sameRank) {
+    // Direct horizontal connector between the facing sides — this is
+    // the common case since spouses are now pinned to the same Dagre rank
+    const left  = sn.x <= tn.x ? sn : tn;
+    const right = sn.x <= tn.x ? tn : sn;
+    const y     = (sn.y + tn.y) / 2;
+    return `M${left.x + NODE_W / 2},${y} L${right.x - NODE_W / 2},${y}`;
+  }
+
+  // Different ranks (rare, e.g. filtered view splits them) — gentle curve
+  const mx = (sn.x + tn.x) / 2, my = (sn.y + tn.y) / 2;
+  return `M${sn.x},${sn.y} Q${mx},${my} ${tn.x},${tn.y}`;
+}
+
+function computeEdgePath(type, sn, tn) {
+  return type.includes('spouse') ? computeSpousePath(sn, tn) : computeParentChildPath(sn, tn);
+}
+
+// ── Edge shapes ───────────────────────────────────────────────
+// Children hang from their parents as a family unit: one line drops from
+// the middle of the couple's spouse link (or from a single parent's box)
+// to a horizontal bar, which branches down to each child. Families whose
+// bars would overlap in the same gap get separate "lanes" so two
+// families' lines never merge into one ambiguous line.
+const LANE_STEP = 10;
+
+function edgeShapes() {
+  const shapes = [];
+  const pos = id => dGraph.node(id);
+
+  // Spouse and sibling links — one line each, as before
+  layoutEdges.forEach(e => {
+    const type = e.type || '';
+    if (type === 'parent_of' || type.includes('parent')) return;
+    const src = e.source || e.from, tgt = e.target || e.to;
+    const sn = pos(src), tn = pos(tgt);
+    if (!sn || !tn) return;
+    shapes.push({ cls: type.includes('spouse') ? 'edge-spouse' : 'edge-sibling',
+                  d: computeEdgePath(type, sn, tn), ids: [src, tgt], marker: false });
+  });
+
+  // Group each child's visible parents into families. Parents who are
+  // in the same couple share one family; otherwise each parent gets
+  // their own line to the child.
+  const parentsOf = {};
+  layoutEdges.forEach(e => {
+    if (!(e.type || '').includes('parent')) return;
+    const c = e.target || e.to, pId = e.source || e.from;
+    if (!pos(c) || !pos(pId)) return;
+    (parentsOf[c] = parentsOf[c] || []).push(pId);
+  });
+  const families = {};
+  Object.entries(parentsOf).forEach(([child, ps]) => {
+    const byGroup = {};
+    ps.forEach(pId => { (byGroup[groupOf[pId] || pId] = byGroup[groupOf[pId] || pId] || []).push(pId); });
+    Object.values(byGroup).forEach(unit => {
+      const key = unit.slice().sort().join('|');
+      (families[key] = families[key] || { parents: unit, children: [] }).children.push(child);
+    });
+  });
+
+  const fams = Object.values(families).map(f => {
+    const pp = f.parents.map(pos);
+    const x = pp.reduce((a, d) => a + d.x, 0) / pp.length;
+    const y = Math.max(...pp.map(d => d.y));
+    // Start at the spouse link between two partners; start at the bottom
+    // of the box if the line would otherwise run through one.
+    const throughBox = layoutNodes.some(n => {
+      const d = pos(n.id);
+      return d && Math.abs(d.y - y) < 1 && Math.abs(d.x - x) < NODE_W / 2;
+    });
+    const startY = throughBox ? y + NODE_H / 2 : y;
+    const kids = f.children.map(id => ({ id, d: pos(id) }));
+    const below = kids.every(k => k.d.y - NODE_H / 2 > y + NODE_H / 2 + 4);
+    const xs = kids.map(k => k.d.x).concat(x);
+    return { ...f, x, y, startY, kids, below, left: Math.min(...xs), right: Math.max(...xs) };
+  });
+
+  // Assign lanes per generation gap so overlapping bars are offset
+  const rows = {};
+  fams.filter(f => f.below).forEach(f => { (rows[Math.round(f.y)] = rows[Math.round(f.y)] || []).push(f); });
+  Object.values(rows).forEach(list => {
+    list.sort((a, b) => a.left - b.left);
+    const laneEnds = [];
+    list.forEach(f => {
+      let lane = laneEnds.findIndex(r => r < f.left - 6);
+      if (lane === -1) { lane = laneEnds.length; laneEnds.push(0); }
+      laneEnds[lane] = f.right;
+      f.lane = lane;
+    });
+    const n = laneEnds.length;
+    list.forEach(f => {
+      const gapTop = f.y + NODE_H / 2;
+      const gapBottom = Math.min(...f.kids.map(k => k.d.y - NODE_H / 2));
+      const mid = gapTop + Math.min(RANK_SEP, gapBottom - gapTop) / 2;
+      f.busY = Math.max(gapTop + 6, Math.min(gapBottom - 8, mid + (f.lane - (n - 1) / 2) * LANE_STEP));
+    });
+  });
+
+  fams.forEach(f => {
+    if (!f.below) {
+      // A child level with or above a parent (contradictory entries) — fall back
+      // to a direct line per parent.
+      f.parents.forEach(pId => f.kids.forEach(k => shapes.push({
+        cls: 'edge-parent', d: computeParentChildPath(pos(pId), k.d), ids: [pId, k.id], marker: true })));
+      return;
+    }
+    shapes.push({ cls: 'edge-parent', marker: false, ids: f.parents.concat(f.children),
+      d: `M${f.x},${f.startY} V${f.busY} M${f.left},${f.busY} H${f.right}` });
+    f.kids.forEach(k => shapes.push({ cls: 'edge-parent', marker: true, ids: f.parents.concat(k.id),
+      d: `M${k.d.x},${f.busY} V${k.d.y - NODE_H / 2}` }));
+  });
+  return shapes;
+}
+
+function drawEdges(edgeGroup, focusedNeighbours) {
+  edgeShapes().forEach(sh => {
+    const isDim = focusNodeId && !sh.ids.some(id => focusedNeighbours.has(id));
+    edgeGroup.append('path').attr('class', `edge ${sh.cls}${isDim ? ' dimmed' : ''}`)
+      .attr('d', sh.d)
+      .attr('marker-end', sh.marker ? 'url(#arr)' : null);
+  });
+}
+
+// Text rows inside a person's box, shared by the live view and exports
+// so nothing overlaps: name, then birth/death years, then (for stubs) a
+// small "stub" note on its own line.
+function nodeTextLines(n, stubText) {
+  const out = [{ cls: 'node-name', text: shortDisplayName(n) }];
+  const sub = subLabel(n);
+  if (sub) out.push({ cls: 'node-sub', text: sub });
+  if (n.is_stub) out.push({ cls: 'node-stub-label', text: stubText });
+  const ys = { 1: [NODE_H/2], 2: [NODE_H/2 - 7, NODE_H/2 + 8], 3: [12, 25, 37] }[out.length];
+  out.forEach((l, i) => { l.y = ys[i]; });
+  return out;
+}
 
 function render() {
+  updateViewOptions();   // its labels name the selected person
   const svgEl = document.getElementById('tree');
+  const hadKeyboard = svgEl.contains(document.activeElement);   // the boxes are drawn again below
   svgEl.innerHTML = '';
 
-  // Zoom behaviour
-  zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', e => {
-    transform = e.transform;
-    d3.select('#root').attr('transform', e.transform.toString());
-  });
+  // Re-attach zoom to fresh SVG (zoom object and transform are preserved)
   d3.select(svgEl).call(zoom);
   const root = d3.select(svgEl).append('g').attr('id','root');
+
+  // Apply current transform immediately so nodes appear in the right place
+  root.attr('transform', transform.toString());
 
   // Arrow marker
   const defs = root.append('defs');
   defs.append('marker').attr('id','arr').attr('viewBox','0 0 10 10').attr('refX',8).attr('refY',5)
     .attr('markerWidth',5).attr('markerHeight',5).attr('orient','auto-start-reverse')
-    .append('path').attr('d','M2 1L8 5L2 9').attr('fill','none').attr('stroke','#888').attr('stroke-width',1.5).attr('stroke-linecap','round');
+    .append('path').attr('d','M2 1L8 5L2 9').attr('fill','none').style('stroke','color-mix(in srgb,var(--ink-soft) 60%,var(--parchment))').attr('stroke-width',1.5).attr('stroke-linecap','round');
 
   // Compute focused neighbours
   const focusedNeighbours = getFocusNeighbours(focusNodeId);
 
   // Draw edges
   const edgeGroup = root.append('g').attr('class','edges');
-  layoutEdges.forEach(e => {
-    const src = e.source || e.from;
-    const tgt = e.target || e.to;
-    const type = e.type || '';
-    const sn = dGraph.node(src), tn = dGraph.node(tgt);
-    if (!sn || !tn) return;
-    const isDim = focusNodeId && !focusedNeighbours.has(src) && !focusedNeighbours.has(tgt);
-    const cls = type.includes('spouse') ? 'edge-spouse' : type.includes('sibling') ? 'edge-sibling' : 'edge-parent';
-    // Simple line; Dagre provides points for parent edges
-    const pts = dGraph.edge(src, tgt) || {};
-    let pathD;
-    if (pts.points && pts.points.length > 1) {
-      pathD = `M${pts.points.map(p=>`${p.x},${p.y}`).join('L')}`;
-    } else {
-      const mx = (sn.x + tn.x)/2;
-      pathD = `M${sn.x},${sn.y+NODE_H/2} C${sn.x},${mx} ${tn.x},${mx} ${tn.x},${tn.y-NODE_H/2}`;
-    }
-    edgeGroup.append('path').attr('class', `edge ${cls}${isDim?' dimmed':''}`)
-      .attr('d', pathD)
-      .attr('marker-end', type.includes('parent') ? 'url(#arr)' : null);
-  });
+  drawEdges(edgeGroup, focusedNeighbours);
 
   // Draw nodes
   const nodeGroup = root.append('g').attr('class','nodes');
+  const tabStop = [focusNodeId, keyNodeId].find(id => id && dGraph.node(id)) || (layoutNodes[0] || {}).id;
   layoutNodes.forEach(n => {
     const dn = dGraph.node(n.id);
     if (!dn) return;
     const { x, y } = dn;
     const isStub    = n.is_stub || false;
-    const isDeceased= !!(n.dod || n.dod_unknown);
     const isFocused = n.id === focusNodeId;
     const isDimmed  = focusNodeId && !focusedNeighbours.has(n.id);
 
-    const cls = `node-g ${isStub ? 'stub' : isDeceased ? 'deceased' : 'confirmed'}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}`;
+    const isMatch   = matchIds && matchIds.has(n.id);
+    const isContext = matchIds && !relPathIds && !isMatch && !isDimmed && !isFocused;
+    const cls = `node-g ${isStub ? 'stub' : 'confirmed'}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}${isMatch ? ' match' : ''}${isContext ? ' context' : ''}`;
     const g = nodeGroup.append('g').attr('class', cls)
+      .attr('data-id', n.id)
       .attr('transform', `translate(${x - NODE_W/2},${y - NODE_H/2})`)
+      .attr('role', 'button')
+      .attr('tabindex', n.id === tabStop ? 0 : -1)
+      .attr('aria-pressed', isFocused)
+      .attr('aria-label', [nameOf(n, '?'), subLabel(n), n.is_stub && T('needs details', 'વિગત બાકી')].filter(Boolean).join(', '))
       .on('click', ev => { ev.stopPropagation(); onNodeClick(n); });
+    if (arrangeMode && layoutArranged) attachDrag(g);
 
     g.append('rect').attr('width', NODE_W).attr('height', NODE_H);
 
-    const shortName = shortDisplayName(n);
-    const hasTwo = !isStub;
-    const y1 = hasTwo ? NODE_H/2 - 7 : NODE_H/2;
-    const y2 = NODE_H/2 + 8;
+    nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => {
+      g.append('text').attr('class', l.cls).attr('x', NODE_W/2).attr('y', l.y)
+        .attr('text-anchor','middle').attr('dominant-baseline','central').text(l.text);
+    });
 
-    g.append('text').attr('class','node-name').attr('x',NODE_W/2).attr('y',y1)
-      .attr('text-anchor','middle').attr('dominant-baseline','central').text(shortName);
-
-    if (!isStub) {
-      const sub = subLabel(n);
-      if (sub) g.append('text').attr('class','node-sub').attr('x',NODE_W/2).attr('y',y2)
-        .attr('text-anchor','middle').attr('dominant-baseline','central').text(sub);
-    } else {
-      g.append('text').attr('class','node-stub-label').attr('x',NODE_W/2).attr('y',y2)
-        .attr('text-anchor','middle').attr('dominant-baseline','central').text('stub — add info');
+    // Hub badge — a small gold connection-count badge on well-connected
+    // confirmed people (usually elders with many recorded children/
+    // grandchildren), making them easy to spot at a glance as good
+    // starting points for exploring the tree.
+    const degree = nodeDegree[n.id] || 0;
+    if (!isStub && degree >= HUB_MIN_DEGREE) {
+      const badge = g.append('g').attr('class', 'hub-badge')
+        .attr('transform', `translate(${NODE_W - 6},-6)`)
+        .on('click', ev => { ev.stopPropagation(); focusOnNode(n.id); });
+      badge.append('circle').attr('r', 9);
+      badge.append('text').attr('y', 0.5).text(degree);
     }
   });
 
   // Click on canvas to defocus
   d3.select(svgEl).on('click', () => { focusNodeId = null; render(); });
   centerGraph();
+  if (hadKeyboard) nodeBox(tabStop)?.focus({ preventScroll: true });
 }
 
+// ── Tree by keyboard ──────────────────────────────────────────
+// Tab reaches one box. The arrow keys go from box to box, Enter or Space opens
+// the person, and Escape closes the panel.
+let keyNodeId = null;
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+function nodeBox(id) {
+  return document.querySelector(`#tree .node-g[data-id="${CSS.escape(id || '')}"]`);
+}
+
+// Nearest box that way. Being off to the side counts more than being far.
+function boxTowards(id, [dx, dy]) {
+  const from = dGraph.node(id);
+  let best = null, least = Infinity;
+  layoutNodes.forEach(n => {
+    const at = n.id !== id && dGraph.node(n.id);
+    if (!at) return;
+    const ahead = (at.x - from.x) * dx + (at.y - from.y) * dy;
+    const aside = Math.abs((at.x - from.x) * dy) + Math.abs((at.y - from.y) * dx);
+    if (ahead < 1 || (dx && aside > NODE_H)) return;   // left and right stay in the row
+    if (ahead + aside * 2 < least) { least = ahead + aside * 2; best = n.id; }
+  });
+  return best;
+}
+
+document.getElementById('tree').addEventListener('focusin', e => {
+  const box = e.target.closest('.node-g');
+  if (!box) return;
+  keyNodeId = box.dataset.id;
+  // Reached with Tab while it's off the screen
+  const at = box.getBoundingClientRect(), view = e.currentTarget.getBoundingClientRect();
+  if (at.right < view.left || at.left > view.right || at.bottom < view.top || at.top > view.bottom) panToNode(keyNodeId);
+});
+document.getElementById('tree').addEventListener('keydown', e => {
+  const box = e.target.closest('.node-g');
+  if (!box) return;
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    onNodeClick(nodeMap[box.dataset.id]);
+  } else if (e.key === 'Escape') {
+    closePanel();
+  } else if (ARROWS[e.key]) {
+    e.preventDefault();
+    const next = boxTowards(box.dataset.id, ARROWS[e.key]);
+    if (!next) return;
+    box.setAttribute('tabindex', -1);
+    nodeBox(next).setAttribute('tabindex', 0);
+    nodeBox(next).focus({ preventScroll: true });
+    panToNode(next);
+  }
+});
+
 function shortDisplayName(n) {
-  const name = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '?';
-  const parts = name.split(' ');
-  if (parts.length <= 2) return name;
-  return `${parts[0]} ${parts[parts.length-1][0]}.`;
+  const name = nameOf(n, '?');
+  // Node box is 140px wide; roughly 21 chars fit at 11.5px. Prefer showing
+  // the whole name, then its first and last words, then a character-level
+  // ellipsis — rather than collapsing to an initial, which loses the surname.
+  if (name.length <= 21) return name;
+  const parts = name.split(' ').filter(Boolean);
+  if (parts.length > 2) {
+    const firstLast = `${parts[0]} ${parts[parts.length - 1]}`;
+    if (firstLast.length <= 21) return firstLast;
+  }
+  return name.slice(0, 20).trimEnd() + '…';
 }
 
 function subLabel(n) {
   const dob = n.dob || (n.birth_year ? String(n.birth_year) : '');
   const dod = n.dod || '';
-  if (dob && dod) return `${dob.slice(-4)} – ${dod.slice(-4)}`;
-  if (dob) return `b. ${dob.slice(-4)}`;
-  if (n.dob_unknown) return 'DOB unknown';
-  if (n.village_origin) return n.village_origin.split(',')[0];
+  // Same name as someone else, and the birth year doesn't settle it
+  const tag = PersonName.tag(n);
+  if (tag && !(dob && tag.includes(num(dob.slice(-4))))) return tag.length > 26 ? tag.slice(0, 25).trimEnd() + '…' : tag;
+  if (dob && dod) return `${num(dob.slice(-4))} – ${num(dod.slice(-4))}`;
+  if (dob) return `${T('b.', 'જન્મ')} ${num(dob.slice(-4))}`;
+  if (n.dob_unknown) return T('DOB unknown', 'જન્મ તારીખ અજ્ઞાત');
+  if (n.village_origin) return placeGu(n.village_origin.split(',')[0]);
   return '';
 }
 
@@ -486,30 +1676,157 @@ function getFocusNeighbours(id) {
 function onNodeClick(n) {
   focusNodeId = focusNodeId === n.id ? null : n.id;
   render();
-  if (focusNodeId) openPanel(n);
+  if (focusNodeId) { openPanel(n); if (isPhone()) panToNode(n.id); }
   else closePanel();
+}
+
+// Privacy policy: full birth date is only shown once someone is deceased
+// (standard genealogical practice, no ongoing risk). For living people,
+// only the birth YEAR is ever shown or passed forward in URLs — an exact
+// date of birth alongside a full name is commonly used for identity
+// verification, so it's kept out of anything publicly visible.
+function displayBirthInfo(n) {
+  const isLiving = !(n.dod || n.dod_unknown);
+  if (n.dob_unknown) return null;
+  const raw = n.dob || (n.birth_year ? String(n.birth_year) : '');
+  if (!raw) return null;
+  if (isLiving && !n._unlocked) {   // unlocked = family member with the passphrase
+    const yearMatch = String(raw).match(/(\d{4})/);
+    return yearMatch ? yearMatch[1] : raw;
+  }
+  return raw;   // deceased — full date is fine
 }
 
 function openPanel(n) {
   const isStub = n.is_stub;
   const isDeceased = !!(n.dod || n.dod_unknown);
-  document.getElementById('pdName').textContent =
-    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || 'Unknown';
+  document.getElementById('pdName').textContent = nameOf(n);
+  const pdName = document.getElementById('pdName');
+  pdName.lang = isGu() ? 'gu' : 'en';
+  pdName.title = isGu() ? enName(n) : guName(n);   // the other script on hover
   document.getElementById('pdBadge').innerHTML =
-    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? 'Stub / inferred' : isDeceased ? 'Deceased' : 'Living'}</span>`;
+    `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Needs details', 'વિગત બાકી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`
+    + (n.needs_review ? ` <span class="pd-badge pd-stub">${T('Being checked', 'ચકાસણી ચાલુ')}</span>` : '');
   const set = (id,val) => { document.getElementById(id).textContent = val || '—'; };
-  const dob = n.dob || (n.birth_year ? String(n.birth_year) : '') || (n.dob_unknown ? 'unknown' : null);
+  const dob = displayBirthInfo(n) || (n.dob_unknown ? 'unknown' : null);
   const dod = n.dod || (n.dod_unknown ? 'unknown (deceased)' : null);
-  set('pdBorn',    dob);
-  set('pdDied',    dod);
-  set('pdVillage', n.village_origin || n.village_of_origin);
-  set('pdCountry', n.country_emigrated);
+  set('pdBorn',    dob === 'unknown' ? T('unknown', 'અજ્ઞાત') : dob && num(dob));
+  set('pdDied',    dod === 'unknown (deceased)' ? T('unknown (deceased)', 'અજ્ઞાત (સ્વર્ગસ્થ)') : dod && num(dod));
+  set('pdVillage', placeGu(n.village_origin || n.village_of_origin));
+  set('pdCountry', countryGu(n.country_emigrated));
+  // Only show what's actually known — a column of dashes tells the reader nothing.
+  document.getElementById('pdBornRow').hidden    = !dob;
+  document.getElementById('pdDiedRow').hidden    = !dod;
+  document.getElementById('pdVillageRow').hidden = !(n.village_origin || n.village_of_origin);
+  document.getElementById('pdCountryRow').hidden = !n.country_emigrated;
+  const stubNote = document.getElementById('pdStubNote');
+  stubNote.hidden = !isStub && !n.needs_review;
+  stubNote.textContent = !isStub ? T(
+    'Someone with a similar name is also on the tree. We’re checking whether they are the same person.',
+    'વૃક્ષ પર આવા જ નામની બીજી વ્યક્તિ પણ છે. બંને એક જ છે કે નહીં તે અમે ચકાસી રહ્યા છીએ.')
+  : n.unnamed ? T(
+    `This is ${enName(n)}. Nobody has given their name yet. If you know it, you can fill it in below.`,
+    `આ ${guName(n)} છે. હજુ કોઈએ તેમનું નામ આપ્યું નથી. જો તમને ખબર હોય તો નીચે ભરો.`)
+  : T(
+    `Someone mentioned ${firstNameOf(n)} while adding a relative, so only the name is known so far. If you know ${firstNameOf(n)}, you can fill in the rest below.`,
+    `કોઈ સ્વજન ઉમેરતી વખતે ${firstNameOf(n)} નો ઉલ્લેખ થયો, તેથી હજુ ફક્ત નામ ખબર છે. જો તમે ઓળખતા હો તો નીચે વિગત ભરો.`);
+  renderPanelFamily(n);
+  const relBtn = document.getElementById('pdRelBtn');
+  const relWho = n.unnamed ? nameOf(n) : firstNameOf(n);
+  relBtn.textContent = T(`⚭ How is someone related to ${relWho}?`, `⚭ ${relWho} સાથે કોણ કેવી રીતે સગું છે?`);
+  relBtn.onclick = () => relateTo(n.id);
+  set('pdLocation', n.current_location);
+  document.getElementById('pdLocationRow').hidden = !n.current_location;
+  set('pdBirthPlace', n.birth_place);
+  document.getElementById('pdBirthPlaceRow').hidden = !n.birth_place;
+  set('pdMaiden', n.maiden_name);
+  document.getElementById('pdMaidenRow').hidden = !n.maiden_name;
+  const notes = document.getElementById('pdNotes');
+  notes.textContent = n.notes || ''; notes.hidden = !n.notes;
+  document.getElementById('pdLocked').hidden = isStub || n._unlocked || document.getElementById('btnUnlock').hidden;
+  document.getElementById('pdLocked').innerHTML = `🔒 ${T('More details for family members', 'પરિવારના સભ્યો માટે વધુ વિગતો')} — <button type="button" onclick="document.getElementById('btnUnlock').click()">${T('unlock', 'ખોલો')}</button>`;
   set('pdGotra',   n.gotra);
-  set('pdBranch',  n.relation_branch || n.branch);
-  set('pdSources', n._submission_count ? `${n._submission_count} submission${n._submission_count>1?'s':''}` : '1 submission');
-  document.getElementById('pdAddBtn').href = `index.html?prefill=${encodeURIComponent(n.display_name || '')}`;
+  document.getElementById('pdGotraRow').hidden = !n.gotra;
+  // While a side is shown: which side of that person's family this one is
+  // on. Immediate family is named as such; otherwise every side they're on
+  // (someone can be on both, e.g. cousins who married).
+  const sides = (currentFilter !== 'all' && sidesFromId && sideMapFor(sidesFromId).get(n.id)) || new Set();
+  const sideText = n.id === sidesFromId ? ''
+    : sides.has('own') ? sideLabel('own', sidesFromId)
+    : ['paternal', 'maternal', 'inlaw'].filter(x => sides.has(x)).map(x => sideLabel(x, sidesFromId)).join(T(' and ', ' અને '));
+  set('pdSide', sideText);
+  document.getElementById('pdSideRow').hidden = !sideText;
+  const nsrc = n.source_count || n._submission_count || 1;
+  set('pdSources', isGu() ? `${num(nsrc)} વખત માહિતી મળી` : `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
+  // Build add.html URL with all known node data. Uses the same
+  // privacy-restricted dob (year-only for living people) since this
+  // shows up in the browser address bar and history before add.html
+  // even loads — not just inside the page itself.
+  const addParams = new URLSearchParams({
+    node:    n.id || n.node_id || '',
+    name:    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '',   // full name: the update is matched and pre-filled with it
+    show:    enName(n),   // the name the page shows
+    dob:     (dob && String(dob).match(/\d{4}/)) ? String(dob).match(/\d{4}/)[0] : '',   // year only, even when unlocked
+    village: n.village_origin || n.village_of_origin || '',
+    branch:  n.relation_branch || n.branch || '',
+    rel:     n.relation_key || '',
+    gen:     n.relation_generation ?? '',
+    stub:    (n.is_stub || false) ? '1' : '0',
+    ...(n.unnamed ? { unnamed: '1' } : {}),
+  });
+  const addBtn = document.getElementById('pdAddBtn');
+  addBtn.href = `add.html?${addParams.toString()}`;
+  addBtn.textContent = n.is_stub
+    ? T('+ Fill in details for this person', '+ આ વ્યક્તિની વિગતો ભરો')
+    : T('+ Add / update info for this person', '+ આ વ્યક્તિની માહિતી ઉમેરો / સુધારો');
   document.getElementById('panel').classList.remove('hidden');
 }
+
+// Parents, spouse(s), siblings and children as links, so people can walk the
+// family from the panel instead of hunting for boxes on the canvas.
+function renderPanelFamily(n) {
+  const box = document.getElementById('pdFamily');
+  box.innerHTML = '';
+  if (!kinGraph) return;
+  const real = ids => [...(ids || [])].filter(id => !isVirtual(id) && nodeMap[id] && id !== n.id);
+  const parents  = real(kinGraph.parents.get(n.id));
+  const spouses  = real(kinGraph.spouses.get(n.id));
+  const children = real(kinGraph.children.get(n.id));
+  const sibs = new Set(real(kinGraph.siblings.get(n.id)));
+  [...(kinGraph.parents.get(n.id) || [])].forEach(p => real(kinGraph.children.get(p)).forEach(c => sibs.add(c)));
+  const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...children];
+  const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
+  [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), spouses],
+   [T('Siblings', 'ભાઈ-બહેન'), [...sibs]], [T('Children', 'સંતાન'), children]].forEach(([label, ids]) => {
+    if (!ids.length) return;
+    const row = document.createElement('div'); row.className = 'pf-row';
+    const l = document.createElement('span'); l.className = 'pf-label'; l.textContent = label; row.appendChild(l);
+    ids.sort(byBirth).forEach(id => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pf-chip' + (nodeMap[id].is_stub ? ' is-stub' : '');
+      b.textContent = nameApart(nodeMap[id], shownHere);
+      b.title = T('Show on the tree', 'વૃક્ષ પર બતાવો');
+      b.onclick = () => focusOnNode(id);
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+
+// "How is someone related to X?" — opens the related panel with X filled in.
+function relateTo(id) {
+  const panel = document.getElementById('relPanel');
+  panel.classList.remove('hidden');
+  closeConnectors(); closeAdvanced();
+  if (isPhone()) document.getElementById('panel').classList.add('hidden');
+  const lb = personLabel(nodeMap[id]);
+  document.getElementById('relB').value = lb; relLabelToId[lb] = id; relSel.b = id;
+  if (relSel.a === id) { relSel.a = null; document.getElementById('relA').value = ''; }
+  document.getElementById('relResult').hidden = true;
+  setTimeout(() => document.getElementById('relA').focus(), 260);
+}
+
+const isPhone = () => window.matchMedia('(max-width:600px)').matches;
 
 function closePanel() {
   focusNodeId = null;
@@ -518,98 +1835,896 @@ function closePanel() {
 }
 
 // ── Controls ──────────────────────────────────────────────────
-function setFilter(f, btn) {
+// View dropdown: everyone, or one side of the selected person's family.
+// With nobody selected the sides can't be picked and say so; a side with
+// nobody on it yet is disabled rather than showing an empty tree.
+const GENERIC_SIDE = { paternal: ["Father's side", 'પિતૃ પક્ષ'], maternal: ["Mother's side", 'મોસાળ પક્ષ'], inlaw: ['In-laws', 'સાસરી પક્ષ'] };
+function updateViewOptions() {
+  const sel = document.getElementById('viewFilter');
+  if (!sel) return;
+  const pid = viewPersonId();
+  const from = pid && nodeMap[pid];
+  const sideMap = from ? sideMapFor(pid) : null;
+  const count = side => [...sideMap.values()].filter(s => s.has(side)).length;
+  [...sel.options].forEach(o => {
+    if (o.value === 'all') return;
+    if (!from) {
+      o.disabled = true;
+      o.textContent = T(GENERIC_SIDE[o.value][0], GENERIC_SIDE[o.value][1]) + T(' (select a person first)', ' (પહેલા વ્યક્તિ પસંદ કરો)');
+      return;
+    }
+    const c = count(o.value);
+    o.disabled = c === 0;
+    const why = o.value !== 'inlaw' && sideMap.parentUnknown
+      ? T(" (a parent's details are needed)", ' (માતા/પિતાની વિગત જોઈએ)')
+      : T(' (none yet)', ' (હજુ કોઈ નથી)');
+    o.textContent = sideLabel(o.value, pid) + (c === 0 ? why : '');
+  });
+  const who = from ? firstNameOf(from) : '';
+  const tip = from
+    ? T(`Sides of the family are measured from ${who}. To see someone else's, choose Everyone, then select them.`,
+        `પક્ષ ${who}ના સંબંધમાં છે. બીજા કોઈના જોવા, "બધા" પસંદ કરો, પછી તે વ્યક્તિ પર ક્લિક કરો.`)
+    : T('Select a person in the tree to see their father\'s side, mother\'s side or in-laws', 'પિતૃ પક્ષ, મોસાળ પક્ષ કે સાસરી પક્ષ જોવા, વૃક્ષમાં કોઈ વ્યક્તિ પસંદ કરો');
+  sel.title = tip;
+  sel.setAttribute('aria-label', from ? T(`Which side of ${who}'s family to show`, `${who}ના પરિવારનો કયો પક્ષ બતાવવો`) : tip);
+}
+function setFilter(f, noLayout) {
+  // A side is measured from the person selected when it's picked, and stays
+  // so until "Everyone" is chosen again.
+  if (f === 'all') sidesFromId = null;
+  else if (currentFilter === 'all' || !sidesFromId) sidesFromId = focusNodeId;
+  if (f !== 'all' && !sidesFromId) f = 'all';
   currentFilter = f;
-  document.querySelectorAll('.tb-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildLayout();
+  const sel = document.getElementById('viewFilter');
+  if (sel) { sel.value = f; sel.classList.toggle('active', f !== 'all'); }
+  if (!noLayout) {
+    buildLayout();
+    if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);   // refresh its "Family side" row
+  }
 }
 
 function onGenSlider(v) {
   currentGenDepth = parseInt(v);
-  document.getElementById('genVal').textContent = v >= 6 ? 'All' : `±${v}`;
+  document.getElementById('genVal').textContent = v >= 6 ? SiteLang.t('All', 'બધી') : `±${v}`;
+  updateToolsDot();
   buildLayout();
 }
+
+// ── Top-bar drop-down menus (Tools, ☰) ────────────────────────
+function initMenus() {
+  const pairs = [['btnTools', 'toolsMenu'], ['btnMenu', 'navMenu']];
+  const closeAll = except => pairs.forEach(([b, m]) => {
+    if (m === except) return;
+    document.getElementById(m).hidden = true;
+    document.getElementById(b).setAttribute('aria-expanded', 'false');
+  });
+  pairs.forEach(([b, m]) => {
+    const btn = document.getElementById(b), menu = document.getElementById(m);
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = menu.hidden;
+      closeAll(m);
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) (menu.querySelector('input,button,a') || menu).focus();
+    });
+    menu.addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target.closest('button.mi,a.mi')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    });
+    menu.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); } });
+  });
+  document.addEventListener('click', () => closeAll());
+}
+initMenus();
+SiteLang.init(document.getElementById('langToggle'));
+SiteLang.onChange(() => {
+  if (G.nodes.length) {
+    updateViewOptions();
+    populateSearchOptions(); updateSearchResults(); populateConnectorsPanel();
+    buildLayout();
+    if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
+    if (lastRelResult && !document.getElementById('relResult').hidden) {
+      ['relA', 'relB'].forEach((id, i) => { const pid = i ? relSel.b : relSel.a; if (pid) { const l = personLabel(nodeMap[pid]); document.getElementById(id).value = l; relLabelToId[l] = pid; } });
+      renderRelated(lastRelResult);
+      if (relPathIds) showRelPath(lastRelResult);
+    }
+  }
+  const gv = document.getElementById('genVal');
+  if (gv && currentGenDepth >= 6) gv.textContent = SiteLang.t('All', 'બધી');
+});
 
 function onSearch(q) {
   searchTerm = q;
-  if (!q) { buildLayout(); return; }
+  const adv = document.getElementById('advName');
+  if (adv && adv.value !== q) adv.value = q;
   buildLayout();
-  if (layoutNodes.length > 0) toast(`Found ${layoutNodes.length} match${layoutNodes.length!==1?'es':''}`);
+  updateSearchResults();
+  if (q && matchIds) toast(`Found ${matchIds.size} match${matchIds.size !== 1 ? 'es' : ''}`);
 }
 
-// ── Zoom & pan ────────────────────────────────────────────────
+// ── Village drop-down & advanced search ───────────────────────
+const THIS_YEAR = new Date().getFullYear();
+
+function villageOf(n) { return (n.village_origin || n.village_of_origin || '').split(',')[0].trim(); }
+function yearIn(v) { const m = String(v || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/); return m ? +m[1] : null; }
+function birthYearOf(n) {
+  if (n.dob_unknown) return null;
+  if (n.birth_year) return +n.birth_year;
+  const y = yearIn(n.dob);
+  if (y) return y;
+  const age = parseInt(n.approx_age, 10);
+  return isNaN(age) ? null : THIS_YEAR - age;
+}
+function isDeceasedNode(n) { return !!(n.dod || n.dod_unknown); }
+// Age today, or age at death for people who have passed.
+function ageOf(n) {
+  const by = birthYearOf(n);
+  if (!by) return null;
+  if (isDeceasedNode(n)) { const dy = yearIn(n.dod); return dy ? dy - by : null; }
+  return THIS_YEAR - by;
+}
+function locationOf(n) { return n.current_location || n.country_emigrated || ''; }
+
+function nameMatches(n, q) {
+  if (!q) return true;
+  q = q.toLowerCase();
+  return PersonName.searchable(n).some(v => v.includes(q));   // full name included, though it isn't shown
+}
+
+function criteriaActive() {
+  const c = criteria;
+  return !!(c.village || c.name || c.location || c.country || c.ageMin !== '' || c.ageMax !== ''
+            || c.bornFrom !== '' || c.bornTo !== '' || c.status || c.gender || !c.stubs);
+}
+function criteriaCount() {
+  const c = criteria;
+  return [c.village, c.name, c.location, c.country, c.ageMin !== '' || c.ageMax !== '',
+          c.bornFrom !== '' || c.bornTo !== '', c.status, c.gender, !c.stubs].filter(Boolean).length;
+}
+
+function matchesCriteria(n) {
+  const c = criteria;
+  if (!c.stubs && n.is_stub) return false;
+  if (c.village && villageOf(n).toLowerCase() !== c.village.toLowerCase()) return false;
+  if (!nameMatches(n, c.name)) return false;
+  if (c.location && !locationOf(n).toLowerCase().includes(c.location.toLowerCase())) return false;
+  if (c.country && (n.country_emigrated || '').toLowerCase() !== c.country.toLowerCase()) return false;
+  if (c.status === 'living' && isDeceasedNode(n)) return false;
+  if (c.status === 'deceased' && !isDeceasedNode(n)) return false;
+  if (c.gender && (n.gender || '').toLowerCase() !== c.gender) return false;
+  if (c.ageMin !== '' || c.ageMax !== '') {
+    const a = ageOf(n);
+    if (a === null) return false;
+    if (c.ageMin !== '' && a < +c.ageMin) return false;
+    if (c.ageMax !== '' && a > +c.ageMax) return false;
+  }
+  if (c.bornFrom !== '' || c.bornTo !== '') {
+    const by = birthYearOf(n);
+    if (by === null) return false;
+    if (c.bornFrom !== '' && by < +c.bornFrom) return false;
+    if (c.bornTo !== '' && by > +c.bornTo) return false;
+  }
+  return true;
+}
+
+// Fill the village and country drop-downs from the people in the tree.
+function populateSearchOptions() {
+  const tally = getter => {
+    const counts = {};
+    G.nodes.forEach(n => { const v = getter(n); if (v) counts[v] = (counts[v] || 0) + 1; });
+    return Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
+  };
+  const fill = (id, first, entries) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    sel.appendChild(new Option(first, ''));
+    entries.forEach(([v, k]) => sel.appendChild(new Option(`${v} (${k})`, v)));
+  };
+  const villages = tally(villageOf);
+  const t = SiteLang.t;
+  fill('villageFilter', villages.length ? t('All villages (gaam)', 'બધાં ગામ') : t('No villages recorded yet', 'હજુ કોઈ ગામ નથી'), villages);
+  fill('advVillage', t('Any village', 'કોઈપણ ગામ'), villages);
+  fill('advCountry', t('Any country', 'કોઈપણ દેશ'), tally(n => n.country_emigrated));
+  ['villageFilter', 'advVillage'].forEach(id => { const el = document.getElementById(id); if (el) el.value = criteria.village; });
+  const ac = document.getElementById('advCountry'); if (ac) ac.value = criteria.country;
+}
+
+function setVillage(v) {
+  criteria.village = v;
+  ['villageFilter', 'advVillage'].forEach(id => { const el = document.getElementById(id); if (el) el.value = v; });
+  applyCriteria();
+  if (v && matchIds) toast(`${matchIds.size} ${matchIds.size === 1 ? 'person' : 'people'} from ${v}`);
+}
+
+function onAdvancedInput() {
+  const val = id => (document.getElementById(id)?.value || '').trim();
+  criteria.name     = val('advName');
+  criteria.location = val('advLocation');
+  criteria.country  = val('advCountry');
+  criteria.ageMin   = val('advAgeMin');
+  criteria.ageMax   = val('advAgeMax');
+  criteria.bornFrom = val('advBornFrom');
+  criteria.bornTo   = val('advBornTo');
+  criteria.status   = document.querySelector('input[name="advStatus"]:checked')?.value || '';
+  criteria.gender   = val('advGender');
+  criteria.stubs    = document.getElementById('advStubs').checked;
+  criteria.context  = document.getElementById('advContext').checked;
+  applyCriteria();
+}
+
+function applyCriteria() {
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  needsCenter = true;      // re-fit the view around the filtered tree
+  buildLayout();
+  updateSearchResults();
+}
+
+function resetCriteria() {
+  Object.assign(criteria, { village: '', name: '', location: '', country: '', ageMin: '', ageMax: '',
+                            bornFrom: '', bornTo: '', status: '', gender: '', stubs: true, context: true });
+  ['villageFilter', 'advVillage', 'advName', 'advLocation', 'advCountry', 'advAgeMin', 'advAgeMax',
+   'advBornFrom', 'advBornTo', 'advGender'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  ['advStubs', 'advContext'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = true; });
+  const either = document.querySelector('input[name="advStatus"][value=""]'); if (either) either.checked = true;
+  updateSearchResults();
+}
+
+function clearCriteria() {
+  resetCriteria();
+  searchTerm = '';
+  const s = document.getElementById('searchInput'); if (s) s.value = '';
+  applyCriteria();
+}
+
+function updateSearchResults() {
+  const n = criteriaCount();
+  const badge = document.getElementById('advCount');
+  if (badge) { badge.hidden = !n; badge.textContent = n; }
+  document.getElementById('btnAdvanced')?.classList.toggle('active', !!n);
+  document.getElementById('villageFilter')?.classList.toggle('active', !!criteria.village);
+
+  const summary = document.getElementById('advSummary');
+  const list = document.getElementById('advResults');
+  if (!summary || !list) return;
+  list.innerHTML = '';
+  if (!criteriaActive() && !searchTerm) { summary.textContent = SiteLang.t('Set any filter above to find people.', 'લોકો શોધવા ઉપર કોઈ ફિલ્ટર પસંદ કરો.'); return; }
+
+  const hits = G.nodes.filter(p => nameMatches(p, searchTerm) && matchesCriteria(p))
+    .sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
+                    || enName(a).localeCompare(enName(b)));
+  summary.textContent = hits.length
+    ? SiteLang.t(`${hits.length} ${hits.length === 1 ? 'person matches' : 'people match'} — tap one to find them on the tree`,
+                 `${num(hits.length)} વ્યક્તિ મળી — વૃક્ષ પર જોવા કોઈ એકને અડો`)
+    : SiteLang.t('Nobody matches those filters yet.', 'આ ફિલ્ટર પ્રમાણે હજી કોઈ મળ્યું નથી.');
+  hits.slice(0, 200).forEach(p => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'sp-item';
+    const nm = document.createElement('div'); nm.className = 'n';
+    nm.textContent = nameOf(p);
+    const by = displayBirthInfo(p);
+    const age = ageOf(p);
+    const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, age !== null && !isDeceasedNode(p) && `${T('age', 'ઉંમર')} ${num(age)}`,
+                  isDeceasedNode(p) ? T('deceased', 'સ્વર્ગસ્થ') : (!p.is_stub && T('alive', 'જીવિત')), placeGu(villageOf(p)),
+                  p.current_location || countryGu(p.country_emigrated), relativeTag(p), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
+    const mt = document.createElement('div'); mt.className = 'm'; mt.textContent = meta || '\u00a0';
+    item.append(nm, mt);
+    item.addEventListener('click', () => {
+      if (window.matchMedia('(max-width:600px)').matches) closeAdvanced();
+      focusOnNode(p.id);
+    });
+    list.appendChild(item);
+  });
+  if (hits.length > 200) {
+    const more = document.createElement('p'); more.className = 'sp-empty';
+    more.textContent = `Showing the first 200 — narrow the filters to see the rest.`;
+    list.appendChild(more);
+  }
+}
+
+function toggleAdvanced() {
+  const panel = document.getElementById('searchPanel');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden');
+  if (opening) { closeConnectors(); closeRelated(); closeExport(); updateSearchResults(); }
+}
+function closeAdvanced() { document.getElementById('searchPanel').classList.add('hidden'); }
+
+// ── Are we related? ──────────────────────────────────────────
+// Logic lives in js/kinship.js; this wires it to the panel and the tree.
+const relSel = { a: null, b: null };
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let relLabelToId = {};
+
+// The same-name note, when it isn't the birth year or village already shown beside the name
+function relativeTag(n) {
+  const tag = PersonName.tag(n), by = displayBirthInfo(n), v = placeGu(villageOf(n));
+  return (by && tag.includes(num(String(by).slice(-4)))) || (v && tag && v.includes(tag)) ? '' : tag;
+}
+
+function personLabel(n) {
+  const name = nameOf(n);
+  const by = displayBirthInfo(n);
+  const extra = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, placeGu(villageOf(n)), relativeTag(n)].filter(Boolean).join(', ');
+  return extra ? `${name} (${extra})` : name;
+}
+
+function initRelated() {
+  kinGraph = buildKinGraph(G.nodes, G.edges);
+  sideMapCache.clear();
+  updateViewOptions();
+  relLabelToId = {};
+  const counts = {};
+  const labels = G.nodes.map(n => { const l = personLabel(n); counts[l] = (counts[l] || 0) + 1; return [n, l]; });
+  labels.forEach(([n, l]) => {
+    const label = counts[l] > 1 ? `${l} #${n.id.slice(0, 4)}` : l;   // keep identical labels apart
+    relLabelToId[label] = n.id;
+  });
+  [['relA', 'a'], ['relB', 'b']].forEach(([id, slot]) => {
+    const input = document.getElementById(id);
+    attachTypeahead(input, n => {
+      const label = personLabel(n);
+      input.value = label; relLabelToId[label] = n.id; relSel[slot] = n.id;
+      document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices').innerHTML = '';
+      const other = document.getElementById(slot === 'a' ? 'relB' : 'relA');
+      if (other.value.trim()) checkRelated(); else other.focus();
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') checkRelated(); });
+  });
+  // Top-bar search: picking a suggestion jumps to that person
+  attachTypeahead(document.getElementById('searchInput'), n => {
+    const input = document.getElementById('searchInput');
+    input.value = '';
+    onSearch('');
+    focusOnNode(n.id);
+  });
+}
+
+// ── Name suggestions (typeahead) ──────────────────────────────
+// A dropdown of matching people under a text box: up/down + Enter, click
+// or tap to pick; Esc closes. Names starting with the typed text come first.
+let taSeq = 0;
+function attachTypeahead(input, onPick) {
+  const list = document.createElement('ul');
+  list.className = 'ta-list'; list.hidden = true; list.id = `ta-${++taSeq}`;
+  list.setAttribute('role', 'listbox');
+  input.parentElement.appendChild(list);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'false');
+  let items = [], active = -1;
+
+  const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const setActive = i => {
+    active = i;
+    [...list.children].forEach((li, j) => li.classList.toggle('active', j === i));
+    const li = list.children[i];
+    if (li && li.id) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+  };
+  const pick = i => { const n = items[i]; if (!n) return; close(); onPick(n); };
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    items = q ? suggestPeople(q) : [];
+    list.innerHTML = '';
+    if (!q) { close(); return; }
+    if (!items.length) {
+      const li = document.createElement('li'); li.className = 'ta-empty';
+      li.textContent = T('No one by that name yet', 'એ નામનું કોઈ નથી');
+      list.appendChild(li);
+    }
+    items.forEach((n, i) => {
+      const li = document.createElement('li');
+      li.className = 'ta-item'; li.id = `${list.id}-${i}`; li.setAttribute('role', 'option');
+      const name = Translit.hasGu(q) ? guName(n) : nameOf(n);
+      const by = displayBirthInfo(n);
+      const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
+                    PersonName.homeName(n) && n.first_name && `“${Translit.hasGu(q) || isGu() ? Translit.toGu(n.first_name) : Translit.toLatin(n.first_name)}”`,   // given name, when the home name is shown
+                    relativeTag(n), n.is_stub && T('stub', 'અધૂરી માહિતી')]
+        .filter(Boolean).join(' · ');
+      li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
+      li.addEventListener('mousedown', e => { e.preventDefault(); pick(i); });   // before the box loses focus
+      list.appendChild(li);
+    });
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    setActive(items.length ? 0 : -1);
+  });
+  input.addEventListener('keydown', e => {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(items.length - 1, active + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(0, active - 1)); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(active); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+}
+
+// People whose name matches the typed text, best matches first
+function suggestPeople(q, limit = 8) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const scored = [];
+  const gu = Translit.hasGu(q);
+  G.nodes.forEach(n => {
+    const name = (gu ? guName(n) : enName(n)).toLowerCase();
+    const words = name.split(/\s+/);
+    const forms = PersonName.searchable(n);   // also the given, middle and maiden names, which aren't shown
+    const allWords = forms.flatMap(f => f.split(/\s+/));
+    let score = null;
+    if (name.startsWith(toks.join(' '))) score = 0;
+    else if (forms.some(f => f.startsWith(toks.join(' ')))) score = 1;
+    else if (toks.every(t => words.some(w => w.startsWith(t)))) score = 1;
+    else if (name.includes(q.toLowerCase())) score = 2;
+    else if (toks.every(t => allWords.some(w => w.startsWith(t)))) score = 3;
+    if (score !== null) scored.push({ n, score, name });
+  });
+  scored.sort((a, b) => a.score - b.score || (n => n.is_stub ? 1 : 0)(a.n) - (n => n.is_stub ? 1 : 0)(b.n) || a.name.localeCompare(b.name));
+  return scored.slice(0, limit).map(x => x.n);
+}
+
+// Bold the typed text inside a name (each typed word at the start of a name word)
+function highlightMatch(name, q) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return name.split(/(\s+)/).map(part => {
+    const t = toks.find(t => part.toLowerCase().startsWith(t));
+    return t ? `<mark>${esc(part.slice(0, t.length))}</mark>${esc(part.slice(t.length))}` : esc(part);
+  }).join('');
+}
+
+// Typed text → one person's id, or a list of people to choose between
+function resolvePerson(text) {
+  const t = (text || '').trim();
+  if (!t) return { error: 'empty' };
+  if (relLabelToId[t]) return { id: relLabelToId[t] };
+  const hits = G.nodes.filter(n => nameMatches(n, t));
+  if (hits.length === 1) return { id: hits[0].id };
+  if (!hits.length) return { error: T(`Nobody called “${t}” is in the tree yet.`, `“${t}” નામનું કોઈ હજુ વૃક્ષમાં નથી.`) };
+  return { choices: hits.slice(0, 12) };
+}
+
+function showChoices(slot, people) {
+  const box = document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices');
+  box.innerHTML = '';
+  (people || []).forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = personLabel(n);
+    b.addEventListener('click', () => {
+      relSel[slot] = n.id;
+      document.getElementById(slot === 'a' ? 'relA' : 'relB').value = b.textContent;
+      relLabelToId[b.textContent] = n.id;
+      box.innerHTML = '';
+      if (relSel.a && relSel.b) checkRelated();
+    });
+    box.appendChild(b);
+  });
+}
+
+function checkRelated() {
+  const err = document.getElementById('relErr');
+  err.textContent = '';
+  const ra = resolvePerson(document.getElementById('relA').value);
+  const rb = resolvePerson(document.getElementById('relB').value);
+  showChoices('a', ra.choices); showChoices('b', rb.choices);
+  if (ra.error === 'empty' || rb.error === 'empty') { err.textContent = 'Choose two people.'; return; }
+  if (ra.error || rb.error) { err.textContent = ra.error || rb.error; return; }
+  if (ra.choices || rb.choices) { err.textContent = 'More than one person matches — pick one below the name.'; return; }
+  relSel.a = ra.id; relSel.b = rb.id;
+  renderRelated(findRelationship(kinGraph, nodeMap, ra.id, rb.id));
+}
+
+function swapRelated() {
+  const a = document.getElementById('relA'), b = document.getElementById('relB');
+  [a.value, b.value] = [b.value, a.value];
+  if (a.value && b.value) checkRelated();
+}
+
+const relName = id => nameApart(nodeMap[id]);
+// First names read best, unless the two people being compared share one
+const relFirst = id => {
+  const a = nodeMap[relSel.a], b = nodeMap[relSel.b];
+  return a && b && a !== b && firstNameOf(a) === firstNameOf(b) && (id === a.id || id === b.id) ? relName(id) : firstNameOf(nodeMap[id]);
+};
+let lastRelResult = null;
+
+function renderRelated(r) {
+  lastRelResult = r;
+  const box = document.getElementById('relResult');
+  box.hidden = false;
+  box.innerHTML = '';
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const A = esc(relFirst(relSel.a)), B = esc(relFirst(relSel.b));
+  if (r.kind === 'same') { box.appendChild(el('div', 'rel-head', T('That’s the same person.', 'આ એક જ વ્યક્તિ છે.'))); return; }
+  if (r.kind === 'none') {
+    box.appendChild(el('div', 'rel-head', T(`No connection found between <b>${A}</b> and <b>${B}</b>.`, `<b>${A}</b> અને <b>${B}</b> વચ્ચે કોઈ જોડાણ મળ્યું નથી.`)));
+    box.appendChild(el('span', 'rel-kind none', T('Not connected in the tree', 'વૃક્ષમાં જોડાયેલા નથી')));
+    box.appendChild(el('p', 'rel-note', T('They may belong to separate family branches that haven’t been linked yet. If you know how they’re related, adding the relatives in between will connect them.', 'તેઓ એવી શાખાઓમાં હોઈ શકે જે હજુ જોડાઈ નથી. તેઓ કેવી રીતે સગાં છે તે ખબર હોય તો વચ્ચેના સગાં ઉમેરવાથી જોડાણ થશે.') +
+      ` <a href="index.html" style="color:var(--forest)">${T('Add family members →', 'સભ્યો ઉમેરો →')}</a>`));
+    return;
+  }
+  if (r.kind === 'chain') {
+    box.appendChild(el('div', 'rel-head', T(`<b>${A}</b> and <b>${B}</b> are connected through family and marriage.`, `<b>${A}</b> અને <b>${B}</b> કુટુંબ અને લગ્ન દ્વારા જોડાયેલા છે.`)));
+    box.appendChild(el('span', 'rel-kind', T(`${r.steps.length} links apart`, `${num(r.steps.length)} કડીઓ દૂર`)));
+  } else {
+    if (isGu()) {
+      box.appendChild(el('div', 'rel-head', `<b>${B}</b> એ <b>${A}</b>ના <b>${esc(guTerm(r))}</b> છે.`));
+      if (r.gu) box.appendChild(el('div', 'rel-gu', `English: <b>${esc(r.en)}</b>`));
+    } else {
+      box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
+      if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
+    }
+    box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? T('Related by blood', 'લોહીનો સંબંધ') : T('Related by marriage', 'લગ્નથી સંબંધ')));
+    if (r.commonAncestors && r.commonAncestors.length && !r.commonAncestors.includes(relSel.a) && !r.commonAncestors.includes(relSel.b))
+      box.appendChild(el('p', 'rel-note', `${T(`Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}`, 'સમાન પૂર્વજ')}: ${r.commonAncestors.map(id => esc(relName(id))).join(T(' and ', ' અને '))}`));
+  }
+  // Step-by-step path
+  const ol = el('ol', 'rel-steps');
+  const item = (id, words) => {
+    const li = el('li');
+    if (words) li.appendChild(el('span', 'rel-w', words + ' '));
+    const b = el('button'); b.type = 'button'; b.textContent = nameApart(nodeMap[id], r.chain);
+    b.addEventListener('click', () => { showRelPath(r); focusOnNode(id); });
+    li.appendChild(b); ol.appendChild(li);
+  };
+  item(r.chain[0]);
+  r.steps.forEach(s => item(s.to, isGu() ? `${relFirst(s.from)}ના ${REL_GU[s.rel] || s.rel}` : `${relFirst(s.from)}’s ${s.rel}`));
+  box.appendChild(ol);
+  const acts = el('div', 'rel-actions');
+  const show = el('button', 'sp-btn primary', T('Show on tree', 'વૃક્ષ પર બતાવો')); show.addEventListener('click', () => showRelPath(r));
+  const share = el('button', 'sp-btn', T('Copy link', 'લિંક કૉપિ કરો')); share.addEventListener('click', () => copyRelLink());
+  acts.append(show, share);
+  box.appendChild(acts);
+}
+
+function showRelPath(r) {
+  relPathIds = r.chain.slice();
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  const relTerm = isGu() ? guTerm(r) : r.en;
+  document.getElementById('relChipText').textContent = `${relFirst(relSel.a)} ↔ ${relFirst(relSel.b)}${relTerm ? ': ' + relTerm : ''}`;
+  document.getElementById('relChip').hidden = false;
+  if (window.matchMedia('(max-width:600px)').matches) closeRelated();
+  needsCenter = true;
+  buildLayout();
+}
+
+function clearRelPath() {
+  relPathIds = null;
+  document.getElementById('relChip').hidden = true;
+  needsCenter = true;
+  buildLayout();
+}
+
+function copyRelLink() {
+  const url = new URL(location.href);
+  url.search = `?related=${encodeURIComponent(relSel.a)},${encodeURIComponent(relSel.b)}`;
+  const done = () => toast('Link copied');
+  if (navigator.clipboard) navigator.clipboard.writeText(url.toString()).then(done, () => prompt('Copy this link:', url.toString()));
+  else prompt('Copy this link:', url.toString());
+}
+
+function openRelated(a, b, showPath) {
+  document.getElementById('relPanel').classList.remove('hidden');
+  closeConnectors(); closeAdvanced();
+  document.getElementById('relA').value = personLabel(nodeMap[a]);
+  document.getElementById('relB').value = personLabel(nodeMap[b]);
+  relLabelToId[personLabel(nodeMap[a])] = a; relLabelToId[personLabel(nodeMap[b])] = b;
+  relSel.a = a; relSel.b = b;
+  const r = findRelationship(kinGraph, nodeMap, a, b);
+  renderRelated(r);
+  if (showPath && r.chain.length > 1) showRelPath(r);
+}
+
+// Family passphrase entered (or remembered in this tab): merge private details
+function onPrivateUnlocked(data) {
+  applyPrivate(G.nodes, data);
+  buildLayout();
+  updateSearchResults();
+  if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
+  toast('Family details unlocked');
+}
+
+function toggleRelated() {
+  const panel = document.getElementById('relPanel');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden');
+  if (opening) { closeConnectors(); closeAdvanced(); closeExport(); setTimeout(() => document.getElementById('relA').focus(), 260); }
+}
+function closeRelated() { document.getElementById('relPanel').classList.add('hidden'); }
+
+// ── Zoom controls ─────────────────────────────────────────────
 function zoomBy(factor) {
   d3.select('#tree').transition().duration(250).call(zoom.scaleBy, factor);
 }
 
 function resetView() {
-  d3.select('#tree').transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+  needsCenter = true;
+  transform   = d3.zoomIdentity;
+  d3.select('#tree').call(zoom.transform, d3.zoomIdentity);
+  centerGraph();
 }
 
 function centerGraph() {
+  if (!needsCenter) return;
   if (!dGraph || !layoutNodes.length) return;
   const svgEl = document.getElementById('tree');
-  const W = svgEl.clientWidth, H = svgEl.clientHeight;
+  const W = svgEl.clientWidth  || window.innerWidth  || 800;
+  const H = svgEl.clientHeight || window.innerHeight || 600;
   const gs = dGraph.graph();
-  const gW = gs.width || 800, gH = gs.height || 600;
-  const scale = Math.min(0.9, Math.min(W/gW, H/gH));
-  const tx = (W - gW*scale)/2, ty = (H - gH*scale)/2;
-  d3.select('#tree').call(zoom.transform, d3.zoomIdentity.translate(tx,ty).scale(scale));
+  const gW = gs.width  || 800;
+  const gH = gs.height || 600;
+
+  // Fit-to-screen, but never shrink below a legible size. On a phone a
+  // wide tree would otherwise scale to ~0.15 and be unreadable — better
+  // to start readable at the top of the tree and let the user pan.
+  const MIN_READABLE = 0.45;
+  const fitScale = Math.min(W / (gW + 60), H / (gH + 60));
+  const scale = Math.min(0.85, Math.max(fitScale, MIN_READABLE));
+
+  // When we've zoomed past fit (scale > fitScale), anchor to the top of
+  // the tree rather than centring, so the oldest generation is visible
+  // first and the user pans downward through the generations.
+  const zoomedIn = scale > fitScale + 0.001;
+  const tx = (W - gW * scale) / 2;
+  const ty = zoomedIn ? 20 : Math.max(20, (H - gH * scale) / 2);
+
+  const t  = d3.zoomIdentity.translate(tx, ty).scale(scale);
+  transform   = t;
+  needsCenter = false;
+  d3.select('#tree').call(zoom.transform, t);
 }
 
-// ── Export ────────────────────────────────────────────────────
-function exportPNG() {
-  const svgEl = document.getElementById('tree');
-  const xml = new XMLSerializer().serializeToString(svgEl);
-  const blob = new Blob([xml], {type:'image/svg+xml'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='family_tree.svg'; a.click();
-  URL.revokeObjectURL(url);
-  toast('Exported as SVG');
+// ── Download / print ─────────────────────────────────────────
+// One panel for both file types. Choices: who to include (what's on
+// screen, the whole tree, or the selected person's branch) and extras
+// (title, date, key, the viewer's own colour scheme). Choices are
+// remembered in this browser.
+const EXPORT_KEY = 'bft-export-v1';
+
+function exportPrefs() {
+  try { return JSON.parse(localStorage.getItem(EXPORT_KEY) || '{}') || {}; } catch (e) { return {}; }
 }
 
-function exportGEDCOM() {
-  let out = '0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n';
-  G.nodes.forEach((n,i) => {
-    const id = `@I${i+1}@`;
-    n._ged_id = id;
-    out += `0 ${id} INDI\n`;
-    const fn = n.first_name || '', ln = n.last_name || '';
-    out += `1 NAME ${fn} /${ln}/\n`;
-    if (n.gender === 'male')   out += '1 SEX M\n';
-    if (n.gender === 'female') out += '1 SEX F\n';
-    if (n.dob) out += `1 BIRT\n2 DATE ${n.dob}\n`;
-    if (n.birth_place) out += `2 PLAC ${n.birth_place}\n`;
-    if (n.dod) out += `1 DEAT\n2 DATE ${n.dod}\n`;
-    if (n.notes) out += `1 NOTE ${n.notes.replace(/\n/g,' ')}\n`;
-  });
-  // Families from parent-child edges
-  const families = {};
+function openExport() {
+  closeRelated(); closeAdvanced(); closeConnectors();
+  const panel = document.getElementById('exportPanel');
+  const p = exportPrefs();
+  const q = sel => panel.querySelector(sel);
+  const radio = (name, v) => { const r = q(`input[name=${name}][value=${v}]`); if (r && !r.disabled) r.checked = true; };
+  radio('exFormat', p.format || 'png');
+  q('#exTitle').value = p.title || T('Bhakta Family Tree', 'ભક્ત કુટુંબ વૃક્ષ');
+  [['#exTitleOn', 'titleOn', true], ['#exDate', 'date', true], ['#exLegend', 'legend', true], ['#exTheme', 'theme', false]]
+    .forEach(([id, k, d]) => { q(id).checked = p[k] === undefined ? d : !!p[k]; });
+  q('#exTitle').disabled = !q('#exTitleOn').checked;
+  q('#exTitleOn').onchange = () => { q('#exTitle').disabled = !q('#exTitleOn').checked; };
+
+  // Counts and the branch option
+  const people = n => `(${num(n)} ${T(n === 1 ? 'person' : 'people', 'વ્યક્તિ')})`;
+  q('#exCountView').textContent = people(layoutNodes.length);
+  q('#exCountAll').textContent = people(G.nodes.length);
+  const branch = q('#exScopeBranch');
+  if (focusNodeId && nodeMap[focusNodeId]) {
+    branch.disabled = false;
+    q('#exCountBranch').textContent = people(branchIds(focusNodeId).size);
+    q('#exBranchHint').textContent = T(`${nameOf(nodeMap[focusNodeId])}, their parents and grandparents, children and grandchildren, and their spouses`,
+                                       `${nameOf(nodeMap[focusNodeId])}, તેમના માતા-પિતા અને દાદા-દાદી, સંતાનો અને પૌત્ર-પૌત્રી, અને તેમના જીવનસાથી`);
+  } else {
+    branch.disabled = true;
+    q('#exCountBranch').textContent = '';
+    q('#exBranchHint').textContent = T('To download one branch, click a person in the tree first.', 'એક શાખા ડાઉનલોડ કરવા, પહેલા વૃક્ષમાં કોઈ વ્યક્તિ પર ક્લિક કરો.');
+  }
+  radio('exScope', 'view');
+  if (p.scope === 'all') radio('exScope', 'all');
+  if (p.scope === 'branch' && !branch.disabled) radio('exScope', 'branch');
+  panel.classList.remove('hidden');
+}
+function closeExport() { document.getElementById('exportPanel').classList.add('hidden'); }
+
+function runExport() {
+  const panel = document.getElementById('exportPanel');
+  const q = sel => panel.querySelector(sel);
+  const opts = {
+    format: q('input[name=exFormat]:checked').value,
+    scope:  q('input[name=exScope]:checked').value,
+    titleOn: q('#exTitleOn').checked,
+    title:  q('#exTitle').value.trim(),
+    date:   q('#exDate').checked,
+    legend: q('#exLegend').checked,
+    theme:  q('#exTheme').checked,
+  };
+  try { localStorage.setItem(EXPORT_KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ }
+  if (opts.format === 'svg') exportSVG(opts); else exportPNG(opts);
+}
+
+// The selected person, everyone above and below them in a direct line,
+// and the spouses of all of those.
+function branchIds(id) {
+  const parentsOf = {}, childrenOf = {}, spousesOf = {};
+  const add = (m, k, v) => { (m[k] = m[k] || []).push(v); };
   G.edges.forEach(e => {
-    if ((e.type||'').includes('parent_of')) {
-      const pId = e.source||e.from, cId = e.target||e.to;
-      if (!families[pId]) families[pId] = { parents: [pId], children: [] };
-      families[pId].children.push(cId);
-    }
+    const s = e.source || e.from, t = e.target || e.to, type = e.type || '';
+    if (type === 'parent_of')      { add(childrenOf, s, t); add(parentsOf, t, s); }
+    else if (type === 'child_of')  { add(childrenOf, t, s); add(parentsOf, s, t); }
+    else if (type.includes('spouse')) { add(spousesOf, s, t); add(spousesOf, t, s); }
   });
-  let fi = 1;
-  Object.entries(families).forEach(([pId, fam]) => {
-    const pNode = nodeMap[pId];
-    if (!pNode?._ged_id) return;
-    const fRef = `@F${fi++}@`;
-    out += `0 ${fRef} FAM\n1 HUSB ${pNode._ged_id}\n`;
-    fam.children.forEach(cId => {
-      const cn = nodeMap[cId];
-      if (cn?._ged_id) out += `1 CHIL ${cn._ged_id}\n`;
+  const out = new Set([id]);
+  const walk = (start, next) => {
+    const stack = [start];
+    while (stack.length) (next[stack.pop()] || []).forEach(x => { if (!out.has(x)) { out.add(x); stack.push(x); } });
+  };
+  walk(id, parentsOf);
+  walk(id, childrenOf);
+  [...out].forEach(x => (spousesOf[x] || []).forEach(sp => out.add(sp)));
+  return out;
+}
+
+// Run fn with the layout of a different set of people, then put the
+// on-screen layout back exactly as it was. automatic = ignore arranged
+// positions (they're made for the whole tree).
+function withLayoutFor(ids, fn, automatic) {
+  if (!ids) return fn();
+  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, frameX };
+  try { computeLayout(ids, false, automatic); return fn(); }
+  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, frameX } = snap); }
+}
+
+function exportIds(opts) {
+  if (opts.scope === 'all') return new Set(G.nodes.map(n => n.id));
+  if (opts.scope === 'branch' && focusNodeId) return branchIds(focusNodeId);
+  return null;   // what's on screen
+}
+
+function exportColours(useTheme) {
+  if (!useTheme) return { bg: '#F5EFE0', box: '#FFFFFF', boxStroke: '#2D4A3E', stubBox: '#F5EFE0', stubStroke: '#AAAAAA',
+                          ink: '#1C1A14', inkSoft: '#4A4438', mist: '#AAAAAA', line: '#4A4438', spouse: '#C8973A', arrow: '#888888' };
+  const v = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return { bg: v('--parchment'), box: v('--surface'), boxStroke: v('--forest'), stubBox: v('--parchment'), stubStroke: v('--mist'),
+           ink: v('--ink'), inkSoft: v('--ink-soft'), mist: v('--mist'), line: v('--ink-soft'), spouse: v('--gold'), arrow: v('--ink-soft') };
+}
+
+// Build the standalone SVG for a download. forPng uses system fonts
+// (web fonts don't load when an SVG is drawn onto a canvas) and always
+// paints a background.
+function buildExportSVG(opts, forPng) {
+  return withLayoutFor(exportIds(opts), () => {
+    if (!layoutNodes.length) return null;
+    const C = exportColours(opts.theme);
+    const PAD = 40;
+    const gs = dGraph.graph();
+    const treeW = gs.width || 0, treeH = gs.height || 0;
+
+    // Header: title, then a line with the branch name and/or date
+    const title = opts.titleOn ? opts.title : '';
+    const subParts = [];
+    if (opts.scope === 'branch' && focusNodeId && nodeMap[focusNodeId])
+      subParts.push(T(`Branch of ${nameApart(nodeMap[focusNodeId])}`, `${nameApart(nodeMap[focusNodeId])}ની શાખા`));
+    if (opts.date) subParts.push(new Date().toLocaleDateString(isGu() ? 'gu-IN-u-nu-gujr' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+    const sub = subParts.join('  ·  ');
+    const headH = (title ? 34 : 0) + (sub ? 22 : 0) + (title || sub ? 18 : 0);
+    const keyH = opts.legend ? 46 : 0;
+    const W = Math.max(treeW + PAD * 2, opts.legend ? 620 : 0, title ? Math.min(900, title.length * 13 + 80) : 0);
+    const H = headH + treeH + PAD * 2 + keyH;
+    const ox = (W - treeW) / 2, oy = headH + PAD;
+
+    const font = forPng ? 'Arial, Helvetica, sans-serif' : 'Inter, Arial, sans-serif';
+    const serif = forPng ? 'Georgia, "Times New Roman", serif' : '"Playfair Display", Georgia, serif';
+    const L = [];
+    L.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+    if (forPng || opts.theme) L.push(`<rect width="${W}" height="${H}" fill="${C.bg}"/>`);
+    L.push(`<style>
+    text { font-family: ${font}; }
+    .node-name { font-size: 11.5px; font-weight: ${forPng ? 'bold' : 500}; fill: ${C.ink}; }
+    .node-sub  { font-size: 9.5px; fill: ${C.inkSoft}; }
+    .node-stub-label { font-size: 9px; fill: ${C.mist}; font-style: italic; }
+    .ex-title { font-family: ${serif}; font-size: 24px; font-weight: 600; fill: ${C.ink}; }
+    .ex-sub { font-size: 12px; fill: ${C.inkSoft}; }
+    .ex-key { font-size: 11px; fill: ${C.inkSoft}; }
+  </style>`);
+    L.push(`<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="${C.arrow}" stroke-width="1.5" stroke-linecap="round"/></marker></defs>`);
+
+    let y = 18;
+    if (title) { y += 26; L.push(`<text class="ex-title" x="${W / 2}" y="${y}" text-anchor="middle">${escSVG(title)}</text>`); y += 8; }
+    if (sub)   { y += 16; L.push(`<text class="ex-sub" x="${W / 2}" y="${y}" text-anchor="middle">${escSVG(sub)}</text>`); }
+
+    L.push(`<g transform="translate(${ox},${oy})">`);
+    edgeShapes().forEach(sh => {
+      const isSpouse = sh.cls === 'edge-spouse';
+      const stroke = isSpouse ? C.spouse : C.line;
+      const dash = isSpouse ? ' stroke-dasharray="4,3"' : '';
+      const marker = sh.marker ? ' marker-end="url(#arr)"' : '';
+      L.push(`<path d="${sh.d}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"${dash}${marker}/>`);
     });
-  });
-  out += '0 TRLR\n';
-  const blob = new Blob([out], {type:'text/plain'});
+    layoutNodes.forEach(n => {
+      const dn = dGraph.node(n.id);
+      if (!dn) return;
+      const stub = !!n.is_stub;
+      L.push(`<g transform="translate(${dn.x - NODE_W / 2},${dn.y - NODE_H / 2})">`);
+      L.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${stub ? C.stubBox : C.box}" stroke="${stub ? C.stubStroke : C.boxStroke}" stroke-width="0.8"${stub ? ' stroke-dasharray="5,3"' : ''}/>`);
+      nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => L.push(
+        `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central">${escSVG(l.text)}</text>`));
+      L.push(`</g>`);
+    });
+    L.push(`</g>`);
+
+    if (opts.legend) {
+      const ky = H - keyH / 2;
+      const items = [
+        { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.box}" stroke="${C.boxStroke}" stroke-width="0.8"/>`, label: T('Confirmed', 'પુષ્ટિ થયેલ') },
+        { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.stubBox}" stroke="${C.stubStroke}" stroke-width="0.8" stroke-dasharray="3,2"/>`, label: T('Needs details (only name known)', 'વિગત બાકી (ફક્ત નામ જાણીતું)') },
+        { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.line}" stroke-width="1.2"/>`, label: T('Parent–child', 'માતા-પિતા–સંતાન') },
+        { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.spouse}" stroke-width="1.2" stroke-dasharray="4,3"/>`, label: T('Spouse', 'જીવનસાથી') },
+      ];
+      const textW = t => t.length * 6.2;
+      const total = items.reduce((a, it) => a + it.w + 6 + textW(it.label), 0) + (items.length - 1) * 22;
+      let x = (W - total) / 2;
+      L.push(`<line x1="${PAD}" y1="${H - keyH}" x2="${W - PAD}" y2="${H - keyH}" stroke="${C.stubStroke}" stroke-width="0.5"/>`);
+      items.forEach(it => {
+        L.push(it.draw(x));
+        L.push(`<text class="ex-key" x="${x + it.w + 6}" y="${ky}" dominant-baseline="central">${escSVG(it.label)}</text>`);
+        x += it.w + 6 + textW(it.label) + 22;
+      });
+    }
+    L.push(`</svg>`);
+    return { svg: L.join('\n'), W, H };
+  }, opts.scope === 'branch');
+}
+
+function exportFileName(opts, ext) {
+  const part = opts.scope === 'branch' ? '_branch' : opts.scope === 'all' ? '_whole' : '';
+  return `bhakta_family_tree${part}.${ext}`;
+}
+
+function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='family_tree.ged'; a.click();
-  URL.revokeObjectURL(url);
-  toast('Exported as GEDCOM (.ged)');
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// opts default to "what's on screen, no extras" — the old behaviour
+const EXPORT_DEFAULTS = { scope: 'view', titleOn: false, date: false, legend: false, theme: false };
+
+function exportSVG(opts) {
+  opts = Object.assign({}, EXPORT_DEFAULTS, opts);
+  const out = buildExportSVG(opts, false);
+  if (!out) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
+  downloadBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + out.svg], { type: 'image/svg+xml;charset=utf-8' }), exportFileName(opts, 'svg'));
+  toast(T('Downloaded for printing (SVG)', 'છાપવા માટે ડાઉનલોડ થયું (SVG)'));
+}
+
+function exportPNG(opts) {
+  opts = Object.assign({}, EXPORT_DEFAULTS, opts);
+  const out = buildExportSVG(opts, true);
+  if (!out) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
+  toast(T('Preparing picture…', 'ચિત્ર તૈયાર થાય છે…'));
+  const SCALE = 2;  // sharp on high-DPI screens and in print
+  const svgUrl = URL.createObjectURL(new Blob([out.svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = out.W * SCALE; canvas.height = out.H * SCALE;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(svgUrl);
+    canvas.toBlob(blob => {
+      downloadBlob(blob, exportFileName(opts, 'png'));
+      toast(T('Downloaded picture (PNG)', 'ચિત્ર ડાઉનલોડ થયું (PNG)'));
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(svgUrl); toast(T('Picture failed — try Printing (SVG) instead', 'ચિત્ર ન બન્યું — છાપવા (SVG) અજમાવો')); };
+  img.src = svgUrl;
+}
+
+function escSVG(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 // ── Touch / pinch zoom ────────────────────────────────────────
@@ -634,11 +2749,11 @@ function getTouchDist(e) {
 
 // ── Toast ─────────────────────────────────────────────────────
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms || 2500);
 }
 
 // ── History panel ─────────────────────────────────────────────

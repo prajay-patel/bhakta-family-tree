@@ -6,16 +6,20 @@
  */
 
 // ── Language ──────────────────────────────────────────────────
-let currentLang = 'en';
+// Language: shared with the tree page via js/lang.js (remembered on this device)
+let currentLang = SiteLang.get();
 function toggleLang() {
-  currentLang = currentLang === 'en' ? 'gu' : 'en';
-  document.querySelectorAll('[data-en]').forEach(el => {
-    const txt = el.getAttribute('data-' + currentLang);
-    if (txt) el.textContent = txt;
-  });
-  document.getElementById('langToggle').textContent =
-    currentLang === 'en' ? 'ગુ / EN' : 'EN / ગુ';
+  SiteLang.toggle();
+  currentLang = SiteLang.get();
 }
+window.addEventListener('DOMContentLoaded', () => SiteLang.init(document.getElementById('langToggle')));   // remembered language + toggle
+// Labels put together from what was typed: write them again in the new language
+SiteLang.onChange(() => {
+  if (!session.submitterName) return;
+  refreshSessionUI();
+  if (selectedRelKey) describeRelation();
+  if (document.getElementById('sub-5').classList.contains('active')) buildPersonSummary();
+});
 
 // ── Session state ─────────────────────────────────────────────
 const session = {
@@ -23,9 +27,11 @@ const session = {
   submitterEmail: '',
   mode:           'self',
   anchor:         { firstName: '', lastName: '', nodeHint: null },
+  subject:        { firstName: '', lastName: '' },  // whose details the Step 1 form holds (you, or the person you're filling in for)
   selfRecord:     null,   // the submitter's own person record (may be null if skipped)
   people:         [],     // relatives added after self
   currentPerson:  null,
+  sent:           false,  // everything has been received
 };
 
 let selectedRelKey  = null;
@@ -36,61 +42,6 @@ let selfChildCount  = 0;
 let shiftSelectedIdx = null;
 let relGridVisible   = false;
 
-// ── Draft ─────────────────────────────────────────────────────
-const DRAFT_KEY = 'family_tree_draft_v5';
-
-function saveDraft() {
-  if (!session.submitterName && !session.selfRecord && session.people.length === 0) return;
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({
-      session: JSON.parse(JSON.stringify({
-        submitterName:  session.submitterName,
-        submitterEmail: session.submitterEmail,
-        mode:           session.mode,
-        anchor:         session.anchor,
-        selfRecord:     session.selfRecord,
-        people:         session.people,
-      })),
-      ts: Date.now(),
-    }));
-  } catch(e) {}
-}
-
-function loadDraft() {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw);
-    if (Date.now() - d.ts > 7 * 24 * 60 * 60 * 1000) { clearDraft(); return null; }
-    return d;
-  } catch(e) { return null; }
-}
-
-function clearDraft() {
-  try { localStorage.removeItem(DRAFT_KEY); } catch(e) {}
-}
-
-function restoreDraft() {
-  const d = loadDraft();
-  if (!d) return;
-  const s = d.session;
-  session.submitterName  = s.submitterName  || '';
-  session.submitterEmail = s.submitterEmail || '';
-  session.mode           = s.mode           || 'self';
-  session.anchor         = { ...s.anchor };
-  session.selfRecord     = s.selfRecord ? JSON.parse(JSON.stringify(s.selfRecord)) : null;
-  session.people         = JSON.parse(JSON.stringify(s.people || []));
-  session.currentPerson  = null;
-  document.getElementById('draftBanner').hidden = true;
-  refreshSessionUI();
-  showPhase('phase-session');
-}
-
-function discardDraft() {
-  clearDraft();
-  document.getElementById('draftBanner').hidden = true;
-}
-
 // ── Phase management ──────────────────────────────────────────
 function showPhase(id) {
   document.querySelectorAll('.phase').forEach(p => {
@@ -100,26 +51,55 @@ function showPhase(id) {
   const el = document.getElementById(id);
   el.hidden = false;
   el.classList.add('active');
+  refreshWhoBar(id);
+  FormSteps.changed();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Who's who: wording that depends on whose details are being entered ──
+// Set text in both languages so the EN/ગુ toggle keeps working on JS-built copy.
+function L(elOrId, en, gu) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+  if (!el) return;
+  el.setAttribute('data-en', en);
+  el.setAttribute('data-gu', gu || en);
+  el.textContent = SiteLang.t(en, gu);
+}
+function fullName(o)   { return [o.firstName, o.lastName].filter(Boolean).join(' '); }
+function possessive(n) { return n ? (/s$/i.test(n) ? `${n}'` : `${n}'s`) : 'their'; }
+function sameName(a, b) {
+  return (a.firstName || '').trim().toLowerCase() === (b.firstName || '').trim().toLowerCase()
+      && (a.lastName  || '').trim().toLowerCase() === (b.lastName  || '').trim().toLowerCase();
+}
+function submitterParts() {
+  return { firstName: v('anchorFirst'), lastName: v('anchorLast') };
+}
+// Is the person relatives are currently added to the submitter themself?
+function anchorIsMe() {
+  return session.mode === 'self' && sameName(session.anchor, submitterParts());
+}
+function subjectIsMe() { return session.mode === 'self'; }
+
+function refreshWhoBar(phaseId) {
+  const bar = document.getElementById('whoBar');
+  if (!bar) return;
+  const show = ['phase-self', 'phase-session', 'phase-person', 'phase-shift'].includes(phaseId) && session.submitterName;
+  bar.hidden = !show;
+  if (!show) return;
+  document.getElementById('whoSubmitter').textContent = session.submitterName;
+  const anchorFull = fullName(session.anchor);
+  L('whoAnchor', anchorIsMe() ? `${anchorFull} (you)` : anchorFull,
+                 anchorIsMe() ? `${anchorFull} (તમે)` : anchorFull);
 }
 
 // ── Init ──────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
-  const d = loadDraft();
-  if (d && (d.session.selfRecord || d.session.people.length > 0)) {
-    const n    = d.session.anchor?.firstName || '';
-    const cnt  = (d.session.people || []).length;
-    const self = d.session.selfRecord ? 1 : 0;
-    document.getElementById('draftMsg').textContent =
-      `Saved session for ${n || 'unknown'} — ${self + cnt} ${(self + cnt) === 1 ? 'entry' : 'entries'} saved.`;
-    document.getElementById('draftBanner').hidden = false;
-  }
   buildRelPickers();
   populateStubRelSelect();
-  // Village autocomplete on both forms
-  attachVillageHint('sVillageOrigin');
-  attachVillageHint('villageOrigin');
-  setInterval(saveDraft, 30000);
+  // Every village field (input[data-village]) gets the village picker
+  if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
+  NameGuField.attach('sNameGuField', 's', ['sFirst', 'sMiddle', 'sLast']);
+  NameGuField.attach('pNameGuField', 'p', ['pFirst', 'pMiddle', 'pLast']);
 });
 
 function attachVillageHint(inputId) {
@@ -131,43 +111,86 @@ function attachVillageHint(inputId) {
 // ── Phase 0: Anchor ───────────────────────────────────────────
 function setMode(mode) {
   session.mode = mode;
-  document.getElementById('pill-self').classList.toggle('active',  mode === 'self');
-  document.getElementById('pill-proxy').classList.toggle('active', mode === 'proxy');
+  const ps = document.getElementById('pill-self'), pp = document.getElementById('pill-proxy');
+  ps.classList.toggle('active',  mode === 'self');  ps.setAttribute('aria-pressed', mode === 'self');
+  pp.classList.toggle('active', mode === 'proxy'); pp.setAttribute('aria-pressed', mode === 'proxy');
   document.getElementById('proxy-panel').hidden = mode !== 'proxy';
+  if (mode === 'proxy') document.getElementById('proxyFirst')?.focus();
 }
 
 function startSession() {
   const first = v('anchorFirst'), last = v('anchorLast');
   let ok = true;
-  if (!first) { err('anchorFirstErr','Required'); document.getElementById('anchorFirst').classList.add('invalid'); ok=false; }
-  if (!last)  { err('anchorLastErr','Required');  document.getElementById('anchorLast').classList.add('invalid');  ok=false; }
+  if (!first) { err('anchorFirstErr', 'Required', 'જરૂરી છે'); document.getElementById('anchorFirst').classList.add('invalid'); ok=false; }
+  if (!last)  { err('anchorLastErr', 'Required', 'જરૂરી છે');  document.getElementById('anchorLast').classList.add('invalid');  ok=false; }
+  if (first) { clearErr('anchorFirstErr'); document.getElementById('anchorFirst').classList.remove('invalid'); }
+  if (last)  { clearErr('anchorLastErr');  document.getElementById('anchorLast').classList.remove('invalid'); }
+  // Filling in for someone else: we need to know who, or every relationship
+  // would silently be recorded against the submitter instead.
+  const pf = document.getElementById('proxyFirst');
+  if (session.mode === 'proxy' && !v('proxyFirst')) {
+    err('proxyFirstErr', 'Tell us who you are filling this in for', 'તમે કોના માટે ભરો છો તે જણાવો');
+    pf.classList.add('invalid'); ok = false;
+  } else { clearErr('proxyFirstErr'); pf?.classList.remove('invalid'); }
   if (!ok) return;
-  clearErr('anchorFirstErr'); clearErr('anchorLastErr');
 
+  // Same person with an unfinished form on this device: carry on with it
+  if (Draft.resumeFor(`${first} ${last}`)) return;
+
+  session.sent = false;
   session.submitterName  = `${first} ${last}`.trim();
   session.submitterEmail = v('anchorEmail');
 
+  const prevSubject = { ...session.subject };
   if (session.mode === 'proxy') {
-    session.anchor.firstName = v('proxyFirst') || first;
-    session.anchor.lastName  = v('proxyLast')  || last;
+    session.anchor.firstName = v('proxyFirst');
+    session.anchor.lastName  = v('proxyLast');
   } else {
     session.anchor.firstName = first;
     session.anchor.lastName  = last;
   }
+  session.subject = { firstName: session.anchor.firstName, lastName: session.anchor.lastName };
 
-  // Pre-fill self form with submitter's name
+  // Pre-fill the Step 1 name with the subject's name (and keep it in step if
+  // the user goes back and changes who they're filling in for).
   const sf = document.getElementById('sFirst');
   const sl = document.getElementById('sLast');
-  if (sf && !sf.value) sf.value = session.anchor.firstName;
-  if (sl && !sl.value) sl.value = session.anchor.lastName;
+  if (sf && (!sf.value || sf.value === prevSubject.firstName)) sf.value = session.subject.firstName;
+  if (sl && (!sl.value || sl.value === prevSubject.lastName))  sl.value = session.subject.lastName;
 
+  applySelfCopy();
   showSelfSub(1);
   showPhase('phase-self');
-  saveDraft();
 }
 
 // ── Phase 1: Self form ────────────────────────────────────────
 const SELF_SUBS = 3;
+
+// Step 1 is "your own details" or "<Name>'s details" depending on the mode.
+function applySelfCopy() {
+  const n  = session.subject.firstName;
+  const nP = possessive(n);
+  const me = subjectIsMe();
+  L('selfTitle',     me ? 'Your own details' : `${nP} details`,
+                     me ? 'તમારી વિગત'        : `${n} ની વિગત`);
+  L('selfDesc',      me ? 'Fill in what you know about yourself. Everything is optional.'
+                        : `Fill in what you know about ${n} — not about yourself. Everything is optional.`,
+                     me ? 'તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.'
+                        : `${n} વિશે જે ખ્યાલ હોય તે ભરો — તમારા વિશે નહીં. બધું વૈકલ્પિક છે.`);
+  L('selfSub1Label', me ? 'Your name & identity' : `${nP} name & identity`,
+                     me ? 'નામ અને ઓળખ'           : `${n} નું નામ અને ઓળખ`);
+  L('selfSub3Label', me ? 'Your immediate family' : `${nP} immediate family`,
+                     me ? 'તમારું તાત્કાલિક કુટુંબ' : `${n} નું તાત્કાલિક કુટુંબ`);
+  L('selfSub3Hint',  me ? 'Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.'
+                        : `${nP} parents, spouse(s) and children (not yours). Add what you know — you can add more relatives with full details on the next step.`,
+                     me ? 'તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.'
+                        : `${n} ના માતા-પિતા, જીવનસાથી અને બાળકો (તમારા નહીં). જે ખ્યાલ હોય તે ઉમેરો.`);
+  L('skipSelfBtn',   me ? 'Skip my details — go straight to adding relatives'
+                        : `Skip ${nP} details — go straight to adding relatives`,
+                     me ? 'મારી વિગત છોડો — સીધા સ્વજન ઉમેરો'
+                        : `${n} ની વિગત છોડો — સીધા સ્વજન ઉમેરો`);
+  L(document.querySelector('#sGender option[value=""]'), me ? '— prefer not to say —' : '— unknown —', me ? '— કહેવું નથી —' : '— ખબર નથી —');
+}
 
 function showSelfSub(n) {
   document.querySelectorAll('#selfForm .sub').forEach(s => s.classList.remove('active'));
@@ -176,19 +199,20 @@ function showSelfSub(n) {
   const pct = (n / SELF_SUBS) * 100;
   const bar = document.getElementById('selfProgressFill');
   if (bar) bar.style.width = pct + '%';
+  FormSteps.changed();
 }
 
-function nextSelfSub(n) { showSelfSub(n + 1); }
+function nextSelfSub(n) { if (checkFields(`self-sub-${n}`)) showSelfSub(n + 1); }
 function prevSelfSub(n) { showSelfSub(n - 1); }
 
 function addSelfSpouse() {
   selfSpouseCount++;
-  appendDynRow('selfSpouseList', `ssp-${selfSpouseCount}`, 'Spouse name', 'selfSpouseName', 'selfSpouseDOB');
+  appendDynRow('selfSpouseList', `ssp-${selfSpouseCount}`, 'selfSpouseName', 'selfSpouseDOB');
 }
 
 function addSelfChild() {
   selfChildCount++;
-  appendDynRow('selfChildList', `sch-${selfChildCount}`, "Child's name", 'selfChildName', 'selfChildDOB');
+  appendDynRow('selfChildList', `sch-${selfChildCount}`, 'selfChildName', 'selfChildDOB');
 }
 
 function collectSelfRecord() {
@@ -205,11 +229,12 @@ function collectSelfRecord() {
     })).filter(c => c.name || c.dob);
 
   return {
-    firstName:        v('sFirst')          || session.anchor.firstName || null,
+    firstName:        v('sFirst')          || session.subject.firstName || null,
     alias:            v('sAlias')          || null,
     middleName:       v('sMiddle')         || null,
-    lastName:         v('sLast')           || session.anchor.lastName  || null,
+    lastName:         v('sLast')           || session.subject.lastName  || null,
     maidenName:       v('sMaiden')         || null,
+    nameGu:           NameGuField.get('s'),
     gotra:            v('sGotra')          || null,
     gender:           v('sGender')         || null,
     relationKey:      'self',
@@ -217,8 +242,8 @@ function collectSelfRecord() {
     relationBranch:   'direct',
     relationGeneration: 0,
     isSelf:           true,
-    anchorFirstName:  session.anchor.firstName,
-    anchorLastName:   session.anchor.lastName,
+    anchorFirstName:  session.subject.firstName,   // not session.anchor: “Switch person” may have moved it
+    anchorLastName:   session.subject.lastName,
     dob:              document.getElementById('sDobUnknown')?.checked
                         ? null
                         : buildDate(v('sDobDay'), v('sDobMonth'), v('sDobYear')) || null,
@@ -227,6 +252,7 @@ function collectSelfRecord() {
     birthPlace:       v('sBirthPlace')     || null,
     villageOrigin:    v('sVillageOrigin')  || null,
     countryEmigrated: v('sCountryEmigrated') || null,
+    currentLocation:  v('sCurrentLocation') || null,
     dod:              document.getElementById('sDodUnknown')?.checked
                         ? null
                         : buildDate(v('sDodDay'), v('sDodMonth'), v('sDodYear')) || null,
@@ -242,6 +268,7 @@ function collectSelfRecord() {
       lastName:   v('sMotherLast')   || null,
       maidenName: v('sMotherMaiden') || null,
       dob:        v('sMotherDOB')    || null,
+      village:    v('sMotherVillage') || null,
     },
     spouses,
     children,
@@ -254,9 +281,9 @@ function collectSelfRecord() {
 }
 
 function saveSelfAndContinue() {
+  if (!checkFields('self-sub-3')) return;
   session.selfRecord = collectSelfRecord();
   refreshSessionUI();
-  saveDraft();
   showPhase('phase-session');
 }
 
@@ -268,13 +295,28 @@ function skipSelfAndContinue() {
 
 // ── Phase 2: Session dashboard ────────────────────────────────
 function refreshSessionUI() {
-  const anchorFull = `${session.anchor.firstName} ${session.anchor.lastName}`.trim();
-  document.getElementById('sessionTitle').textContent =
-    `Adding relatives of ${anchorFull}`;
-  document.getElementById('addPromptText').textContent =
+  const anchorFull = fullName(session.anchor);
+  const a  = session.anchor.firstName;
+  const me = anchorIsMe();
+  L('sessionTitle', me ? 'Add your relatives' : `Adding relatives of ${anchorFull}`,
+                    me ? 'તમારા સ્વજન ઉમેરો'   : `${anchorFull} ના સ્વજન ઉમેરો`);
+  L('sessionDesc',
+    me ? 'Each person you add is described by how they’re related to you. To add, say, your father’s siblings, use “Switch person”.'
+       : `Each person you add is described by how they’re related to ${a} — not to you. To add relatives of someone else, use “Switch person”.`,
+    me ? 'દરેક સ્વજન તમારી સાથેના સંબંધથી ઉમેરાય છે. બીજા કોઈના સ્વજન માટે “વ્યક્તિ બદલો” વાપરો.'
+       : `દરેક સ્વજન ${a} સાથેના સંબંધથી ઉમેરાય છે — તમારી સાથે નહીં. બીજા કોઈના સ્વજન માટે “વ્યક્તિ બદલો” વાપરો.`);
+  L('addPromptText',
     session.people.length === 0
-      ? `Who is a relative of ${session.anchor.firstName}?`
-      : `Add another relative of ${session.anchor.firstName}`;
+      ? (me ? 'Who would you like to add first?' : `Who is a relative of ${a}?`)
+      : (me ? 'Add another of your relatives'    : `Add another relative of ${a}`),
+    session.people.length === 0
+      ? (me ? 'પહેલા કોને ઉમેરશો?' : `${a} ના કયા સ્વજન?`)
+      : (me ? 'બીજા સ્વજન ઉમેરો'   : `${a} ના બીજા સ્વજન ઉમેરો`));
+  const stubA = document.getElementById('stubAnchorName');
+  if (stubA) L(stubA, me ? 'you' : a, me ? 'તમે' : a);
+  const sN = session.subject.firstName;
+  L('editSelfBtn', subjectIsMe() ? '← Edit my details' : `← Edit ${possessive(sN)} details`,
+                   subjectIsMe() ? '← મારી વિગત સુધારો' : `← ${sN} ની વિગત સુધારો`);
 
   const list = document.getElementById('addedList');
   list.innerHTML = '';
@@ -292,7 +334,7 @@ function refreshSessionUI() {
 
       const nameEl = document.createElement('span');
       nameEl.className = 'chip-name';
-      nameEl.textContent = displayName(p) || (p.isStub ? '[Stub]' : '(unnamed)');
+      nameEl.textContent = displayName(p) || SiteLang.t('(name not known)', '(નામ ખબર નથી)');
 
       const relEl = document.createElement('span');
       relEl.className = 'chip-rel';
@@ -300,7 +342,9 @@ function refreshSessionUI() {
 
       const editBtn = document.createElement('button');
       editBtn.className = 'chip-edit';
-      editBtn.title = 'Edit';
+      editBtn.type = 'button';
+      editBtn.title = SiteLang.t('Edit', 'સુધારો');
+      editBtn.setAttribute('aria-label', `${editBtn.title}: ${nameEl.textContent}`);
       editBtn.innerHTML = '✎';
       editBtn.onclick = () => {
         if (idx === 'self') { showSelfSub(1); showPhase('phase-self'); }
@@ -320,13 +364,24 @@ function refreshSessionUI() {
   const finBtn = document.getElementById('finishBtn');
   finBtn.disabled = total === 0;
   document.getElementById('submitCount').textContent = total > 0 ? `(${total})` : '';
+  document.getElementById('sendError').hidden = true;
+  Draft.save();
 }
 
+// The word for a relation in the language on screen
+function relTerm(rel) { return SiteLang.t(rel.terms[0], rel.gujaratiTerm); }
+
+// Relationship labels always say whose relative someone is, since the
+// reference person can change mid-session ("Switch person").
 function chipRelLabel(p) {
-  if (p.isSelf)  return 'you';
-  if (p.isStub)  return 'stub';
-  if (p.relationKey && RELATION_MAP[p.relationKey]) return RELATION_MAP[p.relationKey].terms[0];
-  return p.customRelation || '—';
+  const t = SiteLang.t;
+  if (p.isSelf) return subjectIsMe() ? t('you', 'તમે') : t('starting person', 'મૂળ વ્યક્તિ');
+  const term = (p.relationKey && RELATION_MAP[p.relationKey]) ? relTerm(RELATION_MAP[p.relationKey])
+             : (p.customRelation || t('relative', 'સ્વજન'));
+  const relTo = { firstName: p.anchorFirstName, lastName: p.anchorLastName };
+  const mine  = session.mode === 'self' && sameName(relTo, submitterParts());
+  const label = mine ? t(`your ${term}`, `તમારા ${term}`) : t(`${possessive(p.anchorFirstName)} ${term}`, `${p.anchorFirstName} ના ${term}`);
+  return p.isStub ? `${label} · ${t('details to come', 'વિગત બાકી')}` : label;
 }
 
 function displayName(p) {
@@ -339,11 +394,13 @@ function populateStubRelSelect() {
   if (!sel) return;
   RELATION_GROUPS.forEach(g => {
     const og = document.createElement('optgroup');
-    og.label = g.group;
+    og.dataset.enLabel = g.group;
+    og.dataset.guLabel = g.groupGu;
+    og.label = SiteLang.t(g.group, g.groupGu);
     g.relations.forEach(r => {
       const opt = document.createElement('option');
       opt.value = r.key;
-      opt.textContent = `${r.terms[0]} — ${r.label}`;
+      L(opt, r.heading ? `${r.heading} (${r.label})` : `${r.terms[0]} — ${r.label}`, `${r.gujaratiTerm} — ${r.labelGu}`);
       og.appendChild(opt);
     });
     sel.appendChild(og);
@@ -367,7 +424,6 @@ function addStubPerson() {
   document.getElementById('stubName').value = '';
   document.getElementById('stubRelKey').value = '';
   refreshSessionUI();
-  saveDraft();
 }
 
 // ── Phase 3: Person form (relatives) ─────────────────────────
@@ -381,17 +437,38 @@ function openPersonForm(editIndex = null) {
     : { _editIndex: null };
   if (editIndex !== null) prefillPersonForm(session.currentPerson);
 
-  const anchorFull = `${session.anchor.firstName} ${session.anchor.lastName}`.trim();
-  document.getElementById('relAnchorName').textContent = anchorFull;
-  document.getElementById('personEyebrow').textContent =
-    editIndex !== null
-      ? `Editing — ${displayName(session.currentPerson) || 'person'}`
-      : 'New family member';
-  document.getElementById('personTitle').textContent = 'About this person';
+  describePersonForm();
 
   buildRelPickers();
+  attachVillageHint('villageOrigin');  // re-attach in case form was cleared
   showSubSection(1);
   showPhase('phase-person');
+}
+
+// Whose relative the open person is. Someone being edited keeps the reference
+// person they were added with, even after “Switch person”.
+function personAnchor() {
+  const p = session.currentPerson;
+  return p && p._editIndex !== null && p.anchorFirstName ? { firstName: p.anchorFirstName, lastName: p.anchorLastName } : session.anchor;
+}
+
+function describePersonForm() {
+  const editing = session.currentPerson._editIndex !== null;
+  const ref = personAnchor();
+  const anchorFull = fullName(ref);
+  const a  = ref.firstName;
+  const me = session.mode === 'self' && sameName(ref, submitterParts());
+  L('relAnchorName', me ? 'you' : anchorFull, me ? 'તમે' : anchorFull);
+  L('relHint',
+    me ? 'Pick what you call them.'
+       : `Pick what ${a} would call them — e.g. ${possessive(a)} mother’s brother is “Mama”.`,
+    me ? 'તમે તેમને શું કહો છો તે પસંદ કરો.'
+       : `${a} તેમને શું કહે તે પસંદ કરો — દા.ત. ${a} ની માતાના ભાઈ “મામા”.`);
+  L('personEyebrow',
+    editing ? `Editing — ${displayName(session.currentPerson) || 'relative'}`
+                       : (me ? 'New relative of yours' : `New relative of ${a}`),
+    editing ? `સુધારો — ${displayName(session.currentPerson) || 'સ્વજન'}`
+                       : (me ? 'તમારા નવા સ્વજન' : `${a} ના નવા સ્વજન`));
 }
 
 function editPerson(i) { openPersonForm(i); }
@@ -400,9 +477,9 @@ function cancelPersonForm() { session.currentPerson = null; refreshSessionUI(); 
 function clearPersonForm() {
   ['pFirst','pAlias','pMiddle','pLast','pMaiden','pGotra','pGender',
    'fatherFirst','fatherLast','fatherDOB','fatherVillage',
-   'motherFirst','motherLast','motherMaiden','motherDOB',
+   'motherFirst','motherLast','motherMaiden','motherDOB','motherVillage',
    'dobDay','dobMonth','dobYear','approxAge','birthPlace','villageOrigin',
-   'countryEmigrated','dodDay','dodMonth','dodYear','pNotes','customRelation'].forEach(id => {
+   'countryEmigrated','currentLocation','dodDay','dodMonth','dodYear','pNotes','customRelation'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -412,23 +489,37 @@ function clearPersonForm() {
   });
   toggleHide('dobFields', false);
   toggleHide('dodFields', false);
-  document.getElementById('pFirstErr').textContent = '';
+  clearErr('pFirstErr');
   document.getElementById('inferredBox').hidden = true;
-  document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
+  markSelected(null);
   document.getElementById('spouseList').innerHTML = '';
   document.getElementById('childList').innerHTML  = '';
-  const vh = document.getElementById('villageOrigin-hint');
-  if (vh) vh.hidden = true;
+  ['villageOrigin', 'fatherVillage', 'motherVillage'].forEach(id => {
+    const vh = document.getElementById(id + '-hint');
+    if (vh) vh.hidden = true;
+  });
+  NameGuField.clear('p');
 }
 
 function showSubSection(n) {
   document.querySelectorAll('#personForm .sub').forEach(s => s.classList.remove('active'));
   document.getElementById(`sub-${n}`).classList.add('active');
   document.getElementById('progressFill').style.width = `${(n / SUB_TOTAL) * 100}%`;
+  if (n === 4) {
+    // Make it explicit these are the relative's own parents/spouse/children.
+    const f = v('pFirst');
+    L('personFamLabel', f ? `${possessive(f)} immediate family` : 'Their immediate family',
+                        f ? `${f} નું તાત્કાલિક કુટુંબ` : 'તેઓનું કુટુંબ');
+    L('personFamHint',
+      `${f ? possessive(f) : 'This person’s'} own parents, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches.`,
+      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો.`);
+  }
   if (n === SUB_TOTAL) buildPersonSummary();
+  FormSteps.changed();
 }
 
 function nextSub(n) {
+  if (!checkFields(`sub-${n}`)) return;
   if (n === 2 && !validateIdentity()) return;
   showSubSection(n + 1);
 }
@@ -438,11 +529,12 @@ function validateIdentity() {
   const el = document.getElementById('pFirst');
   if (!el.value.trim()) {
     el.classList.add('invalid');
-    document.getElementById('pFirstErr').textContent = 'First name is required';
+    err('pFirstErr', 'First name is required', 'નામ જરૂરી છે');
+    el.focus();
     return false;
   }
   el.classList.remove('invalid');
-  document.getElementById('pFirstErr').textContent = '';
+  clearErr('pFirstErr');
   return true;
 }
 
@@ -466,13 +558,15 @@ function buildFastPath() {
   fp.innerHTML = '';
 
   // Mother and Father are special — not in RELATION_MAP, handled separately
+  const mine = anchorIsMe() || !session.anchor.firstName;
+  const who = mine ? 'Your' : possessive(session.anchor.firstName), whoGu = mine ? 'તમારા' : `${session.anchor.firstName} ના`;
   const PARENT_CARDS = [
-    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: 'Your father', gender: 'm', branch: 'direct', generation: -1 },
-    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: 'Your mother',  gender: 'f', branch: 'direct', generation: -1 },
+    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: `${who} father`, labelGu: `${whoGu} પિતા`, gender: 'm', branch: 'direct', generation: -1 },
+    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: `${who} mother`, labelGu: `${whoGu} માતા`, gender: 'f', branch: 'direct', generation: -1 },
   ];
 
-  // Register parent cards in RELATION_MAP if not present
-  PARENT_CARDS.forEach(r => { if (!RELATION_MAP[r.key]) RELATION_MAP[r.key] = r; });
+  // Register parent cards in RELATION_MAP (refreshed each time: the label names the current person)
+  PARENT_CARDS.forEach(r => { RELATION_MAP[r.key] = r; });
 
   [...PARENT_CARDS, ...FAST_PATH_KEYS
     .filter(k => !['baap','maa'].includes(k))
@@ -485,12 +579,19 @@ function buildFullGrid() {
   const grid = document.getElementById('relGridFull');
   if (!grid) return;
   grid.innerHTML = '';
-  const DOT = { maternal:'dot-m', paternal:'dot-p', inlaw:'dot-i', direct:'dot-d' };
   RELATION_GROUPS.forEach(group => {
     const wrap = document.createElement('div');
     const head = document.createElement('div');
     head.className = 'rel-group-head';
-    head.innerHTML = group.group + (group.subtitle ? `<span class="rel-group-sub">${group.subtitle}</span>` : '');
+    const title = document.createElement('span');
+    L(title, group.group, group.groupGu);
+    head.append(title);
+    if (group.subtitle) {
+      const sub = document.createElement('span');
+      sub.className = 'rel-group-sub';
+      sub.textContent = group.subtitle;
+      head.append(sub);
+    }
     wrap.appendChild(head);
     const cards = document.createElement('div');
     cards.className = 'rel-group-cards';
@@ -502,34 +603,52 @@ function buildFullGrid() {
 
 function makeRelCard(rel) {
   const DOT = { maternal:'dot-m', paternal:'dot-p', inlaw:'dot-i', direct:'dot-d' };
-  const card = document.createElement('div');
+  const card = document.createElement('button');
+  card.type = 'button';
   card.className = 'rel-card' + (rel.key === selectedRelKey ? ' selected' : '');
+  card.setAttribute('aria-pressed', rel.key === selectedRelKey);
   card.dataset.key = rel.key;
   card.innerHTML = `
-    <div class="rc-term"><span class="branch-dot ${DOT[rel.branch]||'dot-d'}"></span>${rel.terms[0]}</div>
-    ${rel.gujaratiTerm ? `<div class="rc-gu">${rel.gujaratiTerm}</div>` : ''}
-    <div class="rc-gloss">${rel.label}</div>`;
+    <span class="rc-term"><span class="branch-dot ${DOT[rel.branch]||'dot-d'}"></span><span class="rc-word"></span></span>
+    <span class="rc-gu" lang="gu"></span>
+    <span class="rc-gloss"></span>`;
+  L(card.querySelector('.rc-word'), rel.heading || rel.terms[0], rel.gujaratiTerm);
+  card.querySelector('.rc-gu').textContent = rel.gujaratiTerm;      // hidden in Gujarati, where it is the title
+  L(card.querySelector('.rc-gloss'), rel.label, rel.labelGu);
   card.addEventListener('click', () => selectRelation(rel.key));
   return card;
+}
+
+function markSelected(key) {
+  document.querySelectorAll('.rel-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.key === key);
+    c.setAttribute('aria-pressed', c.dataset.key === key);
+  });
+}
+
+function describeRelation() {
+  const rel = RELATION_MAP[selectedRelKey], t = SiteLang.t;
+  const g   = rel.gender === 'f' ? t('Female', 'સ્ત્રી') : rel.gender === 'm' ? t('Male', 'પુરુષ') : t('Unknown gender', 'જાતિ ખબર નથી');
+  const b   = { maternal: t('maternal side', 'માતાનો પક્ષ'), paternal: t('paternal side', 'પિતાનો પક્ષ'),
+                inlaw: t('in-law side', 'સાસરી પક્ષ'), direct: t('direct family', 'નજીકનું કુટુંબ') }[rel.branch] || '';
+  const gen = { '-2': t('grandparent', 'દાદા-દાદીની પેઢી'), '-1': t('parent generation', 'માતા-પિતાની પેઢી'), '0': t('same generation', 'સરખી પેઢી'),
+                '1': t('child generation', 'બાળકોની પેઢી'), '2': t('grandchild generation', 'પૌત્રોની પેઢી') }[String(rel.generation)] || '';
+  document.getElementById('inferredText').textContent = `${t('Inferred:', 'આનો અર્થ:')} ${g} · ${b} · ${gen}`;
+  document.getElementById('inferredBox').hidden = false;
 }
 
 function selectRelation(key) {
   if (selectedRelKey === key) {
     selectedRelKey = null;
-    document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
+    markSelected(null);
     document.getElementById('inferredBox').hidden = true;
     return;
   }
   selectedRelKey = key;
-  document.querySelectorAll('.rel-card').forEach(c =>
-    c.classList.toggle('selected', c.dataset.key === key));
+  markSelected(key);
   const rel = RELATION_MAP[key];
   if (rel) {
-    const g   = rel.gender === 'f' ? 'Female' : rel.gender === 'm' ? 'Male' : 'Unknown gender';
-    const b   = { maternal:'maternal side', paternal:'paternal side', inlaw:'in-law side', direct:'direct family' }[rel.branch] || '';
-    const gen = { '-2':'grandparent','-1':'parent generation','0':'same generation','1':'child generation','2':'grandchild generation' }[String(rel.generation)] || '';
-    document.getElementById('inferredText').textContent = `Inferred: ${g} · ${b} · ${gen}`;
-    document.getElementById('inferredBox').hidden = false;
+    describeRelation();
     const gEl = document.getElementById('pGender');
     if (!gEl.value && rel.gender) gEl.value = rel.gender === 'f' ? 'female' : 'male';
   }
@@ -539,70 +658,62 @@ function selectRelation(key) {
 function toggleRelGrid() {
   relGridVisible = !relGridVisible;
   document.getElementById('relGridFull').hidden = !relGridVisible;
-  document.getElementById('showMoreLabel').textContent =
-    relGridVisible ? 'Show fewer ▴' : 'Show all relationships ▾';
+  document.getElementById('showMoreBtn').setAttribute('aria-expanded', relGridVisible);
+  if (relGridVisible) L('showMoreLabel', 'Show fewer ▴', 'ઓછા સંબંધ ▴');
+  else                L('showMoreLabel', 'Show all relationships ▾', 'બધા સંબંધ ▾');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('customRelation')?.addEventListener('input', function() {
     if (this.value.trim()) {
       selectedRelKey = null;
-      document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
+      markSelected(null);
       document.getElementById('inferredBox').hidden = true;
     }
   });
 });
 
 // ── Dynamic rows ──────────────────────────────────────────────
-function addSpouse() { spouseCount++; appendDynRow('spouseList', `sp-${spouseCount}`, 'Spouse name', 'spouseName', 'spouseDOB'); }
-function addChild()  { childCount++;  appendDynRow('childList',  `ch-${childCount}`,  "Child's name", 'childName', 'childDOB'); }
-
-function appendDynRow(listId, rowId, placeholder, nameField, dobField) {
-  const row = document.createElement('div');
-  row.className = 'dyn-row'; row.id = rowId;
-  row.innerHTML = `
-    <div class="field-group"><label>Full name</label>
-      <input type="text" name="${nameField}[]" placeholder="${placeholder}"/></div>
-    <div class="field-group"><label>Birth year</label>
-      <input type="number" name="${dobField}[]" min="1800" max="2025" placeholder="YYYY"/></div>
-    <button type="button" class="btn-remove-rel"
-      onclick="document.getElementById('${rowId}').remove()" aria-label="Remove">✕</button>`;
-  document.getElementById(listId).appendChild(row);
-}
+function addSpouse() { spouseCount++; appendDynRow('spouseList', `sp-${spouseCount}`, 'spouseName', 'spouseDOB'); }
+function addChild()  { childCount++;  appendDynRow('childList',  `ch-${childCount}`,  'childName', 'childDOB'); }
 
 // ── Person summary ────────────────────────────────────────────
 function buildPersonSummary() {
-  const lines = [];
-  const fn = v('pFirst'), ln = v('pLast');
-  const name = [fn, ln].filter(Boolean).join(' ');
-  if (name)                 lines.push(`<strong>Name:</strong> ${name}`);
-  if (v('pAlias'))          lines.push(`<strong>Also known as:</strong> ${v('pAlias')}`);
-  if (v('pGotra'))          lines.push(`<strong>Gotra:</strong> ${v('pGotra')}`);
-  const rel = selectedRelKey ? (RELATION_MAP[selectedRelKey]?.terms[0] || selectedRelKey) : v('customRelation');
-  if (rel)                  lines.push(`<strong>Relationship:</strong> ${rel}`);
-  const dob = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
-  if (document.getElementById('dobUnknown')?.checked) lines.push(`<strong>Born:</strong> unknown`);
-  else if (dob)             lines.push(`<strong>Born:</strong> ${dob}`);
-  else if (v('approxAge'))  lines.push(`<strong>Approx age:</strong> ${v('approxAge')}`);
-  if (v('villageOrigin'))   lines.push(`<strong>Village:</strong> ${v('villageOrigin')}`);
-  if (v('countryEmigrated'))lines.push(`<strong>Emigrated to:</strong> ${v('countryEmigrated')}`);
-  if (document.getElementById('dodUnknown')?.checked) lines.push(`<strong>Deceased:</strong> date unknown`);
-  const fName = [v('fatherFirst'), v('fatherLast')].filter(Boolean).join(' ');
-  const mName = [v('motherFirst'), v('motherLast')].filter(Boolean).join(' ');
-  if (fName) lines.push(`<strong>Father:</strong> ${fName}${v('fatherDOB') ? ' (b. '+v('fatherDOB')+')' : ''}`);
-  if (mName) lines.push(`<strong>Mother:</strong> ${mName}${v('motherMaiden') ? ' née '+v('motherMaiden') : ''}${v('motherDOB') ? ' (b. '+v('motherDOB')+')' : ''}`);
-  const spouseNames = Array.from(document.querySelectorAll('[name="spouseName[]"]')).map(el => el.value.trim()).filter(Boolean);
-  if (spouseNames.length)   lines.push(`<strong>Spouse(s):</strong> ${spouseNames.join(', ')}`);
-  const childNames  = Array.from(document.querySelectorAll('[name="childName[]"]')).map(el => el.value.trim()).filter(Boolean);
-  if (childNames.length)    lines.push(`<strong>Children:</strong> ${childNames.join(', ')}`);
-  document.getElementById('personSummary').innerHTML = lines.join('<br>');
-}
+  const box = document.getElementById('personSummary'), t = SiteLang.t;
+  box.innerHTML = '';
+  const add = (en, gu, value) => {
+    if (!value) return;
+    const line = document.createElement('div'), label = document.createElement('strong');
+    label.textContent = `${t(en, gu)}: `;
+    line.append(label, value);
+    box.append(line);
+  };
+  const names = field => [...document.querySelectorAll(`[name="${field}[]"]`)].map(el => el.value.trim()).filter(Boolean).join(', ');
+  const parent = (who, maiden) => {
+    const name = [v(`${who}First`), v(`${who}Last`)].filter(Boolean).join(' ');
+    if (!name) return '';
+    return name + (maiden ? ` ${t('née', 'જન્મ અટક')} ${maiden}` : '') + (v(`${who}DOB`) ? ` (${t('b.', 'જન્મ')} ${v(`${who}DOB`)})` : '')
+      + (v(`${who}Village`) ? `, ${t('from', 'ગામ')} ${v(`${who}Village`)}` : '');
+  };
+  const checked = id => document.getElementById(id).checked;
+  const born = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
 
-function buildDate(day, month, year) {
-  if (!year) return '';
-  if (month && day) return `${String(day).padStart(2,'0')}/${month}/${year}`;
-  if (month) return `${month}/${year}`;
-  return year;
+  add('Name', 'નામ', [v('pFirst'), v('pMiddle'), v('pLast')].filter(Boolean).join(' '));
+  add('Also known as', 'ઘરનું નામ', v('pAlias'));
+  add('Maiden name', 'જન્મ અટક', v('pMaiden'));
+  add('Relationship', 'સંબંધ', selectedRelKey ? relTerm(RELATION_MAP[selectedRelKey]) : v('customRelation'));
+  if (checked('dobUnknown')) add('Born', 'જન્મ', t('unknown', 'ખબર નથી'));
+  else if (born) add('Born', 'જન્મ', born);
+  else add('Approx age', 'આશરે ઉંમર', v('approxAge'));
+  add('Died', 'અવસાન', checked('dodUnknown') ? t('date unknown', 'તારીખ ખબર નથી') : buildDate(v('dodDay'), v('dodMonth'), v('dodYear')));
+  add('Village', 'ગામ', v('villageOrigin'));
+  add('Emigrated to', 'સ્થળાંતર', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
+  add('Lives in', 'હાલ રહે છે', v('currentLocation'));
+  add('Gotra', 'ગોત્ર', v('pGotra'));
+  add('Father', 'પિતા', parent('father'));
+  add('Mother', 'માતા', parent('mother', v('motherMaiden')));
+  add('Spouse(s)', 'જીવનસાથી', names('spouseName'));
+  add('Children', 'બાળકો', names('childName'));
 }
 
 // ── Collect & save relative ───────────────────────────────────
@@ -618,19 +729,21 @@ function collectPerson() {
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
     middleName:       v('pMiddle')||null, lastName: v('pLast')||null,
     maidenName:       v('pMaiden')||null, gotra: v('pGotra')||null,
+    nameGu:           NameGuField.get('p'),
     gender:           v('pGender')||null,
     relationKey:      selectedRelKey||null, customRelation: v('customRelation')||null,
     relationBranch:   rel?.branch||null,   relationGeneration: rel?.generation??null,
     isSelf:           false,
-    anchorFirstName:  session.anchor.firstName, anchorLastName: session.anchor.lastName,
+    anchorFirstName:  personAnchor().firstName, anchorLastName: personAnchor().lastName,
     dob:              document.getElementById('dobUnknown')?.checked ? null : buildDate(v('dobDay'),v('dobMonth'),v('dobYear'))||null,
     dobUnknown:       document.getElementById('dobUnknown')?.checked||false,
     approxAge:        v('approxAge')||null, birthPlace: v('birthPlace')||null,
     villageOrigin:    v('villageOrigin')||null, countryEmigrated: v('countryEmigrated')||null,
+    currentLocation:  v('currentLocation')||null,
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
     father: { firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null },
-    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null },
+    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null },
     spouses, children, notes: v('pNotes')||null,
     submitterName:    session.submitterName, submitterEmail: session.submitterEmail,
     submittedAt:      new Date().toISOString(), isStub: false,
@@ -641,14 +754,16 @@ function prefillPersonForm(p) {
   const set = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
   set('pFirst', p.firstName); set('pAlias',  p.alias);   set('pMiddle', p.middleName);
   set('pLast',  p.lastName);  set('pMaiden', p.maidenName); set('pGotra', p.gotra);
+  NameGuField.set('p', p.nameGu || '');
   set('pGender', p.gender);   set('approxAge', p.approxAge);
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
-  set('countryEmigrated', p.countryEmigrated); set('pNotes', p.notes);
+  set('countryEmigrated', p.countryEmigrated); set('currentLocation', p.currentLocation); set('pNotes', p.notes);
   set('customRelation', p.customRelation);
   set('fatherFirst',  p.father?.firstName); set('fatherLast',  p.father?.lastName);
   set('fatherDOB',    p.father?.dob);       set('fatherVillage', p.father?.village);
   set('motherFirst',  p.mother?.firstName); set('motherLast',  p.mother?.lastName);
   set('motherMaiden', p.mother?.maidenName); set('motherDOB', p.mother?.dob);
+  set('motherVillage', p.mother?.village);
   if (p.dobUnknown) { document.getElementById('dobUnknown').checked = true; toggleHide('dobFields', true); }
   else if (p.dob) {
     const pts = p.dob.split('/');
@@ -657,9 +772,13 @@ function prefillPersonForm(p) {
     else set('dobYear', pts[0]);
   }
   if (p.dodUnknown) { document.getElementById('dodUnknown').checked = true; toggleHide('dodFields', true); }
+  else if (p.dod) {
+    const pts = p.dod.split('/');   // DD/MM/YYYY, MM/YYYY or YYYY
+    set('dodYear', pts.pop()); set('dodMonth', pts.pop()); set('dodDay', pts.pop());
+  }
   if (p.relationKey) selectedRelKey = p.relationKey;
-  p.spouses?.forEach(s => { spouseCount++; const id=`sp-${spouseCount}`; appendDynRow('spouseList',id,'Spouse name','spouseName','spouseDOB'); const r=document.getElementById(id); if(r){r.querySelector('[name="spouseName[]"]').value=s.name||'';r.querySelector('[name="spouseDOB[]"]').value=s.dob||'';} });
-  p.children?.forEach(c => { childCount++;  const id=`ch-${childCount}`;  appendDynRow('childList', id,"Child's name",'childName','childDOB');   const r=document.getElementById(id); if(r){r.querySelector('[name="childName[]"]').value=c.name||'';r.querySelector('[name="childDOB[]"]').value=c.dob||'';} });
+  p.spouses?.forEach(s => { spouseCount++; const id=`sp-${spouseCount}`; appendDynRow('spouseList',id,'spouseName','spouseDOB'); const r=document.getElementById(id); if(r){r.querySelector('[name="spouseName[]"]').value=s.name||'';r.querySelector('[name="spouseDOB[]"]').value=s.dob||'';} });
+  p.children?.forEach(c => { childCount++;  const id=`ch-${childCount}`;  appendDynRow('childList', id,'childName','childDOB');   const r=document.getElementById(id); if(r){r.querySelector('[name="childName[]"]').value=c.name||'';r.querySelector('[name="childDOB[]"]').value=c.dob||'';} });
 }
 
 function savePerson() {
@@ -667,16 +786,17 @@ function savePerson() {
   const idx = session.currentPerson?._editIndex;
   if (idx !== null && idx !== undefined) session.people[idx] = p;
   else session.people.push(p);
+  session.currentPerson = null;
 }
 
 function saveAndReturn() {
   if (!validateIdentity()) { showSubSection(2); return; }
-  savePerson(); refreshSessionUI(); saveDraft(); showPhase('phase-session');
+  savePerson(); refreshSessionUI(); showPhase('phase-session');
 }
 
 function saveAndAnother() {
   if (!validateIdentity()) { showSubSection(2); return; }
-  savePerson(); refreshSessionUI(); saveDraft(); openPersonForm();
+  savePerson(); refreshSessionUI(); openPersonForm();
 }
 
 // ── Phase 4: Shift anchor ─────────────────────────────────────
@@ -689,9 +809,12 @@ function shiftAnchor() {
   session.people.forEach((p, i) => all.push({ p, idx: i }));
   all.forEach(({ p }) => {
     const name = displayName(p); if (!name) return;
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'shift-card';
-    card.innerHTML = `<span class="shift-card-name">${name}</span><span class="shift-card-meta">${chipRelLabel(p)}</span>`;
+    card.innerHTML = '<span class="shift-card-name"></span><span class="shift-card-meta"></span>';
+    card.firstChild.textContent = name;
+    card.lastChild.textContent = chipRelLabel(p);
     card.addEventListener('click', () => {
       document.querySelectorAll('.shift-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
@@ -700,12 +823,18 @@ function shiftAnchor() {
     });
     list.appendChild(card);
   });
+  document.getElementById('shiftFirst').value = '';
+  document.getElementById('shiftLast').value  = '';
+  const cur = anchorIsMe() ? 'you' : session.anchor.firstName;
+  L('shiftDesc',
+    `So far, relatives are being added in relation to ${cur}. Pick someone below (or type a name) and the next relatives you add will be described by how they’re related to that person — e.g. pick a father to add his brothers as “Bhai”.`,
+    `અત્યાર સુધી સ્વજન ${cur === 'you' ? 'તમારા' : cur + ' ના'} સંબંધમાં ઉમેરાય છે. નીચેથી કોઈને પસંદ કરો — પછીના સ્વજન તેમના સંબંધમાં ઉમેરાશે.`);
   showPhase('phase-shift');
 }
 
 function confirmShift() {
   const first = v('shiftFirst'), last = v('shiftLast');
-  if (!first) return;
+  if (!first) { document.getElementById('shiftFirst').focus(); return; }
   session.anchor.firstName = first;
   session.anchor.lastName  = last;
   refreshSessionUI();
@@ -719,31 +848,66 @@ async function finishSession() {
   allPeople.push(...session.people);
   if (!allPeople.length) return;
 
-  document.getElementById('submittingMsg').textContent =
-    `Sending ${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'}…`;
+  // Anyone confirmed in an earlier try isn't sent again
+  const waiting = allPeople.filter(p => !p._sent);
+  L('submittingMsg', `Sending ${waiting.length} ${waiting.length === 1 ? 'entry' : 'entries'}…`, `${Translit.digits(waiting.length)} નોંધ મોકલી રહ્યા છીએ…`);
   showPhase('phase-submitting');
 
   try {
-    for (const person of allPeople) await submitToSheets(person);
-    clearDraft();
-    document.getElementById('successMsg').textContent =
-      `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`;
-    showPhase('phase-success');
-  } catch(e) {
-    alert('Something went wrong. Please try again.\n\n' + e.message);
+    for (const person of waiting) {
+      await submitToSheets(person);
+      person._sent = true;
+    }
+  } catch (e) {
+    console.warn('Not confirmed:', e.message);
+    refreshSessionUI();
+    showSendError(allPeople.filter(p => p._sent).length, allPeople.length);
     showPhase('phase-session');
+    return;
   }
+  session.sent = true;
+  Draft.clear();
+  L('successMsg', `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`, `${Translit.digits(allPeople.length)} નોંધ મળી ગઈ. આભાર!`);
+  showPhase('phase-success');
+}
+
+function showSendError(done, total) {
+  const d = Translit.digits;
+  L('sendError',
+    `${done ? `${done} of ${total} entries were received, but we couldn’t confirm the rest.` : 'We couldn’t confirm that your entries were received.'} `
+      + 'Nothing is lost: they are kept on this device. Check your internet connection and press “Submit all” again. Sending twice does no harm.',
+    `${done ? `${d(total)} માંથી ${d(done)} નોંધ મળી ગઈ, પણ બાકીની મળી કે નહીં તેની ખાતરી થઈ નથી.` : 'તમારી નોંધ મળી કે નહીં તેની ખાતરી થઈ નથી.'} `
+      + 'કંઈ ગુમાયું નથી: બધું આ ડિવાઇસ પર સચવાયેલું છે. ઇન્ટરનેટ તપાસો અને ફરી “સબમિટ” દબાવો. બે વાર મોકલવાથી વાંધો નથી.');
+  document.getElementById('sendError').hidden = false;
+}
+
+// Empty every box, so the next person on this device starts from nothing
+function clearAllForms() {
+  document.querySelectorAll('main form').forEach(f => f.reset());
+  document.querySelectorAll('main input[id], main textarea[id]').forEach(el => { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
+  document.querySelectorAll('main .village-hint').forEach(el => { el.hidden = true; });
+  document.querySelectorAll('main .invalid').forEach(el => el.classList.remove('invalid'));
+  document.querySelectorAll('main .field-error').forEach(el => L(el, '', ''));
+  ['selfSpouseList', 'selfChildList'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  ['sDobFields', 'sDodFields'].forEach(id => toggleHide(id, false));
+  selectedRelKey = null;
+  clearPersonForm();
+  NameGuField.clear('s');
 }
 
 function startOver() {
-  session.people = []; session.selfRecord = null; session.currentPerson = null;
-  session.submitterName = ''; session.submitterEmail = '';
-  session.anchor = { firstName: '', lastName: '', nodeHint: null };
-  clearDraft();
+  Draft.clear();
+  clearAllForms();
+  Object.assign(session, {
+    submitterName: '', submitterEmail: '', selfRecord: null, people: [], currentPerson: null, sent: false,
+    anchor: { firstName: '', lastName: '', nodeHint: null }, subject: { firstName: '', lastName: '' },
+  });
+  setMode('self');
+  showSelfSub(1);
   showPhase('phase-anchor');
 }
 
 // ── Helpers ───────────────────────────────────────────────────
 function v(id)           { return (document.getElementById(id)?.value || '').trim(); }
-function err(id, msg)    { const el = document.getElementById(id); if (el) el.textContent = msg; }
-function clearErr(id)    { err(id, ''); }
+function err(id, en, gu) { L(id, en, gu); }
+function clearErr(id)    { err(id, '', ''); }
