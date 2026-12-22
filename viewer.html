@@ -138,6 +138,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .leg-swatch{width:18px;height:10px;border-radius:2px}
 .leg-line{width:18px;height:0;border-bottom:2px solid}
 
+/* When the tree is updated: a faint line under everything else */
+.update-times{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:10px;line-height:14px;color:var(--ink-soft);opacity:.8;pointer-events:none;white-space:nowrap;z-index:5}
+
 /* History panel */
 .history-panel{position:absolute;top:0;left:0;width:300px;height:100%;background:var(--surface);border-right:1px solid var(--parchment-d);z-index:15;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:2px 0 12px rgba(0,0,0,.08)}
 .history-panel.hidden{transform:translateX(-300px)}
@@ -309,6 +312,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   .search-panel.hidden{transform:translateX(100vw)}
   .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
+  .update-times{font-size:9px}
   .history-toggle-btn{bottom:16px;left:16px;font-size:.75rem;padding:.36rem .7rem}
   .connectors-toggle-btn{bottom:16px;right:16px;font-size:.75rem;padding:.36rem .7rem}
   .zoom-btns{bottom:64px}
@@ -596,6 +600,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
     <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
+  <div class="update-times" id="updateTimes" hidden></div>
   <div id="emptyState">
     <h2>No tree data yet</h2>
     <p>Run <code>tree.py --export json</code> to generate<br/><code>data/family_tree.json</code>, then reload this page.</p>
@@ -606,6 +611,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 
 <script src="js/lang.js"></script>
 <script src="js/translit.js"></script>
+<script src="js/updatetimes.js"></script>
 <script src="js/names.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
@@ -737,6 +743,9 @@ async function loadData() {
       nodeMap = {};
       G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
       document.getElementById('emptyState').style.display = 'none';
+      const showTimes = () => UpdateTimes.show(document.getElementById('updateTimes'), data.daily);
+      showTimes();
+      SiteLang.onChange(showTimes);
       PersonName.index(G.nodes, G.edges);
       generationOf = treeGenerations(G.nodes.map(n => n.id), familyLinks(G.edges));
       computeNodeDegrees();
