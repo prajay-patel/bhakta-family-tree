@@ -98,6 +98,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .edge-sibling{stroke:var(--mist);stroke-width:.7;fill:none;stroke-dasharray:2 2;opacity:.5}
 .edge.dimmed{opacity:.06}
 
+/* Family view and Person view */
+.card-g,.fam-link{cursor:pointer;outline:none}
+.card-g text,.fam-link text{font-family:'Inter','Noto Sans Gujarati',sans-serif;pointer-events:none}
+.card-g:focus-visible rect,.fam-link:focus-visible rect,.fam-link:focus-visible circle{stroke:var(--rust)!important;stroke-width:3!important}
+.fam-link:hover rect,.fam-link:hover circle{filter:brightness(.93)}
+.card-g.faint{opacity:.35}
+#styleBar{position:absolute;top:8px;left:8px;z-index:9;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100% - 260px);padding:4px;border-radius:9px;background:color-mix(in srgb,var(--parchment) 90%,transparent)}
+.style-seg{display:flex;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.style-seg button{font:inherit;font-size:.78rem;border:none;background:none;color:var(--ink-soft);padding:.36rem .7rem;cursor:pointer;white-space:nowrap}
+.style-seg button+button{border-left:1px solid var(--parchment-d)}
+.style-seg button[aria-pressed=true]{background:var(--forest-bg);color:var(--on-primary);font-weight:600}
+#familyPick,#btnFamilyMap{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
+#btnFamilyMap[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
+#familyPick[hidden],#btnFamilyMap[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
+#styleNote{font-size:.76rem;color:var(--ink-soft);background:color-mix(in srgb,var(--parchment) 85%,transparent);padding:.2rem .4rem;border-radius:var(--radius)}
+
 /* Detail panel */
 #panel{position:absolute;top:12px;right:12px;width:220px;max-height:calc(100% - 24px);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:14px 16px;font-size:12.5px;color:var(--ink-soft);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.09);transition:opacity var(--t)}
 #panel.hidden{opacity:0;pointer-events:none}
@@ -135,6 +151,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 /* Legend */
 .legend{position:absolute;bottom:16px;left:16px;background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--ink-soft);z-index:10}
 .leg-row{display:flex;align-items:center;gap:6px;margin-top:4px}
+.leg-row[hidden]{display:none}
 .leg-swatch{width:18px;height:10px;border-radius:2px}
 .leg-line{width:18px;height:0;border-bottom:2px solid}
 
@@ -313,6 +330,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   .search-panel.hidden{transform:translateX(100vw)}
   .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
+  #styleBar{top:8px;left:8px;right:8px;max-width:none}
+  #relChip{top:58px}
+  .style-seg button{padding:.36rem .6rem}
+  #familyPick{flex:1 1 130px;min-width:0;max-width:none}
   .update-times{font-size:9px}
   .history-toggle-btn{bottom:16px;left:16px;font-size:.75rem;padding:.36rem .7rem}
   .connectors-toggle-btn{bottom:16px;right:16px;font-size:.75rem;padding:.36rem .7rem}
@@ -352,7 +373,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   <div class="tb-menu">
     <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
     <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
-      <div class="mi-gen">
+      <div class="mi-gen" id="genRow">
         <span data-en="Generations above and below the selected person" data-gu="પસંદ કરેલ વ્યક્તિની ઉપર અને નીચેની પેઢીઓ">Generations above and below the selected person</span>
         <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
       </div>
@@ -383,6 +404,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 
 <!-- Canvas -->
 <div id="canvas">
+  <div id="styleBar">
+    <div class="style-seg" role="group" aria-label="How to show the tree" data-en-label="How to show the tree" data-gu-label="વૃક્ષ કેવી રીતે બતાવવું">
+      <button type="button" data-style="tree" onclick="setTreeStyle('tree')" data-en="Whole tree" data-gu="આખું વૃક્ષ">Whole tree</button>
+      <button type="button" data-style="family" onclick="setTreeStyle('family')" data-en="Family" data-gu="પરિવાર">Family</button>
+      <button type="button" data-style="person" onclick="setTreeStyle('person')" data-en="Person" data-gu="વ્યક્તિ">Person</button>
+    </div>
+    <select id="familyPick" onchange="showFamily(this.value)" aria-label="Which family to show" data-en-label="Which family to show" data-gu-label="કયો પરિવાર બતાવવો" hidden></select>
+    <button type="button" id="btnFamilyMap" onclick="toggleFamilyMap()" aria-pressed="false" data-en="Map of families" data-gu="પરિવારોનો નકશો" hidden>Map of families</button>
+    <span id="styleNote" hidden></span>
+  </div>
   <svg id="tree" role="group" aria-label="Family tree" data-en-label="Family tree. Use the arrow keys to move and Enter to open a person." data-gu-label="વંશવૃક્ષ. ખસવા માટે તીર કી અને વ્યક્તિ ખોલવા Enter દબાવો."><g id="root"></g></svg>
   <div id="panel" class="hidden">
     <button id="panelClose" onclick="closePanel()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
@@ -609,8 +640,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="leg-row"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
     <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
     <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
-    <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
-    <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
+    <div class="leg-row" data-for="tree"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
+    <div class="leg-row" data-for="drawing"><div class="leg-swatch" style="background:color-mix(in srgb,var(--gold) 8%,var(--surface));border:1px solid var(--gold)"></div><span data-en="Married into the family" data-gu="લગ્નથી પરિવારમાં આવેલ">Married into the family</span></div>
+    <div class="leg-row" data-for="tree"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
   <div class="update-times" id="updateTimes" hidden></div>
   <div id="emptyState">
@@ -631,6 +663,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/kinship.js"></script>
 <script src="js/treelayout.js"></script>
 <script src="js/families.js"></script>
+<script src="js/familyview.js"></script>
 <script src="js/printcharts.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
@@ -856,6 +889,8 @@ function closeConnectors() {
 // Jump to any node by id — resets filters if it's currently hidden by
 // them, then focuses and pans the viewport to bring it into view.
 function focusOnNode(id) {
+  if (styleShown() === 'person' && nodeMap[id]) { putInMiddle(id); closeConnectors(); return; }
+  if (styleShown() === 'family' && nodeMap[id]) { showInFamily(id); openPanel(nodeMap[id]); closeConnectors(); return; }
   const inView = layoutNodes.some(n => n.id === id);
   if (!inView) {
     setFilter('all', true);
@@ -900,6 +935,7 @@ function panToNode(id) {
 let NODE_W = 140, NODE_H = 46;   // smaller on the printed poster: see withPosterBoxes()
 let layoutNodes = [], layoutEdges = [], dGraph;
 let generationOf = {};       // person id → generation row, worked out once from the whole tree
+let drawing = null;          // what Family view or Person view shows (null = the whole tree)
 let layoutArranged = false;  // whole tree on screen, so arranged positions apply
 let layoutStacked = false;   // too wide for one row per generation, so families fill several rows
 let frameX = 0;              // on-screen x + frameX = the x that is saved
@@ -907,7 +943,9 @@ let frameX = 0;              // on-screen x + frameX = the x that is saved
 function buildLayout() {
   // Filter nodes by branch and generation depth
   const ids = getVisibleIds();
-  computeLayout(ids, true, false, generationsLimited() ? offScreenParents(ids) : []);
+  drawing = styleShown() === 'tree' ? null : makeDrawing(ids);
+  if (drawing) useDrawing();
+  else computeLayout(ids, true, false, generationsLimited() ? offScreenParents(ids) : []);
   render();
   updateArrangeUi();
 }
@@ -1275,13 +1313,13 @@ function resetArrangement() {
 function updateArrangeUi() {
   const btn = document.getElementById('btnArrange');
   const reset = document.getElementById('btnResetLayout');
-  if (btn) btn.classList.toggle('active', arrangeMode);
+  if (btn) { btn.classList.toggle('active', arrangeMode); btn.hidden = !!drawing; }
   const changed = Object.keys({ ...loadManualLayout(), ...loadManualOrder() }).length > 0;
   if (reset) reset.hidden = !changed;
   const old = document.getElementById('btnOldLayout');
-  if (old) old.hidden = changed || !hasOldArrangement();
+  if (old) old.hidden = changed || !!drawing || !hasOldArrangement();
   const share = document.getElementById('btnSaveShared');
-  if (share) share.hidden = !arrangeMode;
+  if (share) share.hidden = !arrangeMode || !!drawing;
   const canvas = document.getElementById('canvas');
   if (canvas) canvas.classList.toggle('arranging', arrangeMode);
   updateToolsDot();
@@ -1626,6 +1664,8 @@ function nodeTextLines(n, stubText) {
 
 function render() {
   updateViewOptions();   // its labels name the selected person
+  updateStyleBar();
+  if (drawing) { renderDrawing(); return; }
   const svgEl = document.getElementById('tree');
   const hadKeyboard = svgEl.contains(document.activeElement);   // the boxes are drawn again below
   svgEl.innerHTML = '';
@@ -1708,7 +1748,7 @@ let keyNodeId = null;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 function nodeBox(id) {
-  return document.querySelector(`#tree .node-g[data-id="${CSS.escape(id || '')}"]`);
+  return document.querySelector(`#tree :is(.node-g,.node-g-own)[data-id="${CSS.escape(id || '')}"]`);
 }
 
 // Nearest box that way. Being off to the side counts more than being far.
@@ -1727,7 +1767,7 @@ function boxTowards(id, [dx, dy]) {
 }
 
 document.getElementById('tree').addEventListener('focusin', e => {
-  const box = e.target.closest('.node-g');
+  const box = e.target.closest('.node-g,.card-g');
   if (!box) return;
   keyNodeId = box.dataset.id;
   // Reached with Tab while it's off the screen
@@ -1735,7 +1775,7 @@ document.getElementById('tree').addEventListener('focusin', e => {
   if (at.right < view.left || at.left > view.right || at.bottom < view.top || at.top > view.bottom) panToNode(keyNodeId);
 });
 document.getElementById('tree').addEventListener('keydown', e => {
-  const box = e.target.closest('.node-g');
+  const box = e.target.closest('.node-g,.card-g');
   if (!box) return;
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
@@ -1793,6 +1833,7 @@ function getFocusNeighbours(id) {
 
 // ── Node click → detail panel ─────────────────────────────────
 function onNodeClick(n) {
+  if (styleShown() === 'person' && n.id !== middleId) { putInMiddle(n.id); return; }
   focusNodeId = focusNodeId === n.id ? null : n.id;
   render();
   if (focusNodeId) { openPanel(n); if (isPhone()) panToNode(n.id); }
@@ -2587,6 +2628,252 @@ function toggleRelated() {
 }
 function closeRelated() { document.getElementById('relPanel').classList.add('hidden'); }
 
+// ── Family view and Person view (js/familyview.js) ────────────
+// Three ways to show the tree: everyone on one sheet, one family at a time, or
+// one person with their ancestors above and descendants below. The choice is
+// remembered in this browser; viewer.html?view=family or ?view=person opens one.
+const STYLE_KEY = 'bft-tree-style-v1';
+const TREE_STYLES = ['tree', 'family', 'person'];
+let treeStyle = (() => {
+  const asked = new URLSearchParams(location.search).get('view');
+  if (TREE_STYLES.includes(asked)) return asked;
+  try { const saved = localStorage.getItem(STYLE_KEY); return TREE_STYLES.includes(saved) ? saved : 'tree'; } catch (e) { return 'tree'; }
+})();
+let families = null;       // familyIndex() of the whole tree
+let familyKey = null;      // the family on screen in Family view (null = the largest)
+let mapShown = false;      // the map of families, in Family view
+let middleId = null;       // the person in the middle in Person view
+
+// "Are we related?" always draws its own small tree
+const styleShown = () => (relPathIds ? 'tree' : treeStyle);
+const familyNamed = f => (f.unit.members.length ? f.unit.members.slice(0, 2) : f.unit.kids.slice(0, 2)).map(id => firstNameOf(nodeMap[id])).join(' & ');
+const familyOf = id => families.unitOf.get(id).family;
+const familyShown = () => families.families.find(f => f.key === familyKey) || families.families[0];
+
+function setTreeStyle(style) {
+  if (style === styleShown()) return;
+  if (relPathIds) { relPathIds = null; document.getElementById('relChip').hidden = true; }
+  const from = focusNodeId || middleId;   // stay with the same person
+  treeStyle = style;
+  try { localStorage.setItem(STYLE_KEY, style); } catch (e) { /* storage blocked */ }
+  arrangeMode = false;
+  mapShown = false;
+  readFamilies();
+  if (style === 'person') middleId = from;
+  if (style === 'family') familyKey = from ? familyOf(from).key : null;
+  needsCenter = true;
+  buildLayout();
+}
+
+function readFamilies() {
+  families = familyIndex(new Set(G.nodes.map(n => n.id)), kinGraph, { sort: arrangedOrder });
+  return families;
+}
+
+function makeDrawing(visible) {
+  readFamilies();
+  if (treeStyle === 'person') return personDrawing(visible);
+  if (mapShown) return frameDrawing(familyMap(families, { d3, say: drawingWords, current: familyShown() }));
+  // A side of someone's family is the family that parent, or husband or wife, comes from
+  const side = currentFilter !== 'all' && sideFamily(currentFilter, sidesFromId);
+  if (side && side !== familyShown()) { familyKey = side.key; needsCenter = true; }
+  // A search goes to the family where most of the people found are
+  if (matchIds && matchIds.size) {
+    const found = new Map();
+    matchIds.forEach(id => found.set(familyOf(id), (found.get(familyOf(id)) || 0) + 1));
+    if (!found.has(familyShown())) {
+      familyKey = [...found.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0].key;
+      needsCenter = true;
+    }
+  }
+  return frameDrawing(familyPage(families, familyShown(), { say: drawingWords }));
+}
+
+function sideFamily(side, id) {
+  const real = set => [...(set || [])].filter(x => nodeMap[x]);
+  const sides = sideMapFor(id);
+  const start = side === 'inlaw' ? real(kinGraph.spouses.get(id))[0]
+    : real(kinGraph.parents.get(id)).find(p => (sides.get(p) || new Set()).has(side));
+  return start ? familyOf(start) : null;
+}
+
+function personDrawing(visible) {
+  const start = [focusNodeId, middleId, sidesFromId].find(id => id && nodeMap[id]) || (getTopConnected(1)[0] || { node: G.nodes[0] }).node.id;
+  if (middleId !== start) { middleId = start; needsCenter = true; }
+  // One side of the family leaves out the ancestors on the other. A search only marks people.
+  let ids = new Set(G.nodes.map(n => n.id));
+  if (currentFilter !== 'all') {
+    const sides = sideMapFor(sidesFromId);
+    ids = new Set([...ids].filter(id => id === middleId || (sides.get(id) && (sides.get(id).has(currentFilter) || sides.get(id).has('own')))));
+  }
+  const partner = [...(kinGraph.spouses.get(middleId) || [])].find(id => ids.has(id) && (kinGraph.parents.get(id) || new Set()).size);
+  const far = currentGenDepth < 6 ? currentGenDepth : 99;
+  return frameDrawing(personPage(ids, kinGraph, middleId, {
+    up: far, down: far, above: currentFilter === 'inlaw' ? partner : undefined,
+    hueOf: id => { const u = families.unitOf.get(id); return u.main === id || u.family.unit === u ? u.family.index : null; },
+    familyOf, sort: arrangedOrder, say: drawingWords, isFather: id => (nodeMap[id].gender === 'male' ? 1 : 0),
+  }));
+}
+
+const drawingWords = {
+  child: (n, f) => T(`${n === 1 ? 'Child' : 'Children'} in ${familyNamed(f)}’s family ›`, `સંતાન: ${familyNamed(f)}નો પરિવાર ›`),
+  childUnder: id => T(`Children listed with ${firstNameOf(nodeMap[id])} ›`, `સંતાન ${firstNameOf(nodeMap[id])} સાથે છે ›`),
+  from: f => T(`From ${familyNamed(f)}’s family ›`, `${familyNamed(f)}ના પરિવારમાંથી ›`),
+  alsoUnder: id => T(`Also under ${firstNameOf(nodeMap[id])} ›`, `${firstNameOf(nodeMap[id])} નીચે પણ છે ›`),
+  more: n => T(`+ ${n} more below ›`, `+ નીચે ${num(n)} વધુ ›`),
+  partOf: f => T(`‹ Part of ${familyNamed(f)}’s family`, `‹ ${familyNamed(f)}ના પરિવારનો ભાગ`),
+  withParent: ids => T(`with ${ids.map(id => firstNameOf(nodeMap[id])).join(' & ')}`, `${ids.map(id => firstNameOf(nodeMap[id])).join(' & ')} સાથે`),
+  onlyParent: ids => T(`${ids.map(id => firstNameOf(nodeMap[id])).join(' & ')}’s children`, `${ids.map(id => firstNameOf(nodeMap[id])).join(' & ')}નાં સંતાન`),
+  oneParent: id => T(`${firstNameOf(nodeMap[id])}’s children`, `${firstNameOf(nodeMap[id])}નાં સંતાન`),
+  siblings: n => T(n === 1 ? '+ 1 brother or sister ›' : `+ ${n} brothers and sisters ›`, `+ ${num(n)} ભાઈ-બહેન ›`),
+  earlier: () => T('Earlier generations ›', 'આગળની પેઢીઓ ›'),
+  couple: c => `${c.map(id => firstNameOf(nodeMap[id])).join(' & ')} ›`,
+  marriages: n => T(`${n} ${n === 1 ? 'marriage' : 'marriages'}`, `${num(n)} લગ્ન`),
+  circle: f => [familyNamed(f), T(`${f.size} ${f.size === 1 ? 'person' : 'people'}`, `${num(f.size)} વ્યક્તિ`)],
+};
+
+// The rest of the page (search, panning, keyboard, downloads) works on these
+function useDrawing() {
+  layoutNodes = [...drawing.nodes.keys()].map(id => nodeMap[id]);
+  layoutEdges = [];
+  layoutGroups = [];
+  groupOf = {};
+  layoutArranged = layoutStacked = false;
+  frameX = 0;
+  dGraph = new dagre.graphlib.Graph();
+  dGraph.setGraph({ width: drawing.w, height: drawing.h });
+  drawing.nodes.forEach((at, id) => dGraph.setNode(id, { x: at.x - drawing.left, y: at.y - drawing.top }));
+}
+
+function cardOf(id) {
+  const n = nodeMap[id], born = birthYearOf(n), died = (String(n.dod || '').match(/\d{4}/) || [''])[0];
+  const under = died ? (born ? `${num(born)}–${num(died)}` : T(`d. ${died}`, `અવસાન ${num(died)}`)) : born ? T(`b. ${born}`, num(born)) : '';
+  return { name: nameOf(n, '?'), under, stub: !!n.is_stub };
+}
+
+const drawingColours = C => ({ ink: C.ink, inkSoft: C.inkSoft, green: C.boxStroke, onGreen: '#FFFFFF', gold: C.spouse, page: C.bg, box: C.box, line: C.line, mate: mixHex(C.spouse, C.box, 8) });
+function mixHex(a, b, share) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const p = rgb(a), q = rgb(b);
+  return '#' + p.map((v, i) => Math.round((v * share + q[i] * (100 - share)) / 100).toString(16).padStart(2, '0')).join('');
+}
+const LIVE_COLOURS = { ink: 'var(--ink)', inkSoft: 'var(--ink-soft)', green: 'var(--forest-bg)', onGreen: 'var(--on-primary)', gold: 'var(--gold)',
+                       page: 'var(--parchment)', box: 'var(--surface)', line: 'var(--ink-soft)', mate: 'color-mix(in srgb,var(--gold) 8%,var(--surface))' };
+
+function renderDrawing() {
+  const svgEl = document.getElementById('tree');
+  const hadKeyboard = svgEl.contains(document.activeElement);
+  const tabStop = [focusNodeId, keyNodeId, middleId].find(id => id && drawing.nodes.has(id)) || [...drawing.nodes.keys()][0];
+  // The way from the selected person up to the oldest couple stands out
+  const trace = new Set();
+  if (focusNodeId && treeStyle === 'family') {
+    let u = families.unitOf.get(focusNodeId);
+    while (u && u.home && !trace.has(u.main)) { trace.add(u.main); u = u.home; }
+  }
+  const shapes = drawingShapes(drawing, {
+    card: cardOf, C: LIVE_COLOURS, mix: (a, b, share) => `color-mix(in srgb,${a} ${share}%,${b})`, esc, live: true, trace, focus: focusNodeId,
+    faint: matchIds ? id => !matchIds.has(id) : null,
+    nodeAttrs: (id, own) => `data-id="${esc(id)}" role="button" tabindex="${own && id === tabStop ? 0 : -1}" aria-pressed="${id === focusNodeId}" aria-label="${esc([nameOf(nodeMap[id], '?'), cardOf(id).under, nodeMap[id].is_stub && T('needs details', 'વિગત બાકી')].filter(Boolean).join(', '))}"`,
+  });
+  svgEl.innerHTML = `<g id="root" transform="${transform.toString()}">${shapes}</g>`;
+  d3.select(svgEl).call(zoom);
+  svgEl.querySelectorAll('.card-g').forEach(g => {
+    if (!g.dataset.again) g.classList.add('node-g-own');
+    g.addEventListener('click', ev => { ev.stopPropagation(); onNodeClick(nodeMap[g.dataset.id]); });
+  });
+  svgEl.querySelectorAll('.fam-link').forEach(g => {
+    const go = () => followLink(JSON.parse(g.dataset.link));
+    g.addEventListener('click', ev => { ev.stopPropagation(); go(); });
+    g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); go(); } });
+  });
+  d3.select(svgEl).on('click', () => { if (focusNodeId) closePanel(); });
+  centerGraph();
+  if (hadKeyboard) nodeBox(tabStop)?.focus({ preventScroll: true });
+}
+
+function followLink({ family, person }) {
+  if (treeStyle === 'person' && person) { putInMiddle(person); return; }
+  if (person) showInFamily(person, family); else showFamily(family);
+}
+
+// Go to a family, with someone in it selected
+function showInFamily(id, key) {
+  const at = key || (drawing && drawing.nodes.has(id) && !mapShown ? familyShown().key : familyOf(id).key);
+  if (at !== familyShown().key || mapShown) {
+    if (currentFilter !== 'all') setFilter('all', true);
+    needsCenter = true;
+  }
+  if (matchIds && !matchIds.has(id)) clearSearchOnly();
+  familyKey = at;
+  mapShown = false;
+  focusNodeId = id;
+  document.getElementById('panel').classList.add('hidden');
+  buildLayout();
+  bringIntoView(id);
+}
+
+// Pan only if someone isn't on the screen, or is behind the details panel
+function bringIntoView(id) {
+  const at = dGraph.node(id), svgEl = document.getElementById('tree');
+  if (!at) return;
+  const [x, y] = transform.apply([at.x, at.y]), half = CARD_W / 2 * transform.k;
+  const right = isPhone() ? svgEl.clientWidth : document.getElementById('panel').getBoundingClientRect().left;
+  if (isPhone() || x < half || x > right - half || y < 70 || y > svgEl.clientHeight - 40) panToNode(id);
+}
+
+function showFamily(key) {
+  if (currentFilter !== 'all') setFilter('all', true);
+  if (matchIds) clearSearchOnly();
+  familyKey = key;
+  mapShown = false;
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  needsCenter = true;
+  buildLayout();
+}
+
+function toggleFamilyMap() {
+  mapShown = !mapShown;
+  focusNodeId = null;
+  document.getElementById('panel').classList.add('hidden');
+  needsCenter = true;
+  buildLayout();
+}
+
+function putInMiddle(id) {
+  if (matchIds && !matchIds.has(id)) clearSearchOnly();
+  focusNodeId = middleId = id;
+  needsCenter = true;
+  buildLayout();
+  openPanel(nodeMap[id]);
+}
+
+function clearSearchOnly() {
+  resetCriteria();
+  searchTerm = '';
+  const search = document.getElementById('searchInput');
+  if (search) search.value = '';
+}
+
+function updateStyleBar() {
+  const now = styleShown(), family = now === 'family';
+  document.querySelectorAll('.legend [data-for]').forEach(el => { el.hidden = (el.dataset.for === 'tree') !== (now === 'tree'); });
+  document.querySelectorAll('.style-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
+  const pick = document.getElementById('familyPick'), map = document.getElementById('btnFamilyMap'), note = document.getElementById('styleNote');
+  document.getElementById('genRow').hidden = family;
+  pick.hidden = map.hidden = !family;
+  note.hidden = now !== 'person';
+  if (family) {
+    pick.innerHTML = '';
+    families.families.filter(f => f.size > 1 || f === familyShown()).forEach(f => pick.add(new Option(
+      T(`${familyNamed(f)}’s family (${f.size})`, `${familyNamed(f)}નો પરિવાર (${num(f.size)})`), f.key)));
+    pick.value = familyShown().key;
+    map.setAttribute('aria-pressed', String(mapShown));
+    map.hidden = families.families.length < 2;
+  }
+  if (now === 'person') note.textContent = T('Choose anyone to put them in the middle', 'કોઈને વચ્ચે લાવવા તેમના પર ક્લિક કરો');
+}
+
 // ── Zoom controls ─────────────────────────────────────────────
 function zoomBy(factor) {
   d3.select('#tree').transition().duration(250).call(zoom.scaleBy, factor);
@@ -2601,7 +2888,7 @@ function resetView() {
 
 function centerGraph() {
   if (!needsCenter) return;
-  if (!dGraph || !layoutNodes.length) return;
+  if (!dGraph || !(drawing || layoutNodes.length)) return;
   const svgEl = document.getElementById('tree');
   const W = svgEl.clientWidth  || window.innerWidth  || 800;
   const H = svgEl.clientHeight || window.innerHeight || 600;
@@ -2612,16 +2899,21 @@ function centerGraph() {
   // Fit-to-screen, but never shrink below a legible size. On a phone a
   // wide tree would otherwise scale to ~0.15 and be unreadable — better
   // to start readable at the top of the tree and let the user pan.
-  const MIN_READABLE = 0.45;
-  const fitScale = Math.min(W / (gW + 60), H / (gH + 60));
+  const top = document.getElementById('styleBar').offsetHeight + 24;   // clear of the buttons
+  const MIN_READABLE = drawing ? 0.6 : 0.45;
+  const fitScale = Math.min(W / (gW + 60), H / (gH + 40 + top));
   const scale = Math.min(0.85, Math.max(fitScale, MIN_READABLE));
 
   // When we've zoomed past fit (scale > fitScale), anchor to the top of
   // the tree rather than centring, so the oldest generation is visible
   // first and the user pans downward through the generations.
   const zoomedIn = scale > fitScale + 0.001;
-  const tx = (W - gW * scale) / 2;
-  const ty = zoomedIn ? 20 : Math.max(20, (H - gH * scale) / 2);
+  let tx = (W - gW * scale) / 2;
+  let ty = zoomedIn ? top : Math.max(top, (H - gH * scale) / 2);
+
+  // Around one person, start with them on the screen
+  const middle = drawing && zoomedIn && styleShown() === 'person' && dGraph.node(middleId);
+  if (middle) { tx = W / 2 - middle.x * scale; ty = Math.min(top, H * (isPhone() ? .3 : .5) - middle.y * scale); }
 
   const t  = d3.zoomIdentity.translate(tx, ty).scale(scale);
   transform   = t;
@@ -2864,6 +3156,7 @@ function exportColours(useTheme) {
 // (web fonts don't load when an SVG is drawn onto a canvas) and always
 // paints a background.
 function buildExportSVG(opts, forPng) {
+  const shown = opts.scope === 'view' ? drawing : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
     const C = exportColours(opts.theme);
@@ -2906,14 +3199,15 @@ function buildExportSVG(opts, forPng) {
     if (sub)   { y += 16; L.push(`<text class="ex-sub" x="${W / 2}" y="${y}" text-anchor="middle">${escSVG(sub)}</text>`); }
 
     L.push(`<g transform="translate(${ox},${oy})">`);
-    edgeShapes().forEach(sh => {
+    if (shown) L.push(drawingShapes(shown, { card: cardOf, C: drawingColours(C), mix: mixHex, esc: escSVG }));
+    else edgeShapes().forEach(sh => {
       const isSpouse = sh.cls === 'edge-spouse';
       const stroke = isSpouse ? C.spouse : C.line;
       const dash = isSpouse ? ' stroke-dasharray="4,3"' : '';
       const marker = sh.marker ? ' marker-end="url(#arr)"' : '';
       L.push(`<path d="${sh.d}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"${dash}${marker}/>`);
     });
-    layoutNodes.forEach(n => {
+    if (!shown) layoutNodes.forEach(n => {
       const dn = dGraph.node(n.id);
       if (!dn) return;
       const stub = !!n.is_stub;
