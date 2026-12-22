@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="js/vendor/leaflet/leaflet.css"/>
 <script src="js/vendor/leaflet/leaflet.js"></script>
+<script src="js/vendor/dagre.min.js"></script>
 <style>
 :root{--forest:#2D4A3E;--forest-l:#3D6254;--rust:#8B3A2A;--gold:#C8973A;
   --surface:#FFFFFF;--forest-bg:#2D4A3E;--on-primary:#F5EFE0;--on-primary-soft:#A8B8A0;--on-accent:#1C1A14;
@@ -195,6 +196,7 @@ select.ctl:focus{border-color:var(--forest)}
 <script src="js/lang.js"></script>
 <script src="js/translit.js"></script>
 <script src="js/names.js"></script>
+<script src="js/treelayout.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
 <script>
@@ -765,7 +767,7 @@ SiteLang.onChange(() => {
     loadTreeData(), fetchFeatures('data/geo/countries.json'), fetchFeatures('data/geo/districts_south_gujarat.json')]);
   GEO.countries = countries; GEO.districts = districts;
   NODES = nodes;
-  PersonName.index(nodes, edges);
+  PersonName.index(nodes, edges, treeGenerations(nodes.map(n => n.id), familyLinks(edges)));
   await prepare();
   fitTo(people.filter(p => p.stops.length));
   FamilyUnlock.init(document.getElementById('btnUnlock'), async data => { applyPrivate(NODES, data); await prepare(); });

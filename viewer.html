@@ -746,8 +746,8 @@ async function loadData() {
       const showTimes = () => UpdateTimes.show(document.getElementById('updateTimes'), data.daily);
       showTimes();
       SiteLang.onChange(showTimes);
-      PersonName.index(G.nodes, G.edges);
       generationOf = treeGenerations(G.nodes.map(n => n.id), familyLinks(G.edges));
+      PersonName.index(G.nodes, G.edges, generationOf);
       computeNodeDegrees();
       populateSearchOptions();
       populateConnectorsPanel();
@@ -889,19 +889,6 @@ let generationOf = {};       // person id → generation row, worked out once fr
 let layoutArranged = false;  // whole tree on screen, so arranged positions apply
 let layoutStacked = false;   // too wide for one row per generation, so families fill several rows
 let frameX = 0;              // on-screen x + frameX = the x that is saved
-
-// [from, to] pairs by kind, for js/treelayout.js
-function familyLinks(edges) {
-  const links = { parents: [], spouses: [], siblings: [] };
-  edges.forEach(e => {
-    const type = e.type || 'parent_of', a = e.source || e.from, b = e.target || e.to;
-    if (type.includes('spouse')) links.spouses.push([a, b]);
-    else if (type.includes('sibling')) links.siblings.push([a, b]);
-    else if (type.includes('parent_of')) links.parents.push([a, b]);
-    else if (type.includes('child_of')) links.parents.push([b, a]);
-  });
-  return links;
-}
 
 function buildLayout() {
   // Filter nodes by branch and generation depth
@@ -2046,7 +2033,7 @@ function showNicknameState() {
 }
 function toggleNicknames() {
   PersonName.setNicknames(!PersonName.nicknames());
-  PersonName.index(G.nodes, G.edges);   // who shares a shown name has changed
+  PersonName.index(G.nodes, G.edges, generationOf);   // who shares a shown name has changed
   showNicknameState();
   refreshNames();
 }
