@@ -30,8 +30,10 @@ When you submit the form, the following may be collected:
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
 - Any notes or stories you choose to add
 
-Nothing is required except your own first and last name as the submitter.
-Every other field is optional — fill in only what you are comfortable sharing.
+On the main form, only your own name and the first name of each person you add
+are required. When you update someone from the tree, your name and email are
+optional, and you can leave both blank to send the update anonymously. Every
+other field is optional — fill in only what you are comfortable sharing.
 
 ---
 
@@ -44,6 +46,9 @@ GitHub repository at any point.
 Until you submit, an unfinished form is kept only in the browser on the device
 you are using, so that you can carry on later. It is removed when you submit,
 when you choose "Delete it", or after two weeks.
+
+The same Google Sheet also holds a combined list with one row per person, made
+from the submissions. It leaves out submitters' names and email addresses.
 
 The Google Sheet is:
 - Stored in the curator's personal Google Drive
@@ -65,10 +70,12 @@ The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
   names and nickname (in English and Gujarati script; middle names are in the
-  published file for searching, though the site doesn't show them), gender, birth and death **year**, village (gaam), gotra,
-  country emigrated to, and family links. On the family map, birthplaces and
+  published file for searching, though the site doesn't show them), gender,
+  birth and death **year**, village (gaam), gotra, country emigrated to, and
+  family links. On the family map, birthplaces and
   homes appear by country only.
-- **Family details — only with the family passphrase.** Full dates of birth
+- **Family details — only with the family passphrase.** This part is optional
+  and is only on the site if the curator publishes it. Full dates of birth
   and death, maiden names, town-level birthplace and current home, and notes.
   These are stored in a separate file encrypted with AES-256 (the same
   standard banks use); the key is derived from a passphrase the curator shares
@@ -135,8 +142,10 @@ or submitted by you.
 correct it.
 
 **Delete your data** — if you want your submission removed, the curator will
-delete it from all stored copies (raw archive, processed records, and the
-viewer tree) and confirm when done.
+delete it from the Google Sheet, the curator's records and the current tree, and
+confirm when done. Older versions of the published tree stay in this website's
+change history on GitHub, and a relative's entry may still mention your name.
+Ask the curator if you want those removed as well.
 
 **Object to processing** — if you have concerns about how your information
 is being used, contact the curator to discuss.

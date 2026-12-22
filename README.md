@@ -14,19 +14,20 @@ The form works on any phone, tablet, or computer — no account or app needed.
 
 1. **Start with yourself** — fill in your own details first (DOB, village, parents, spouse, children)
 2. **Add relatives** — use the relationship picker to add Dada, Dadi, Masi, Kaka, Bhai, Bhen and more
-3. **Fill in only what you know** — every field is optional except your name. A name, a rough birth year and the village (gaam) are the most useful. Gotra is optional — skip it if unsure.
+3. **Fill in only what you know** — every field is optional except your own name and each relative's first name. A name, a rough birth year and the village (gaam) are the most useful. Gotra is optional — skip it if unsure.
 4. **Switch the reference point** mid-session to add relatives of a relative (e.g. your Dadi's siblings)
 
 ### Tips
 
-- **Village autocomplete** — start typing and it will suggest from all 243 Leuva Patidar villages of South Gujarat, with district shown on selection
+- **Village picker** — every village field, including the father's and mother's, lists all 243 Leuva Patidar villages of South Gujarat with their district. Tap it to browse or type to narrow the list. A village that isn't listed can still be typed in
 - **Country of emigration** — a dropdown with all known Bhakta family destinations (Kenya, Uganda, Zambia, UK, USA, Canada…)
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
 - **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
 - **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received
-- **Confirmation email** — you'll receive a summary of what you submitted
+- **Not a direct aunt or uncle?** — if you call your mother's cousin Masi, describe it in your own words instead (e.g. "Mom's cousin, called Masi"), then add her parents, so she isn't placed as your mother's sister
+- **Confirmation email** — if you give an email address, you'll receive a summary of what you submitted
 
 ### What happens to your submission
 
@@ -47,15 +48,16 @@ In the viewer you can:
 - Search by name — suggestions pop up as you type; pick one to jump straight to that person
 - People are shown as first name and surname, with their home name (alias) in place of the first name when one is given. Middle names aren't shown, but searching by a first or middle name still finds the person. Two people shown under the same name get a note, such as a birth year or "child of …"
 - Pick a village (gaam) from the drop-down to see everyone from that village
-- Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
+- Use **Advanced** search to filter by location, country emigrated to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
-- Choose a **View** — everyone, paternal side, maternal side or in-laws
+- Choose a **View** — everyone, or the father's side, mother's side or in-laws of the person you've selected on the tree
 - Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
 - **Tools** menu: how many generations to show around a person, Arrange (drag people), and Download or print
 - **Arrange** — with everyone showing, drag people left or right along their generation's row (couples move together, and neighbours make room). Your arrangement is remembered on your device only; **Reset layout** undoes it
 - **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme
-- Click any person to see their details and add more information
-- Lock or unlock panning and zooming (locked by default)
+- Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first
+
+### What the boxes mean
 
 **Relationships connect people.** Choosing "Masi" or "Dada" on the form links the
 person into the tree. If nobody has named the person in between, a dashed box such as
@@ -132,8 +134,9 @@ Google Sheet and is not included in this repository at any point. The tree
 published here has two tiers: a public file with only what's needed to
 recognise people (names, birth/death years, villages, relationships), and a
 separate file of family details (full dates, maiden names, town-level places,
-notes) encrypted with AES-256 and unlocked with a family passphrase via the
-**🔒 Family details** button on the tree and map.
+notes) encrypted with AES-256 and unlocked with a family passphrase. The second
+file is optional. When it has been published, a **🔒 Details** button appears on
+the tree and map.
 
 See the [Privacy Notice](PRIVACY.md) for full details on what is collected,
 how it is stored, and your rights — including how to request access,
