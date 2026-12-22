@@ -440,7 +440,8 @@
 // ── Parse URL params ──────────────────────────────────────────
 const params = new URLSearchParams(window.location.search);
 const NODE_ID   = params.get('node')   || '';
-const NODE_NAME = params.get('name')   || '';
+const NODE_NAME = params.get('name')   || '';   // full name, to match the update to the person
+const NODE_SHOW = params.get('show')   || NODE_NAME;   // the name to show: home name, no middle name
 const NODE_DOB  = params.get('dob')    || '';
 const NODE_VILLAGE = params.get('village') || '';
 const NODE_BRANCH  = params.get('branch')  || '';
@@ -474,7 +475,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (!NODE_ID && !NODE_NAME) { showPhase('phase-pick'); return; }
 
   // Node card
-  document.getElementById('nodeName').textContent = NODE_NAME;
+  document.getElementById('nodeName').textContent = NODE_SHOW;
   const badge = document.getElementById('nodeBadge');
   if (IS_STUB) {
     L(badge, 'Needs details — only the name is known', 'વિગત બાકી — ફક્ત નામ ખબર છે');
@@ -504,7 +505,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Name the person in every section heading so it's clear the fields are
   // about them, not about the submitter.
-  const who = (NODE_NAME || '').trim().split(/\s+/)[0] || 'them';
+  const who = (NODE_SHOW || '').trim().split(/\s+/)[0] || 'them';
   const pos = /s$/i.test(who) ? `${who}'` : `${who}'s`;
   const whoGu = (typeof Translit !== 'undefined' && who !== 'them') ? Translit.toGu(who) : who;   // name in Gujarati script for the Gujarati text
   const heads = { name: [`${pos} name`, `${whoGu} નું નામ`], dates: [`${pos} dates & places`, `${whoGu} ની તારીખ અને સ્થળ`],

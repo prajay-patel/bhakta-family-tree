@@ -603,6 +603,7 @@ svg#tree{width:100%;height:100%;display:block}
 
 <script src="js/lang.js"></script>
 <script src="js/translit.js"></script>
+<script src="js/names.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
 <script src="js/kinterms.js"></script>
@@ -659,14 +660,21 @@ function sideMapFor(id) {
 const viewPersonId = () => currentFilter !== 'all' ? sidesFromId : focusNodeId;
 
 // ── Language-aware display (names, places, numbers) ───────────
-// Names: the Gujarati spelling given on the form (name_gu) wins; otherwise
-// js/translit.js spells it. Names typed in Gujarati show in English letters.
+// Names: js/names.js decides what is shown (home name or first name, then
+// surname; no middle name). Names typed in Gujarati show in English letters.
 const isGu = () => SiteLang.get() === 'gu';
 const T = (en, gu) => SiteLang.t(en, gu);
-function enName(n) { const nm = n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || ''; return Translit.hasGu(nm) ? Translit.toLatin(nm) : nm; }
-function guName(n) { return n.name_gu || Translit.toGu(enName(n)); }
+const enName = n => PersonName.en(n);
+const guName = n => PersonName.gu(n);
 function nameOf(n, fallback) { if (!n) return fallback || ''; const v = isGu() ? guName(n) : enName(n); return v || fallback || T('Unknown', 'અજ્ઞાત'); }
 function firstNameOf(n) { return nameOf(n).split(' ')[0]; }
+// For places that show a name with nothing beside it: "Priya Bhakta (b. 1979)"
+// when someone else is shown under the same name, otherwise just the name.
+// Given a list of ids, only when that someone is in the list.
+function nameApart(n, among) {
+  const tag = (!among || among.some(id => id !== n.id && nodeMap[id] && nameOf(nodeMap[id]) === nameOf(n))) && PersonName.tag(n);
+  return tag ? `${nameOf(n)} (${tag})` : nameOf(n);
+}
 const num = v => isGu() ? Translit.digits(v) : String(v);
 const placeGu = v => (v && isGu()) ? Translit.toGu(v) : (v || '');
 const countryGu = v => (v && isGu()) ? Translit.country(v) : (v || '');
@@ -726,6 +734,7 @@ async function loadData() {
       nodeMap = {};
       G.nodes.forEach(n => { nodeMap[n.id || n.node_id] = n; n.id = n.id || n.node_id; });
       document.getElementById('emptyState').style.display = 'none';
+      PersonName.index(G.nodes, G.edges);
       generationOf = treeGenerations(G.nodes.map(n => n.id), familyLinks(G.edges));
       computeNodeDegrees();
       populateSearchOptions();
@@ -1567,8 +1576,8 @@ function render() {
 function shortDisplayName(n) {
   const name = nameOf(n, '?');
   // Node box is 140px wide; roughly 21 chars fit at 11.5px. Prefer showing
-  // the full name, then "First Last", then a character-level ellipsis —
-  // rather than always collapsing to an initial, which loses the surname.
+  // the whole name, then its first and last words, then a character-level
+  // ellipsis — rather than collapsing to an initial, which loses the surname.
   if (name.length <= 21) return name;
   const parts = name.split(' ').filter(Boolean);
   if (parts.length > 2) {
@@ -1581,6 +1590,9 @@ function shortDisplayName(n) {
 function subLabel(n) {
   const dob = n.dob || (n.birth_year ? String(n.birth_year) : '');
   const dod = n.dod || '';
+  // Same name as someone else, and the birth year doesn't settle it
+  const tag = PersonName.tag(n);
+  if (tag && !(dob && tag.includes(num(dob.slice(-4))))) return tag.length > 26 ? tag.slice(0, 25).trimEnd() + '…' : tag;
   if (dob && dod) return `${num(dob.slice(-4))} – ${num(dod.slice(-4))}`;
   if (dob) return `${T('b.', 'જન્મ')} ${num(dob.slice(-4))}`;
   if (n.dob_unknown) return T('DOB unknown', 'જન્મ તારીખ અજ્ઞાત');
@@ -1683,7 +1695,8 @@ function openPanel(n) {
   // even loads — not just inside the page itself.
   const addParams = new URLSearchParams({
     node:    n.id || n.node_id || '',
-    name:    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '',
+    name:    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '',   // full name: the update is matched and pre-filled with it
+    show:    enName(n),   // the name the page shows
     dob:     (dob && String(dob).match(/\d{4}/)) ? String(dob).match(/\d{4}/)[0] : '',   // year only, even when unlocked
     village: n.village_origin || n.village_of_origin || '',
     branch:  n.relation_branch || n.branch || '',
@@ -1711,6 +1724,7 @@ function renderPanelFamily(n) {
   const children = real(kinGraph.children.get(n.id));
   const sibs = new Set(real(kinGraph.siblings.get(n.id)));
   [...(kinGraph.parents.get(n.id) || [])].forEach(p => real(kinGraph.children.get(p)).forEach(c => sibs.add(c)));
+  const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...children];
   const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
   [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), spouses],
    [T('Siblings', 'ભાઈ-બહેન'), [...sibs]], [T('Children', 'સંતાન'), children]].forEach(([label, ids]) => {
@@ -1720,7 +1734,7 @@ function renderPanelFamily(n) {
     ids.sort(byBirth).forEach(id => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pf-chip' + (nodeMap[id].is_stub ? ' is-stub' : '');
-      b.textContent = nameOf(nodeMap[id]);
+      b.textContent = nameApart(nodeMap[id], shownHere);
       b.title = T('Show on the tree', 'વૃક્ષ પર બતાવો');
       b.onclick = () => focusOnNode(id);
       row.appendChild(b);
@@ -1885,9 +1899,7 @@ function locationOf(n) { return n.current_location || n.country_emigrated || '';
 function nameMatches(n, q) {
   if (!q) return true;
   q = q.toLowerCase();
-  if (Translit.hasGu(q)) return guName(n).includes(q) || [n.alias, n.maiden_name].some(v => Translit.toGu(v || '').includes(q));
-  return [enName(n), n.first_name, n.alias, n.maiden_name]
-    .some(v => (v || '').toLowerCase().includes(q));
+  return PersonName.searchable(n).some(v => v.includes(q));   // full name included, though it isn't shown
 }
 
 function criteriaActive() {
@@ -2014,7 +2026,7 @@ function updateSearchResults() {
 
   const hits = G.nodes.filter(p => nameMatches(p, searchTerm) && matchesCriteria(p))
     .sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
-                    || (a.display_name || '').localeCompare(b.display_name || ''));
+                    || enName(a).localeCompare(enName(b)));
   summary.textContent = hits.length
     ? `${hits.length} ${hits.length === 1 ? 'person matches' : 'people match'} — tap one to find them on the tree`
     : 'Nobody matches those filters yet.';
@@ -2028,7 +2040,7 @@ function updateSearchResults() {
     const age = ageOf(p);
     const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, age !== null && !isDeceasedNode(p) && `${T('age', 'ઉંમર')} ${num(age)}`,
                   isDeceasedNode(p) ? T('deceased', 'સ્વર્ગસ્થ') : (!p.is_stub && T('alive', 'જીવિત')), placeGu(villageOf(p)),
-                  p.current_location || countryGu(p.country_emigrated), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
+                  p.current_location || countryGu(p.country_emigrated), relativeTag(p), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
     const mt = document.createElement('div'); mt.className = 'm'; mt.textContent = meta || '\u00a0';
     item.append(nm, mt);
     item.addEventListener('click', () => {
@@ -2058,10 +2070,16 @@ const relSel = { a: null, b: null };
 function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 let relLabelToId = {};
 
+// The same-name note, when it isn't the birth year or village already shown beside the name
+function relativeTag(n) {
+  const tag = PersonName.tag(n), by = displayBirthInfo(n), v = placeGu(villageOf(n));
+  return (by && tag.includes(num(String(by).slice(-4)))) || (v && tag && v.includes(tag)) ? '' : tag;
+}
+
 function personLabel(n) {
   const name = nameOf(n);
   const by = displayBirthInfo(n);
-  const extra = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, placeGu(villageOf(n))].filter(Boolean).join(', ');
+  const extra = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, placeGu(villageOf(n)), relativeTag(n)].filter(Boolean).join(', ');
   return extra ? `${name} (${extra})` : name;
 }
 
@@ -2136,7 +2154,8 @@ function attachTypeahead(input, onPick) {
       const name = Translit.hasGu(q) ? guName(n) : nameOf(n);
       const by = displayBirthInfo(n);
       const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
-                    n.alias && `“${n.alias}”`, n.is_stub && T('stub', 'અધૂરી માહિતી')]
+                    PersonName.homeName(n) && n.first_name && `“${Translit.hasGu(q) || isGu() ? Translit.toGu(n.first_name) : Translit.toLatin(n.first_name)}”`,   // given name, when the home name is shown
+                    relativeTag(n), n.is_stub && T('stub', 'અધૂરી માહિતી')]
         .filter(Boolean).join(' · ');
       li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
       li.addEventListener('mousedown', e => { e.preventDefault(); pick(i); });   // before the box loses focus
@@ -2163,13 +2182,14 @@ function suggestPeople(q, limit = 8) {
   G.nodes.forEach(n => {
     const name = (gu ? guName(n) : enName(n)).toLowerCase();
     const words = name.split(/\s+/);
-    const extra = [n.alias, n.maiden_name].filter(Boolean).join(' ').toLowerCase();
-    const extraWords = extra.split(/\s+/).filter(Boolean);
+    const forms = PersonName.searchable(n);   // also the given, middle and maiden names, which aren't shown
+    const allWords = forms.flatMap(f => f.split(/\s+/));
     let score = null;
     if (name.startsWith(toks.join(' '))) score = 0;
+    else if (forms.some(f => f.startsWith(toks.join(' ')))) score = 1;
     else if (toks.every(t => words.some(w => w.startsWith(t)))) score = 1;
     else if (name.includes(q.toLowerCase())) score = 2;
-    else if (toks.every(t => extraWords.some(w => w.startsWith(t)) || words.some(w => w.startsWith(t)))) score = 3;
+    else if (toks.every(t => allWords.some(w => w.startsWith(t)))) score = 3;
     if (score !== null) scored.push({ n, score, name });
   });
   scored.sort((a, b) => a.score - b.score || (n => n.is_stub ? 1 : 0)(a.n) - (n => n.is_stub ? 1 : 0)(b.n) || a.name.localeCompare(b.name));
@@ -2233,8 +2253,12 @@ function swapRelated() {
   if (a.value && b.value) checkRelated();
 }
 
-const relName = id => nameOf(nodeMap[id]);
-const relFirst = id => firstNameOf(nodeMap[id]);
+const relName = id => nameApart(nodeMap[id]);
+// First names read best, unless the two people being compared share one
+const relFirst = id => {
+  const a = nodeMap[relSel.a], b = nodeMap[relSel.b];
+  return a && b && a !== b && firstNameOf(a) === firstNameOf(b) && (id === a.id || id === b.id) ? relName(id) : firstNameOf(nodeMap[id]);
+};
 let lastRelResult = null;
 
 function renderRelated(r) {
@@ -2272,7 +2296,7 @@ function renderRelated(r) {
   const item = (id, words) => {
     const li = el('li');
     if (words) li.appendChild(el('span', 'rel-w', words + ' '));
-    const b = el('button'); b.type = 'button'; b.textContent = relName(id);
+    const b = el('button'); b.type = 'button'; b.textContent = nameApart(nodeMap[id], r.chain);
     b.addEventListener('click', () => { showRelPath(r); focusOnNode(id); });
     li.appendChild(b); ol.appendChild(li);
   };
@@ -2507,7 +2531,7 @@ function buildExportSVG(opts, forPng) {
     const title = opts.titleOn ? opts.title : '';
     const subParts = [];
     if (opts.scope === 'branch' && focusNodeId && nodeMap[focusNodeId])
-      subParts.push(T(`Branch of ${nameOf(nodeMap[focusNodeId])}`, `${nameOf(nodeMap[focusNodeId])}ની શાખા`));
+      subParts.push(T(`Branch of ${nameApart(nodeMap[focusNodeId])}`, `${nameApart(nodeMap[focusNodeId])}ની શાખા`));
     if (opts.date) subParts.push(new Date().toLocaleDateString(isGu() ? 'gu-IN-u-nu-gujr' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
     const sub = subParts.join('  ·  ');
     const headH = (title ? 34 : 0) + (sub ? 22 : 0) + (title || sub ? 18 : 0);
