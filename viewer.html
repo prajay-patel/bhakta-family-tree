@@ -912,9 +912,9 @@ function buildLayout() {
   updateArrangeUi();
 }
 
-// Brothers and sisters on screen whose parents aren't: [[id…]…]. Showing ±1
-// generation leaves out the grandparents who link aunts, uncles and cousins,
-// so each such family still gets the line its parents would have had.
+// Brothers and sisters on screen whose parents aren't: [[id…]…]. The slider
+// brings the parents who connect them, but a search on top of it can leave them
+// out; each such family still gets the line its parents would have had.
 function offScreenParents(ids) {
   const families = new Map();   // hidden parents → their children on screen
   for (const id of ids) {
