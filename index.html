@@ -15,13 +15,13 @@
   <div class="header-inner">
     <div class="tree-glyph" aria-hidden="true">❧</div>
     <div class="header-text">
-      <h1>Bhakta Family Tree</h1>
-      <p class="header-sub">Add what you know — every detail helps, nothing is required.</p>
+      <h1 data-en="Bhakta Family Tree" data-gu="ભક્ત કુટુંબ વૃક્ષ">Bhakta Family Tree</h1>
+      <p class="header-sub" data-en="Add what you know — every detail helps, nothing is required." data-gu="જે ખબર હોય તે ઉમેરો — દરેક વિગત ઉપયોગી છે, કંઈ ફરજિયાત નથી.">Add what you know — every detail helps, nothing is required.</p>
     </div>
     <span data-theme-slot></span>
     <button class="btn-lang" id="langToggle" aria-label="Switch language">ગુ / EN</button>
     <a class="btn-history" href="viewer.html" title="Browse the family tree" data-en="View the tree" data-gu="વંશવૃક્ષ જુઓ">View the tree</a>
-    <a class="btn-history" href="history.html" target="_blank" rel="noopener" title="Learn about the Bhakta family history">Our History</a>
+    <a class="btn-history" href="history.html" target="_blank" rel="noopener" data-en="Our History" data-gu="આપણો ઇતિહાસ">Our History</a>
   </div>
 </header>
 
@@ -112,7 +112,7 @@
   ══════════════════════════════════════════════════════════ -->
   <div id="phase-self" class="phase" hidden>
     <div class="person-form-header">
-      <div class="phase-eyebrow" data-en="Step 1 of 2" data-gu="પગલું ૧ of ૨">Step 1 of 2</div>
+      <div class="phase-eyebrow" data-en="Step 1 of 2" data-gu="પગલું ૧ / ૨">Step 1 of 2</div>
       <h2 class="phase-title" id="selfTitle" data-en="Your own details" data-gu="તમારી વિગત">Your own details</h2>
       <p class="phase-desc" id="selfDesc" data-en="Fill in what you know about yourself. Everything is optional." data-gu="તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.">Fill in what you know about yourself. Everything is optional.</p>
     </div>
@@ -132,7 +132,7 @@
           </div>
           <div class="field-group">
             <label for="sAlias" data-en="Home / nickname" data-gu="ઘરનું નામ">Home / nickname</label>
-            <input type="text" id="sAlias" placeholder="e.g. Kantu, Bobby"/>
+            <input type="text" id="sAlias" placeholder="e.g. Kantu, Bobby" data-en-ph="e.g. Kantu, Bobby" data-gu-ph="દા.ત. કાંતુ, બોબી"/>
           </div>
         </div>
         <div class="field-row">
@@ -149,16 +149,16 @@
         <div class="field-row">
           <div class="field-group">
             <label for="sMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label>
-            <input type="text" id="sMaiden" placeholder="If different"/>
+            <input type="text" id="sMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો"/>
           </div>
           <div class="field-group">
             <label for="sGender" data-en="Gender" data-gu="જાતિ">Gender</label>
             <select id="sGender">
-              <option value="">— prefer not to say —</option>
+              <option value="" data-en="— prefer not to say —" data-gu="— કહેવું નથી —">— prefer not to say —</option>
               <option value="female" data-en="Female" data-gu="સ્ત્રી">Female</option>
               <option value="male"   data-en="Male"   data-gu="પુરુષ">Male</option>
-              <option value="nonbinary">Non-binary</option>
-              <option value="other">Other</option>
+              <option value="nonbinary" data-en="Non-binary" data-gu="નોન-બાઇનરી">Non-binary</option>
+              <option value="other" data-en="Other" data-gu="અન્ય">Other</option>
             </select>
           </div>
         </div>
@@ -184,19 +184,19 @@
           </div>
           <div id="sDobFields">
             <div class="field-row triple">
-              <div class="field-group"><label data-en="Day" data-gu="દિ.">Day</label><input type="number" id="sDobDay" min="1" max="31" placeholder="DD"/></div>
-              <div class="field-group"><label data-en="Month" data-gu="મહિ.">Month</label>
-                <select id="sDobMonth"><option value="">Month</option>
-                  <option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option>
-                  <option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option>
-                  <option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+              <div class="field-group"><label for="sDobDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="sDobDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
+              <div class="field-group"><label for="sDobMonth" data-en="Month" data-gu="મહિ.">Month</label>
+                <select id="sDobMonth"><option value="" data-en="Month" data-gu="મહિનો">Month</option>
+                  <option value="01" data-en="January" data-gu="જાન્યુઆરી">January</option><option value="02" data-en="February" data-gu="ફેબ્રુઆરી">February</option><option value="03" data-en="March" data-gu="માર્ચ">March</option><option value="04" data-en="April" data-gu="એપ્રિલ">April</option>
+                  <option value="05" data-en="May" data-gu="મે">May</option><option value="06" data-en="June" data-gu="જૂન">June</option><option value="07" data-en="July" data-gu="જુલાઈ">July</option><option value="08" data-en="August" data-gu="ઑગસ્ટ">August</option>
+                  <option value="09" data-en="September" data-gu="સપ્ટેમ્બર">September</option><option value="10" data-en="October" data-gu="ઑક્ટોબર">October</option><option value="11" data-en="November" data-gu="નવેમ્બર">November</option><option value="12" data-en="December" data-gu="ડિસેમ્બર">December</option>
                 </select>
               </div>
-              <div class="field-group"><label data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="sDobYear" min="1800" max="2025" placeholder="YYYY"/></div>
+              <div class="field-group"><label for="sDobYear" data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="sDobYear" min="1800" max="2026" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
             </div>
             <div class="field-row" style="margin-top:.5rem">
-              <div class="field-group"><label data-en="Or approximate age" data-gu="આશરે ઉંમર">Or approximate age</label><input type="number" id="sApproxAge" min="0" max="130" placeholder="e.g. 45"/></div>
-              <div class="field-group"><label data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label><input type="text" id="sBirthPlace" placeholder="City, Country"/></div>
+              <div class="field-group"><label for="sApproxAge" data-en="Or approximate age" data-gu="આશરે ઉંમર">Or approximate age</label><input type="number" id="sApproxAge" min="0" max="130" placeholder="e.g. 45" data-en-ph="e.g. 45" data-gu-ph="દા.ત. ૪૫"/></div>
+              <div class="field-group"><label for="sBirthPlace" data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label><input type="text" id="sBirthPlace" placeholder="City, Country" data-en-ph="City, Country" data-gu-ph="શહેર, દેશ"/></div>
             </div>
           </div>
         </fieldset>
@@ -204,46 +204,46 @@
         <div class="places-block">
             <div class="field-row">
               <div class="field-group">
-                <label data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
-                <input type="text" id="sVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+                <label for="sVillageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
+                <input type="text" id="sVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" data-en-ph="e.g. Chikhli, Bardoli…" data-gu-ph="દા.ત. ચીખલી, બારડોલી…" autocomplete="off"/>
                 <span id="sVillageOrigin-hint" class="village-hint" hidden></span>
               </div>
               <div class="field-group">
-                <label data-en="Country emigrated to" data-gu="સ્થળાંતર દેશ">Country emigrated to</label>
+                <label for="sCountryEmigrated" data-en="Country emigrated to" data-gu="સ્થળાંતર દેશ">Country emigrated to</label>
                 <select id="sCountryEmigrated">
-                  <option value="">— select or type below —</option>
-                  <optgroup label="Bhakta family countries">
-                    <option value="India">India (stayed / returned)</option>
-                    <option value="Kenya">Kenya</option>
-                    <option value="Uganda">Uganda</option>
-                    <option value="Tanzania">Tanzania</option>
-                    <option value="Zambia">Zambia</option>
-                    <option value="Malawi">Malawi</option>
-                    <option value="Zimbabwe">Zimbabwe</option>
-                    <option value="Mozambique">Mozambique</option>
-                    <option value="South Africa">South Africa</option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="United States">United States</option>
-                    <option value="Canada">Canada</option>
-                    <option value="Australia">Australia</option>
-                    <option value="New Zealand">New Zealand</option>
+                  <option value="" data-en="— select or type below —" data-gu="— પસંદ કરો —">— select or type below —</option>
+                  <optgroup label="Bhakta family countries" data-en-label="Bhakta family countries" data-gu-label="ભક્ત પરિવારના દેશો">
+                    <option value="India" data-en="India (stayed / returned)" data-gu="ભારત (રહ્યા / પાછા ફર્યા)">India (stayed / returned)</option>
+                    <option value="Kenya" data-en="Kenya" data-gu="કેન્યા">Kenya</option>
+                    <option value="Uganda" data-en="Uganda" data-gu="યુગાન્ડા">Uganda</option>
+                    <option value="Tanzania" data-en="Tanzania" data-gu="ટાન્ઝાનિયા">Tanzania</option>
+                    <option value="Zambia" data-en="Zambia" data-gu="ઝામ્બિયા">Zambia</option>
+                    <option value="Malawi" data-en="Malawi" data-gu="મલાવી">Malawi</option>
+                    <option value="Zimbabwe" data-en="Zimbabwe" data-gu="ઝિમ્બાબ્વે">Zimbabwe</option>
+                    <option value="Mozambique" data-en="Mozambique" data-gu="મોઝામ્બિક">Mozambique</option>
+                    <option value="South Africa" data-en="South Africa" data-gu="દક્ષિણ આફ્રિકા">South Africa</option>
+                    <option value="United Kingdom" data-en="United Kingdom" data-gu="યુનાઇટેડ કિંગડમ">United Kingdom</option>
+                    <option value="United States" data-en="United States" data-gu="અમેરિકા">United States</option>
+                    <option value="Canada" data-en="Canada" data-gu="કેનેડા">Canada</option>
+                    <option value="Australia" data-en="Australia" data-gu="ઑસ્ટ્રેલિયા">Australia</option>
+                    <option value="New Zealand" data-en="New Zealand" data-gu="ન્યૂઝીલેન્ડ">New Zealand</option>
                   </optgroup>
-                  <optgroup label="Other">
-                    <option value="Myanmar">Myanmar (Burma)</option>
-                    <option value="Fiji">Fiji</option>
-                    <option value="Trinidad and Tobago">Trinidad and Tobago</option>
-                    <option value="Guyana">Guyana</option>
-                    <option value="Panama">Panama</option>
-                    <option value="Portugal">Portugal</option>
-                    <option value="Netherlands">Netherlands</option>
-                    <option value="Germany">Germany</option>
-                    <option value="France">France</option>
-                    <option value="Belgium">Belgium</option>
-                    <option value="Switzerland">Switzerland</option>
-                    <option value="UAE">UAE</option>
-                    <option value="Singapore">Singapore</option>
-                    <option value="Malaysia">Malaysia</option>
-                    <option value="Other">Other (add in notes)</option>
+                  <optgroup label="Other" data-en-label="Other" data-gu-label="અન્ય">
+                    <option value="Myanmar" data-en="Myanmar (Burma)" data-gu="મ્યાનમાર (બર્મા)">Myanmar (Burma)</option>
+                    <option value="Fiji" data-en="Fiji" data-gu="ફીજી">Fiji</option>
+                    <option value="Trinidad and Tobago" data-en="Trinidad and Tobago" data-gu="ત્રિનિદાદ અને ટોબેગો">Trinidad and Tobago</option>
+                    <option value="Guyana" data-en="Guyana" data-gu="ગયાના">Guyana</option>
+                    <option value="Panama" data-en="Panama" data-gu="પનામા">Panama</option>
+                    <option value="Portugal" data-en="Portugal" data-gu="પોર્ટુગલ">Portugal</option>
+                    <option value="Netherlands" data-en="Netherlands" data-gu="નેધરલેન્ડ્સ">Netherlands</option>
+                    <option value="Germany" data-en="Germany" data-gu="જર્મની">Germany</option>
+                    <option value="France" data-en="France" data-gu="ફ્રાન્સ">France</option>
+                    <option value="Belgium" data-en="Belgium" data-gu="બેલ્જિયમ">Belgium</option>
+                    <option value="Switzerland" data-en="Switzerland" data-gu="સ્વિટ્ઝર્લેન્ડ">Switzerland</option>
+                    <option value="UAE" data-en="UAE" data-gu="યુએઈ">UAE</option>
+                    <option value="Singapore" data-en="Singapore" data-gu="સિંગાપોર">Singapore</option>
+                    <option value="Malaysia" data-en="Malaysia" data-gu="મલેશિયા">Malaysia</option>
+                    <option value="Other" data-en="Other (add in notes)" data-gu="બીજો (નોંધમાં લખો)">Other (add in notes)</option>
                   </optgroup>
                 </select>
               </div>
@@ -251,11 +251,11 @@
             <div class="field-row" style="margin-top:.5rem">
               <div class="field-group">
                 <label for="sCurrentLocation" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</label>
-                <input type="text" id="sCurrentLocation" placeholder="City, Country — e.g. Leicester, UK" autocomplete="off"/>
+                <input type="text" id="sCurrentLocation" placeholder="City, Country — e.g. Leicester, UK" data-en-ph="City, Country — e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
               </div>
               <div class="field-group">
                 <label for="sGotra" data-en="Gotra (if known)" data-gu="ગોત્ર (જો ખબર હોય)">Gotra (if known)</label>
-                <input type="text" id="sGotra" placeholder="Skip if unsure" autocomplete="off" list="gotra-list-self"/>
+                <input type="text" id="sGotra" placeholder="Skip if unsure" data-en-ph="Skip if unsure" data-gu-ph="ખબર ન હોય તો ખાલી રાખો" autocomplete="off" list="gotra-list-self"/>
                 <datalist id="gotra-list-self">
                   <option value="Kashyap"/><option value="Vasishtha"/><option value="Bharadwaj"/>
                   <option value="Atri"/><option value="Vishwamitra"/><option value="Jamadagni"/>
@@ -269,7 +269,7 @@
         </div>
 
         <fieldset class="date-fieldset">
-          <legend data-en="Death" data-gu="અવસાન">Death <span class="legend-hint">(leave blank if living)</span></legend>
+          <legend><span data-en="Death" data-gu="અવસાન">Death</span> <span class="legend-hint" data-en="(leave blank if living)" data-gu="(જીવિત હોય તો ખાલી રાખો)">(leave blank if living)</span></legend>
           <div class="unknown-row">
             <label class="unknown-check">
               <input type="checkbox" id="sDodUnknown" onchange="toggleHide('sDodFields',this.checked)"/>
@@ -278,15 +278,15 @@
           </div>
           <div id="sDodFields">
             <div class="field-row triple">
-              <div class="field-group"><label data-en="Day" data-gu="દિ.">Day</label><input type="number" id="sDodDay" min="1" max="31" placeholder="DD"/></div>
-              <div class="field-group"><label data-en="Month" data-gu="મહિ.">Month</label>
-                <select id="sDodMonth"><option value="">Month</option>
-                  <option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option>
-                  <option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option>
-                  <option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+              <div class="field-group"><label for="sDodDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="sDodDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
+              <div class="field-group"><label for="sDodMonth" data-en="Month" data-gu="મહિ.">Month</label>
+                <select id="sDodMonth"><option value="" data-en="Month" data-gu="મહિનો">Month</option>
+                  <option value="01" data-en="January" data-gu="જાન્યુઆરી">January</option><option value="02" data-en="February" data-gu="ફેબ્રુઆરી">February</option><option value="03" data-en="March" data-gu="માર્ચ">March</option><option value="04" data-en="April" data-gu="એપ્રિલ">April</option>
+                  <option value="05" data-en="May" data-gu="મે">May</option><option value="06" data-en="June" data-gu="જૂન">June</option><option value="07" data-en="July" data-gu="જુલાઈ">July</option><option value="08" data-en="August" data-gu="ઑગસ્ટ">August</option>
+                  <option value="09" data-en="September" data-gu="સપ્ટેમ્બર">September</option><option value="10" data-en="October" data-gu="ઑક્ટોબર">October</option><option value="11" data-en="November" data-gu="નવેમ્બર">November</option><option value="12" data-en="December" data-gu="ડિસેમ્બર">December</option>
                 </select>
               </div>
-              <div class="field-group"><label data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="sDodYear" min="1800" max="2025" placeholder="YYYY"/></div>
+              <div class="field-group"><label for="sDodYear" data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="sDodYear" min="1800" max="2026" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
             </div>
           </div>
         </fieldset>
@@ -305,27 +305,27 @@
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
           <div class="field-row">
-            <div class="field-group"><label data-en="First name" data-gu="નામ">First name</label><input type="text" id="sFatherFirst" placeholder="e.g. Ramesh"/></div>
-            <div class="field-group"><label data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="sFatherLast" placeholder="e.g. Bhakta"/></div>
+            <div class="field-group"><label for="sFatherFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="sFatherFirst" placeholder="e.g. Ramesh" data-en-ph="e.g. Ramesh" data-gu-ph="દા.ત. રમેશ"/></div>
+            <div class="field-group"><label for="sFatherLast" data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="sFatherLast" placeholder="e.g. Bhakta" data-en-ph="e.g. Bhakta" data-gu-ph="દા.ત. ભક્ત"/></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sFatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-            <div class="field-group"><label for="sFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="sFatherVillage" data-village placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="sFatherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sFatherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
+            <div class="field-group"><label for="sFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="sFatherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
           </div>
         </fieldset>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Mother" data-gu="માતા">Mother</legend>
           <div class="field-row">
-            <div class="field-group"><label data-en="First name" data-gu="નામ">First name</label><input type="text" id="sMotherFirst" placeholder="e.g. Lata"/></div>
-            <div class="field-group"><label data-en="Last name (married)" data-gu="અટક (લગ્ન પછી)">Last name (married)</label><input type="text" id="sMotherLast" placeholder="e.g. Bhakta"/></div>
+            <div class="field-group"><label for="sMotherFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="sMotherFirst" placeholder="e.g. Lata" data-en-ph="e.g. Lata" data-gu-ph="દા.ત. લતા"/></div>
+            <div class="field-group"><label for="sMotherLast" data-en="Last name (married)" data-gu="અટક (લગ્ન પછી)">Last name (married)</label><input type="text" id="sMotherLast" placeholder="e.g. Bhakta" data-en-ph="e.g. Bhakta" data-gu-ph="દા.ત. ભક્ત"/></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="sMotherMaiden" placeholder="Birth surname"/></div>
-            <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sMotherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+            <div class="field-group"><label for="sMotherMaiden" data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="sMotherMaiden" placeholder="Birth surname" data-en-ph="Birth surname" data-gu-ph="જન્મ સમયની અટક"/></div>
+            <div class="field-group"><label for="sMotherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sMotherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label for="sMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="sMotherVillage" data-village placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="sMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="sMotherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
           </div>
         </fieldset>
 
@@ -343,7 +343,7 @@
 
         <div class="field-group" style="margin-top:.5rem">
           <label for="sNotes" data-en="Notes, stories, occupation…" data-gu="નોંધ, વ્યવસાય…">Notes, stories, occupation…</label>
-          <textarea id="sNotes" rows="2" placeholder="Anything extra…"></textarea>
+          <textarea id="sNotes" rows="2" placeholder="Anything extra…" data-en-ph="Anything extra…" data-gu-ph="બીજું કંઈ…"></textarea>
         </div>
 
         <div class="sub-nav">
@@ -369,7 +369,7 @@
   <div id="phase-session" class="phase" hidden>
     <div class="session-header">
       <div>
-        <div class="phase-eyebrow" data-en="Step 2 of 2" data-gu="પગલું ૨ of ૨">Step 2 of 2</div>
+        <div class="phase-eyebrow" data-en="Step 2 of 2" data-gu="પગલું ૨ / ૨">Step 2 of 2</div>
         <h2 class="phase-title" id="sessionTitle">Add your relatives</h2>
         <p class="phase-desc" id="sessionDesc"></p>
       </div>
@@ -389,8 +389,8 @@
         <div class="stub-body">
           <p class="stub-hint" data-en="Add a placeholder — other relatives can fill details in later." data-gu="પ્લેસહોલ્ડર ઉમેરો.">Add a placeholder — other relatives can fill details in later.</p>
           <div class="stub-row">
-            <div class="field-group" style="flex:1;margin:0"><label data-en="Name (if known)" data-gu="નામ">Name (if known)</label><input type="text" id="stubName" placeholder="e.g. Dada's brother"/></div>
-            <div class="field-group" style="flex:1;margin:0"><label><span data-en="Relation to" data-gu="સંબંધ">Relation to</span> <span class="anchor-inline" id="stubAnchorName"></span></label><select id="stubRelKey"><option value="">— select —</option></select></div>
+            <div class="field-group" style="flex:1;margin:0"><label for="stubName" data-en="Name (if known)" data-gu="નામ">Name (if known)</label><input type="text" id="stubName" placeholder="e.g. Dada's brother" data-en-ph="e.g. Dada's brother" data-gu-ph="દા.ત. દાદાના ભાઈ"/></div>
+            <div class="field-group" style="flex:1;margin:0"><label for="stubRelKey"><span data-en="Relation to" data-gu="સંબંધ">Relation to</span> <span class="anchor-inline" id="stubAnchorName"></span></label><select id="stubRelKey"><option value="" data-en="— select —" data-gu="— પસંદ કરો —">— select —</option></select></div>
             <button class="btn-secondary btn-sm" onclick="addStubPerson()" data-en="Add" data-gu="ઉમેરો">Add</button>
           </div>
         </div>
@@ -443,7 +443,7 @@
 
         <div class="field-group" style="margin-top:.9rem">
           <label for="customRelation" data-en="Or describe in your own words" data-gu="પોતાના શબ્દોમાં">Or describe in your own words</label>
-          <input type="text" id="customRelation" placeholder="e.g. step-sister, half-brother…"/>
+          <input type="text" id="customRelation" placeholder="e.g. step-sister, half-brother…" data-en-ph="e.g. step-sister, half-brother…" data-gu-ph="દા.ત. સાવકી બહેન, સાવકા ભાઈ…"/>
         </div>
 
         <div class="inferred-box" id="inferredBox" hidden>
@@ -467,7 +467,7 @@
           </div>
           <div class="field-group">
             <label for="pAlias" data-en="Home / nickname" data-gu="ઘરનું નામ">Home / nickname</label>
-            <input type="text" id="pAlias" placeholder="e.g. Ramaben, Kantu" autocomplete="off"/>
+            <input type="text" id="pAlias" placeholder="e.g. Ramaben, Kantu" data-en-ph="e.g. Ramaben, Kantu" data-gu-ph="દા.ત. રમાબેન, કાંતુ" autocomplete="off"/>
           </div>
         </div>
         <div class="field-row">
@@ -476,15 +476,15 @@
         </div>
         <div id="pNameGuField"></div>
         <div class="field-row">
-          <div class="field-group"><label for="pMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label><input type="text" id="pMaiden" placeholder="If different" autocomplete="off"/></div>
+          <div class="field-group"><label for="pMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label><input type="text" id="pMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/></div>
           <div class="field-group">
             <label for="pGender" data-en="Gender" data-gu="જાતિ">Gender</label>
             <select id="pGender">
-              <option value="">— unknown —</option>
+              <option value="" data-en="— unknown —" data-gu="— ખબર નથી —">— unknown —</option>
               <option value="female" data-en="Female" data-gu="સ્ત્રી">Female</option>
               <option value="male"   data-en="Male"   data-gu="પુરુષ">Male</option>
-              <option value="nonbinary">Non-binary</option>
-              <option value="other">Other</option>
+              <option value="nonbinary" data-en="Non-binary" data-gu="નોન-બાઇનરી">Non-binary</option>
+              <option value="other" data-en="Other" data-gu="અન્ય">Other</option>
             </select>
           </div>
         </div>
@@ -502,19 +502,19 @@
           <div class="unknown-row"><label class="unknown-check"><input type="checkbox" id="dobUnknown" onchange="toggleHide('dobFields',this.checked)"/><span data-en="Date unknown" data-gu="અજ્ઞાત">Date unknown</span></label></div>
           <div id="dobFields">
             <div class="field-row triple">
-              <div class="field-group"><label data-en="Day" data-gu="દિ.">Day</label><input type="number" id="dobDay" min="1" max="31" placeholder="DD"/></div>
-              <div class="field-group"><label data-en="Month" data-gu="મહિ.">Month</label>
-                <select id="dobMonth"><option value="">Month</option>
-                  <option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option>
-                  <option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option>
-                  <option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+              <div class="field-group"><label for="dobDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="dobDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
+              <div class="field-group"><label for="dobMonth" data-en="Month" data-gu="મહિ.">Month</label>
+                <select id="dobMonth"><option value="" data-en="Month" data-gu="મહિનો">Month</option>
+                  <option value="01" data-en="January" data-gu="જાન્યુઆરી">January</option><option value="02" data-en="February" data-gu="ફેબ્રુઆરી">February</option><option value="03" data-en="March" data-gu="માર્ચ">March</option><option value="04" data-en="April" data-gu="એપ્રિલ">April</option>
+                  <option value="05" data-en="May" data-gu="મે">May</option><option value="06" data-en="June" data-gu="જૂન">June</option><option value="07" data-en="July" data-gu="જુલાઈ">July</option><option value="08" data-en="August" data-gu="ઑગસ્ટ">August</option>
+                  <option value="09" data-en="September" data-gu="સપ્ટેમ્બર">September</option><option value="10" data-en="October" data-gu="ઑક્ટોબર">October</option><option value="11" data-en="November" data-gu="નવેમ્બર">November</option><option value="12" data-en="December" data-gu="ડિસેમ્બર">December</option>
                 </select>
               </div>
-              <div class="field-group"><label data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="dobYear" min="1800" max="2025" placeholder="YYYY"/></div>
+              <div class="field-group"><label for="dobYear" data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="dobYear" min="1800" max="2026" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
             </div>
             <div class="field-row" style="margin-top:.5rem">
-              <div class="field-group"><label data-en="Or approximate age" data-gu="આશરે ઉંમર">Or approximate age</label><input type="number" id="approxAge" min="0" max="130" placeholder="e.g. 72"/></div>
-              <div class="field-group"><label data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label><input type="text" id="birthPlace" placeholder="City, Country"/></div>
+              <div class="field-group"><label for="approxAge" data-en="Or approximate age" data-gu="આશરે ઉંમર">Or approximate age</label><input type="number" id="approxAge" min="0" max="130" placeholder="e.g. 72" data-en-ph="e.g. 72" data-gu-ph="દા.ત. ૭૨"/></div>
+              <div class="field-group"><label for="birthPlace" data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label><input type="text" id="birthPlace" placeholder="City, Country" data-en-ph="City, Country" data-gu-ph="શહેર, દેશ"/></div>
             </div>
           </div>
         </fieldset>
@@ -522,46 +522,46 @@
         <div class="places-block">
             <div class="field-row">
               <div class="field-group">
-                <label data-en="Village / ancestral origin" data-gu="ગ્રામ">Village / ancestral origin</label>
-                <input type="text" id="villageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+                <label for="villageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ">Village / ancestral origin</label>
+                <input type="text" id="villageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" data-en-ph="e.g. Chikhli, Bardoli…" data-gu-ph="દા.ત. ચીખલી, બારડોલી…" autocomplete="off"/>
                 <span id="villageOrigin-hint" class="village-hint" hidden></span>
               </div>
               <div class="field-group">
-                <label data-en="Country emigrated to" data-gu="સ્થળાંતર">Country emigrated to</label>
+                <label for="countryEmigrated" data-en="Country emigrated to" data-gu="સ્થળાંતર">Country emigrated to</label>
                 <select id="countryEmigrated">
-                  <option value="">— select or type below —</option>
-                  <optgroup label="Bhakta family countries">
-                    <option value="India">India (stayed / returned)</option>
-                    <option value="Kenya">Kenya</option>
-                    <option value="Uganda">Uganda</option>
-                    <option value="Tanzania">Tanzania</option>
-                    <option value="Zambia">Zambia</option>
-                    <option value="Malawi">Malawi</option>
-                    <option value="Zimbabwe">Zimbabwe</option>
-                    <option value="Mozambique">Mozambique</option>
-                    <option value="South Africa">South Africa</option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="United States">United States</option>
-                    <option value="Canada">Canada</option>
-                    <option value="Australia">Australia</option>
-                    <option value="New Zealand">New Zealand</option>
+                  <option value="" data-en="— select or type below —" data-gu="— પસંદ કરો —">— select or type below —</option>
+                  <optgroup label="Bhakta family countries" data-en-label="Bhakta family countries" data-gu-label="ભક્ત પરિવારના દેશો">
+                    <option value="India" data-en="India (stayed / returned)" data-gu="ભારત (રહ્યા / પાછા ફર્યા)">India (stayed / returned)</option>
+                    <option value="Kenya" data-en="Kenya" data-gu="કેન્યા">Kenya</option>
+                    <option value="Uganda" data-en="Uganda" data-gu="યુગાન્ડા">Uganda</option>
+                    <option value="Tanzania" data-en="Tanzania" data-gu="ટાન્ઝાનિયા">Tanzania</option>
+                    <option value="Zambia" data-en="Zambia" data-gu="ઝામ્બિયા">Zambia</option>
+                    <option value="Malawi" data-en="Malawi" data-gu="મલાવી">Malawi</option>
+                    <option value="Zimbabwe" data-en="Zimbabwe" data-gu="ઝિમ્બાબ્વે">Zimbabwe</option>
+                    <option value="Mozambique" data-en="Mozambique" data-gu="મોઝામ્બિક">Mozambique</option>
+                    <option value="South Africa" data-en="South Africa" data-gu="દક્ષિણ આફ્રિકા">South Africa</option>
+                    <option value="United Kingdom" data-en="United Kingdom" data-gu="યુનાઇટેડ કિંગડમ">United Kingdom</option>
+                    <option value="United States" data-en="United States" data-gu="અમેરિકા">United States</option>
+                    <option value="Canada" data-en="Canada" data-gu="કેનેડા">Canada</option>
+                    <option value="Australia" data-en="Australia" data-gu="ઑસ્ટ્રેલિયા">Australia</option>
+                    <option value="New Zealand" data-en="New Zealand" data-gu="ન્યૂઝીલેન્ડ">New Zealand</option>
                   </optgroup>
-                  <optgroup label="Other">
-                    <option value="Myanmar">Myanmar (Burma)</option>
-                    <option value="Fiji">Fiji</option>
-                    <option value="Trinidad and Tobago">Trinidad and Tobago</option>
-                    <option value="Guyana">Guyana</option>
-                    <option value="Panama">Panama</option>
-                    <option value="Portugal">Portugal</option>
-                    <option value="Netherlands">Netherlands</option>
-                    <option value="Germany">Germany</option>
-                    <option value="France">France</option>
-                    <option value="Belgium">Belgium</option>
-                    <option value="Switzerland">Switzerland</option>
-                    <option value="UAE">UAE</option>
-                    <option value="Singapore">Singapore</option>
-                    <option value="Malaysia">Malaysia</option>
-                    <option value="Other">Other (add in notes)</option>
+                  <optgroup label="Other" data-en-label="Other" data-gu-label="અન્ય">
+                    <option value="Myanmar" data-en="Myanmar (Burma)" data-gu="મ્યાનમાર (બર્મા)">Myanmar (Burma)</option>
+                    <option value="Fiji" data-en="Fiji" data-gu="ફીજી">Fiji</option>
+                    <option value="Trinidad and Tobago" data-en="Trinidad and Tobago" data-gu="ત્રિનિદાદ અને ટોબેગો">Trinidad and Tobago</option>
+                    <option value="Guyana" data-en="Guyana" data-gu="ગયાના">Guyana</option>
+                    <option value="Panama" data-en="Panama" data-gu="પનામા">Panama</option>
+                    <option value="Portugal" data-en="Portugal" data-gu="પોર્ટુગલ">Portugal</option>
+                    <option value="Netherlands" data-en="Netherlands" data-gu="નેધરલેન્ડ્સ">Netherlands</option>
+                    <option value="Germany" data-en="Germany" data-gu="જર્મની">Germany</option>
+                    <option value="France" data-en="France" data-gu="ફ્રાન્સ">France</option>
+                    <option value="Belgium" data-en="Belgium" data-gu="બેલ્જિયમ">Belgium</option>
+                    <option value="Switzerland" data-en="Switzerland" data-gu="સ્વિટ્ઝર્લેન્ડ">Switzerland</option>
+                    <option value="UAE" data-en="UAE" data-gu="યુએઈ">UAE</option>
+                    <option value="Singapore" data-en="Singapore" data-gu="સિંગાપોર">Singapore</option>
+                    <option value="Malaysia" data-en="Malaysia" data-gu="મલેશિયા">Malaysia</option>
+                    <option value="Other" data-en="Other (add in notes)" data-gu="બીજો (નોંધમાં લખો)">Other (add in notes)</option>
                   </optgroup>
                 </select>
               </div>
@@ -569,11 +569,11 @@
             <div class="field-row" style="margin-top:.5rem">
               <div class="field-group">
                 <label for="currentLocation" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</label>
-                <input type="text" id="currentLocation" placeholder="City, Country — e.g. Leicester, UK" autocomplete="off"/>
+                <input type="text" id="currentLocation" placeholder="City, Country — e.g. Leicester, UK" data-en-ph="City, Country — e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
               </div>
               <div class="field-group">
                 <label for="pGotra" data-en="Gotra (if known)" data-gu="ગોત્ર (જો ખબર હોય)">Gotra (if known)</label>
-                <input type="text" id="pGotra" placeholder="Skip if unsure" autocomplete="off" list="gotra-list"/>
+                <input type="text" id="pGotra" placeholder="Skip if unsure" data-en-ph="Skip if unsure" data-gu-ph="ખબર ન હોય તો ખાલી રાખો" autocomplete="off" list="gotra-list"/>
                 <datalist id="gotra-list">
                   <option value="Kashyap"/><option value="Vasishtha"/><option value="Bharadwaj"/>
                   <option value="Atri"/><option value="Vishwamitra"/><option value="Jamadagni"/>
@@ -586,19 +586,19 @@
             </div>
         </div>
         <fieldset class="date-fieldset">
-          <legend data-en="Death" data-gu="અવસાન">Death <span class="legend-hint">(leave blank if living)</span></legend>
+          <legend><span data-en="Death" data-gu="અવસાન">Death</span> <span class="legend-hint" data-en="(leave blank if living)" data-gu="(જીવિત હોય તો ખાલી રાખો)">(leave blank if living)</span></legend>
           <div class="unknown-row"><label class="unknown-check"><input type="checkbox" id="dodUnknown" onchange="toggleHide('dodFields',this.checked)"/><span data-en="Deceased but date unknown" data-gu="અવસાન, તારીખ અજ્ઞાત">Deceased but date unknown</span></label></div>
           <div id="dodFields">
             <div class="field-row triple">
-              <div class="field-group"><label data-en="Day" data-gu="દિ.">Day</label><input type="number" id="dodDay" min="1" max="31" placeholder="DD"/></div>
-              <div class="field-group"><label data-en="Month" data-gu="મહિ.">Month</label>
-                <select id="dodMonth"><option value="">Month</option>
-                  <option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option>
-                  <option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option>
-                  <option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+              <div class="field-group"><label for="dodDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="dodDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
+              <div class="field-group"><label for="dodMonth" data-en="Month" data-gu="મહિ.">Month</label>
+                <select id="dodMonth"><option value="" data-en="Month" data-gu="મહિનો">Month</option>
+                  <option value="01" data-en="January" data-gu="જાન્યુઆરી">January</option><option value="02" data-en="February" data-gu="ફેબ્રુઆરી">February</option><option value="03" data-en="March" data-gu="માર્ચ">March</option><option value="04" data-en="April" data-gu="એપ્રિલ">April</option>
+                  <option value="05" data-en="May" data-gu="મે">May</option><option value="06" data-en="June" data-gu="જૂન">June</option><option value="07" data-en="July" data-gu="જુલાઈ">July</option><option value="08" data-en="August" data-gu="ઑગસ્ટ">August</option>
+                  <option value="09" data-en="September" data-gu="સપ્ટેમ્બર">September</option><option value="10" data-en="October" data-gu="ઑક્ટોબર">October</option><option value="11" data-en="November" data-gu="નવેમ્બર">November</option><option value="12" data-en="December" data-gu="ડિસેમ્બર">December</option>
                 </select>
               </div>
-              <div class="field-group"><label data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="dodYear" min="1800" max="2025" placeholder="YYYY"/></div>
+              <div class="field-group"><label for="dodYear" data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="dodYear" min="1800" max="2026" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
             </div>
           </div>
         </fieldset>
@@ -616,27 +616,27 @@
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
           <div class="field-row">
-            <div class="field-group"><label data-en="First name" data-gu="નામ">First name</label><input type="text" id="fatherFirst" placeholder="e.g. Ramesh"/></div>
-            <div class="field-group"><label data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="fatherLast" placeholder="e.g. Bhakta"/></div>
+            <div class="field-group"><label for="fatherFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="fatherFirst" placeholder="e.g. Ramesh" data-en-ph="e.g. Ramesh" data-gu-ph="દા.ત. રમેશ"/></div>
+            <div class="field-group"><label for="fatherLast" data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="fatherLast" placeholder="e.g. Bhakta" data-en-ph="e.g. Bhakta" data-gu-ph="દા.ત. ભક્ત"/></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="fatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-            <div class="field-group"><label for="fatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="fatherVillage" data-village placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="fatherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="fatherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
+            <div class="field-group"><label for="fatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="fatherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
           </div>
         </fieldset>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Mother" data-gu="માતા">Mother</legend>
           <div class="field-row">
-            <div class="field-group"><label data-en="First name" data-gu="નામ">First name</label><input type="text" id="motherFirst" placeholder="e.g. Lata"/></div>
-            <div class="field-group"><label data-en="Last name (married)" data-gu="અટક (લગ્ન)">Last name (married)</label><input type="text" id="motherLast" placeholder="e.g. Bhakta"/></div>
+            <div class="field-group"><label for="motherFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="motherFirst" placeholder="e.g. Lata" data-en-ph="e.g. Lata" data-gu-ph="દા.ત. લતા"/></div>
+            <div class="field-group"><label for="motherLast" data-en="Last name (married)" data-gu="અટક (લગ્ન)">Last name (married)</label><input type="text" id="motherLast" placeholder="e.g. Bhakta" data-en-ph="e.g. Bhakta" data-gu-ph="દા.ત. ભક્ત"/></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="motherMaiden" placeholder="Birth surname"/></div>
-            <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="motherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+            <div class="field-group"><label for="motherMaiden" data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="motherMaiden" placeholder="Birth surname" data-en-ph="Birth surname" data-gu-ph="જન્મ સમયની અટક"/></div>
+            <div class="field-group"><label for="motherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="motherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
           </div>
           <div class="field-row">
-            <div class="field-group"><label for="motherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="motherVillage" data-village placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="motherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="motherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
           </div>
         </fieldset>
 
@@ -663,7 +663,7 @@
         <div class="sub-label" data-en="Review &amp; save" data-gu="ચકાસો">Review &amp; save</div>
         <div class="field-group">
           <label for="pNotes" data-en="Notes, stories, occupation…" data-gu="નોંધ…">Notes, stories, occupation…</label>
-          <textarea id="pNotes" rows="3" placeholder="Anything extra you remember…"></textarea>
+          <textarea id="pNotes" rows="3" placeholder="Anything extra you remember…" data-en-ph="Anything extra you remember…" data-gu-ph="બીજું જે યાદ હોય…"></textarea>
         </div>
         <div class="person-summary" id="personSummary"></div>
         <div class="sub-nav save-nav">
@@ -705,7 +705,7 @@
   <div id="phase-submitting" class="phase" hidden>
     <div class="submitting-inner">
       <div class="spinner"></div>
-      <p id="submittingMsg">Sending entries…</p>
+      <p id="submittingMsg" role="status">Sending entries…</p>
     </div>
   </div>
 
@@ -725,12 +725,12 @@
 </main>
 
 <footer class="site-footer">
-  <p>Your information is stored privately and used only for this family tree.
-  <a href="viewer.html">View the family tree</a> ·
-  <a href="history.html" target="_blank" rel="noopener">Our history</a> ·
-  <a href="map.html">Family map</a> ·
-  <a href="PRIVACY.md" target="_blank" rel="noopener">Privacy notice</a> ·
-  <a href="mailto:bhakta.family.tree@gmail.com">Contact curator</a></p>
+  <p><span data-en="Your information is stored privately and used only for this family tree." data-gu="તમારી માહિતી ખાનગી રીતે સચવાય છે અને ફક્ત આ વંશવૃક્ષ માટે વપરાય છે.">Your information is stored privately and used only for this family tree.</span>
+  <a href="viewer.html" data-en="View the family tree" data-gu="વંશવૃક્ષ જુઓ">View the family tree</a> ·
+  <a href="history.html" target="_blank" rel="noopener" data-en="Our history" data-gu="આપણો ઇતિહાસ">Our history</a> ·
+  <a href="map.html" data-en="Family map" data-gu="કૌટુંબિક નકશો">Family map</a> ·
+  <a href="PRIVACY.md" target="_blank" rel="noopener" data-en="Privacy notice" data-gu="ગોપનીયતા">Privacy notice</a> ·
+  <a href="mailto:bhakta.family.tree@gmail.com" data-en="Contact curator" data-gu="સંચાલકનો સંપર્ક">Contact curator</a></p>
 </footer>
 
 <script src="js/kinterms.js"></script>

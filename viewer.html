@@ -11,7 +11,7 @@
 <script src="js/vendor/dagre.min.js"></script>
 <style>
 :root{--forest:#2D4A3E;--forest-l:#3D6254;--rust:#8B3A2A;--gold:#C8973A;
-  --surface:#FFFFFF;--forest-bg:#2D4A3E;--on-primary:#F5EFE0;--on-primary-soft:#A8B8A0;--on-accent:#FFFFFF;--on-secondary:#FFFFFF;
+  --surface:#FFFFFF;--forest-bg:#2D4A3E;--on-primary:#F5EFE0;--on-primary-soft:#A8B8A0;--on-accent:#1C1A14;--on-secondary:#FFFFFF;
   --parchment:#F5EFE0;--parchment-d:#E8DFC8;--ink:#1C1A14;--ink-soft:#4A4438;
   --mist:#A8B8A0;--radius:6px;--t:.15s ease}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -38,10 +38,10 @@ body{display:flex;flex-direction:column}
 .search-adv{position:absolute;right:3px;top:50%;transform:translateY(-50%);background:none;border:none;border-radius:4px;color:color-mix(in srgb,var(--on-primary) 75%,transparent);font-size:.85rem;padding:.12rem .4rem;cursor:pointer;display:flex;align-items:center;gap:2px}
 .search-adv:hover,.search-adv.active{background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary)}
 .search-adv .tb-count[hidden]{display:none}
-.search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.64rem;line-height:15px;text-align:center}
+.search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.75rem;line-height:15px;text-align:center}
 /* Secondary controls: View dropdown, Tools and site menus */
 .tb-view[hidden]{display:none!important}
-.tb-view{display:flex;align-items:center;gap:.35rem;font-size:.74rem;color:var(--on-primary-soft);white-space:nowrap}
+.tb-view{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
 .tb-menu{position:relative}
 .tb-icon{padding:.28rem .55rem}
 .tb-btn .tb-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle}
@@ -62,7 +62,7 @@ body{display:flex;flex-direction:column}
 .tb-select option{color:var(--ink);background:var(--surface)}
 .tb-select.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
 .tb-btn .tb-count[hidden]{display:none}
-.tb-btn .tb-count{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.68rem;line-height:16px;text-align:center}
+.tb-btn .tb-count{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.75rem;line-height:16px;text-align:center}
 .gen-label{font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
 #genSlider{flex:1;accent-color:var(--gold)}
 .add-link{font-size:.78rem;color:var(--gold);text-decoration:none;white-space:nowrap}
@@ -74,7 +74,9 @@ body{display:flex;flex-direction:column}
 svg#tree{width:100%;height:100%;display:block}
 
 /* Node styles */
-.node-g{cursor:pointer}
+.node-g{cursor:pointer;outline:none}
+.node-g:focus-visible rect{stroke:var(--rust);stroke-width:3}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .node-g rect{rx:7;stroke-width:.8}
 .node-g.confirmed rect{fill:var(--surface);stroke:var(--forest)}
 .node-g.stub rect{fill:var(--parchment);stroke:var(--mist);stroke-dasharray:5 3}
@@ -87,7 +89,7 @@ svg#tree{width:100%;height:100%;display:block}
 .tb-btn[hidden]{display:none}
 .node-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:11.5px;font-weight:500;fill:var(--ink);pointer-events:none}
 .node-sub{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:9.5px;fill:var(--ink-soft);pointer-events:none}
-.node-stub-label{font-size:9px;fill:var(--mist);font-style:italic;pointer-events:none}
+.node-stub-label{font-size:9px;fill:var(--ink-soft);font-style:italic;pointer-events:none}
 .stub-cta{font-size:8.5px;fill:var(--forest);text-decoration:underline;cursor:pointer}
 
 /* Edges */
@@ -104,24 +106,24 @@ svg#tree{width:100%;height:100%;display:block}
 .pd-row[hidden]{display:none}
 .pd-label{color:var(--ink-soft);white-space:nowrap}
 .pd-val{color:var(--ink);font-weight:500;text-align:right}
-.pd-badge{font-size:10px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
+.pd-badge{font-size:12px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
 .pd-stub{background:var(--parchment-d);color:var(--ink-soft)}
 .pd-deceased{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
 .pd-living{background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
 #panelClose{float:right;background:none;border:none;cursor:pointer;color:var(--ink-soft);font-size:14px;line-height:1;margin:-8px -10px 0 0;padding:8px 10px}
-.pd-notes{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d);font-size:11.5px;line-height:1.45;color:var(--ink-soft);white-space:pre-line;max-height:140px;overflow-y:auto}
-.pd-locked{margin-top:8px;font-size:10.5px;color:var(--mist)}
+.pd-notes{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d);font-size:12px;line-height:1.45;color:var(--ink-soft);white-space:pre-line;max-height:140px;overflow-y:auto}
+.pd-locked{margin-top:8px;font-size:12px;color:var(--ink-soft)}
 .pd-locked button{font:inherit;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
-.pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:11px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
-.pd-stub-note{margin-top:8px;font-size:11.5px;line-height:1.45;color:var(--ink-soft)}
+.pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:12px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
+.pd-stub-note{margin-top:8px;font-size:12px;line-height:1.45;color:var(--ink-soft)}
 .pd-family{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d)}
 .pd-family:empty{display:none}
 .pf-row{margin-top:5px}
-.pf-label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mist);margin-bottom:2px}
-.pf-chip{font:inherit;font-size:11.5px;background:var(--parchment);border:1px solid var(--parchment-d);border-radius:12px;padding:2px 8px;margin:2px 4px 2px 0;color:var(--ink);cursor:pointer}
+.pf-label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:2px}
+.pf-chip{font:inherit;font-size:12px;background:var(--parchment);border:1px solid var(--parchment-d);border-radius:12px;padding:2px 8px;margin:2px 4px 2px 0;color:var(--ink);cursor:pointer}
 .pf-chip:hover{border-color:var(--forest);color:var(--forest)}
 .pf-chip.is-stub{border-style:dashed;color:var(--ink-soft)}
-.pd-rel-btn{display:block;width:100%;margin-top:10px;font:inherit;font-size:11px;background:none;border:1px solid var(--parchment-d);border-radius:var(--radius);padding:4px;color:var(--ink-soft);cursor:pointer}
+.pd-rel-btn{display:block;width:100%;margin-top:10px;font:inherit;font-size:12px;background:none;border:1px solid var(--parchment-d);border-radius:var(--radius);padding:4px;color:var(--ink-soft);cursor:pointer}
 .pd-rel-btn:hover{border-color:var(--gold);color:var(--ink)}
 .pd-add-btn:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
 
@@ -131,7 +133,7 @@ svg#tree{width:100%;height:100%;display:block}
 .zoom-btn:hover{border-color:var(--forest);color:var(--forest)}
 
 /* Legend */
-.legend{position:absolute;bottom:16px;left:16px;background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:8px 12px;font-size:11px;color:var(--ink-soft);z-index:10}
+.legend{position:absolute;bottom:16px;left:16px;background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--ink-soft);z-index:10}
 .leg-row{display:flex;align-items:center;gap:6px;margin-top:4px}
 .leg-swatch{width:18px;height:10px;border-radius:2px}
 .leg-line{width:18px;height:0;border-bottom:2px solid}
@@ -147,14 +149,14 @@ svg#tree{width:100%;height:100%;display:block}
 .hp-intro{margin-bottom:1rem;line-height:1.6;font-size:13px}
 .hp-intro strong{color:var(--forest)}
 .hp-section{margin-bottom:1.1rem}
-.hp-section-title{font-size:.68rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:.5px solid var(--parchment-d)}
+.hp-section-title{font-size:.75rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:.5px solid var(--parchment-d)}
 .hp-fact-row{display:flex;justify-content:space-between;gap:.5rem;padding:.3rem 0;border-bottom:.5px solid var(--parchment-d);font-size:12px}
 .hp-fact-row:last-child{border-bottom:none}
-.hp-fact-row span{color:var(--mist)}
+.hp-fact-row span{color:var(--ink-soft)}
 .hp-fact-row strong{color:var(--ink);text-align:right}
 .hp-timeline{display:flex;flex-direction:column;gap:.4rem}
 .hp-tl-row{display:grid;grid-template-columns:52px 1fr;gap:.5rem;font-size:12px}
-.hp-tl-date{color:var(--gold);font-weight:500;font-size:11px;padding-top:.05rem}
+.hp-tl-date{color:var(--gold);font-weight:500;font-size:12px;padding-top:.05rem}
 .hp-text{font-size:12px;line-height:1.6;color:var(--ink-soft)}
 .hp-text strong{color:var(--ink)}
 .hp-full-link{display:block;margin-top:1rem;background:var(--forest-bg);color:var(--on-primary);text-align:center;text-decoration:none;border-radius:5px;padding:.5rem .8rem;font-size:12px;font-weight:500;transition:background .15s}
@@ -181,11 +183,11 @@ svg#tree{width:100%;height:100%;display:block}
 .cp-list{display:flex;flex-direction:column;gap:.5rem}
 .cp-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--parchment-d);border-radius:var(--radius);cursor:pointer;background:var(--parchment);transition:border-color .15s,background .15s}
 .cp-item:hover{border-color:var(--gold);background:var(--surface)}
-.cp-rank{width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-accent);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cp-rank{width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-accent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .cp-info{flex:1;min-width:0}
 .cp-name{font-size:.85rem;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cp-meta{font-size:.72rem;color:var(--mist);margin-top:1px}
-.cp-count{font-size:.72rem;color:var(--forest);font-weight:600;white-space:nowrap}
+.cp-meta{font-size:.75rem;color:var(--ink-soft);margin-top:1px}
+.cp-count{font-size:.75rem;color:var(--forest);font-weight:600;white-space:nowrap}
 .connectors-toggle-btn{position:absolute;bottom:16px;right:60px;background:var(--gold);color:var(--on-accent);border:none;border-radius:var(--radius);padding:.42rem .9rem;font-size:.78rem;cursor:pointer;z-index:10;transition:background .15s;font-family:'Inter','Noto Sans Gujarati',sans-serif}
 .connectors-toggle-btn:hover{background:color-mix(in srgb,var(--gold) 85%,#000)}
 
@@ -194,7 +196,7 @@ svg#tree{width:100%;height:100%;display:block}
 .search-panel.hidden{transform:translateX(310px);box-shadow:none}
 .sp-body{padding:.9rem 1rem;overflow-y:auto;flex:1;font-size:12.5px;color:var(--ink-soft)}
 .sp-field{display:flex;flex-direction:column;gap:3px;margin-bottom:.65rem}
-.sp-field label,.sp-label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.sp-field label,.sp-label{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
 .sp-field input,.sp-field select{width:100%;font:inherit;font-size:.82rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.34rem .5rem;outline:none}
 .sp-field input:focus,.sp-field select:focus{border-color:var(--forest);background:var(--surface)}
 .sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
@@ -205,7 +207,7 @@ svg#tree{width:100%;height:100%;display:block}
 .sp-seg label:first-child span{border-left:none}
 .sp-seg.two{grid-template-columns:1fr 1fr}
 .sp-check input[type=radio]:disabled + span{opacity:.45}
-.ex-count{color:var(--mist);font-size:.72rem}
+.ex-count{color:var(--ink-soft);font-size:.75rem}
 .sp-field .sp-check{text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-soft);font-size:.8rem}
 .sp-field .sp-check input{width:auto;flex:none;margin:0}
 .ex-title{width:100%;font:inherit;font-size:.82rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.34rem .5rem;outline:none;margin:-.1rem 0 .55rem}
@@ -215,7 +217,7 @@ svg#tree{width:100%;height:100%;display:block}
 .sp-actions .primary:hover{background:var(--forest-l)}
 .sp-seg input:checked + span{background:var(--forest-bg);color:var(--on-primary);font-weight:500}
 .sp-seg input:focus-visible + span{outline:2px solid var(--gold);outline-offset:-2px}
-.sp-hint{font-size:.7rem;color:var(--mist);font-style:italic}
+.sp-hint{font-size:.75rem;color:var(--ink-soft);font-style:italic}
 .sp-check{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-soft);margin-bottom:.4rem;cursor:pointer}
 .sp-check input{accent-color:var(--forest)}
 .sp-actions{display:flex;gap:.5rem;margin:.3rem 0 .9rem}
@@ -226,8 +228,8 @@ svg#tree{width:100%;height:100%;display:block}
 .sp-item{display:block;width:100%;text-align:left;font:inherit;padding:.45rem .6rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--parchment);cursor:pointer;color:inherit}
 .sp-item:hover{border-color:var(--gold);background:var(--surface)}
 .sp-item .n{font-size:.84rem;font-weight:500;color:var(--ink)}
-.sp-item .m{font-size:.72rem;color:var(--ink-soft);margin-top:1px}
-.sp-empty{font-size:.78rem;color:var(--mist)}
+.sp-item .m{font-size:.75rem;color:var(--ink-soft);margin-top:1px}
+.sp-empty{font-size:.78rem;color:var(--ink-soft)}
 
 /* "Are we related?" panel (reuses the search-panel frame) */
 .rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
@@ -237,16 +239,16 @@ svg#tree{width:100%;height:100%;display:block}
 .ta-list[hidden]{display:none}
 .ta-item{padding:.4rem .55rem;border-radius:6px;cursor:pointer;line-height:1.3}
 .ta-item .n{font-size:.84rem;color:var(--ink);font-weight:500}
-.ta-item .m{font-size:.7rem;color:var(--ink-soft)}
+.ta-item .m{font-size:.75rem;color:var(--ink-soft)}
 .ta-item mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px;padding:0 1px}
 .ta-item.active,.ta-item:hover{background:color-mix(in srgb,var(--forest) 10%,var(--surface))}
-.ta-empty{padding:.45rem .55rem;font-size:.76rem;color:var(--mist)}
-.rel-pick label{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
+.ta-empty{padding:.45rem .55rem;font-size:.76rem;color:var(--ink-soft)}
+.rel-pick label{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--forest)}
 .rel-pick input{width:100%;font:inherit;font-size:.84rem;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-d);border-radius:var(--radius);padding:.38rem .55rem;outline:none}
 .rel-pick input:focus{border-color:var(--forest);background:var(--surface)}
 .rel-choices{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.2rem}
-.rel-choices button{font:inherit;font-size:.74rem;padding:.2rem .5rem;border-radius:12px;border:1px solid var(--gold);background:var(--surface);color:var(--ink);cursor:pointer}
-.rel-err{font-size:.74rem;color:var(--rust)}
+.rel-choices button{font:inherit;font-size:.75rem;padding:.2rem .5rem;border-radius:12px;border:1px solid var(--gold);background:var(--surface);color:var(--ink);cursor:pointer}
+.rel-err{font-size:.75rem;color:var(--rust)}
 .rel-actions{display:flex;gap:.5rem;margin:.4rem 0 .9rem}
 .rel-actions .primary{background:var(--forest-bg);color:var(--on-primary);border-color:var(--forest-bg)}
 .rel-actions .primary:hover{background:var(--forest-l)}
@@ -255,19 +257,19 @@ svg#tree{width:100%;height:100%;display:block}
 .rel-head b{color:var(--forest);font-weight:600}
 .rel-gu{font-size:.8rem;color:var(--ink-soft);margin-top:.25rem}
 .rel-gu b{color:var(--gold);font-weight:600}
-.rel-kind{display:inline-block;font-size:.68rem;padding:1px 8px;border-radius:10px;margin-top:.45rem;background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
+.rel-kind{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:10px;margin-top:.45rem;background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
 .rel-kind.none{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
 .rel-note{font-size:.78rem;line-height:1.5;margin-top:.5rem;color:var(--ink-soft)}
 .rel-steps{list-style:none;margin:.7rem 0 .2rem;padding:0;border-left:2px solid var(--gold);margin-left:.4rem}
 .rel-steps li{position:relative;padding:.18rem 0 .18rem .75rem;font-size:.8rem}
 .rel-steps li::before{content:'';position:absolute;left:-5px;top:.55rem;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--gold)}
-.rel-steps .rel-w{color:var(--mist);font-size:.72rem}
+.rel-steps .rel-w{color:var(--ink-soft);font-size:.75rem}
 .rel-steps button{font:inherit;background:none;border:none;padding:0;color:var(--forest);font-weight:500;cursor:pointer;text-align:left}
 .rel-steps button:hover{text-decoration:underline}
 #relChip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;background:var(--forest-bg);color:var(--on-primary);border-radius:20px;padding:.35rem .5rem .35rem .9rem;font-size:.78rem;display:flex;align-items:center;gap:.6rem;box-shadow:0 2px 10px rgba(0,0,0,.15);max-width:calc(100% - 24px)}
 #relChip[hidden]{display:none}
 #relChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#relChip button{font:inherit;font-size:.74rem;border:none;border-radius:14px;padding:.2rem .65rem;background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary);cursor:pointer;white-space:nowrap}
+#relChip button{font:inherit;font-size:.75rem;border:none;border-radius:14px;padding:.2rem .65rem;background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary);cursor:pointer;white-space:nowrap}
 
 /* Toast */
 #toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--forest-bg) 92%,transparent);color:var(--on-primary);padding:6px 14px;border-radius:20px;font-size:12px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -307,8 +309,8 @@ svg#tree{width:100%;height:100%;display:block}
   .search-panel.hidden{transform:translateX(100vw)}
   .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
-  .history-toggle-btn{bottom:16px;left:16px;font-size:.72rem;padding:.36rem .7rem}
-  .connectors-toggle-btn{bottom:16px;right:16px;font-size:.72rem;padding:.36rem .7rem}
+  .history-toggle-btn{bottom:16px;left:16px;font-size:.75rem;padding:.36rem .7rem}
+  .connectors-toggle-btn{bottom:16px;right:16px;font-size:.75rem;padding:.36rem .7rem}
   .zoom-btns{bottom:64px}
   .search-adv{padding:.4rem .55rem}
   #panelClose{font-size:18px}
@@ -375,9 +377,9 @@ svg#tree{width:100%;height:100%;display:block}
 
 <!-- Canvas -->
 <div id="canvas">
-  <svg id="tree"><g id="root"></g></svg>
+  <svg id="tree" role="group" aria-label="Family tree" data-en-label="Family tree. Use the arrow keys to move and Enter to open a person." data-gu-label="વંશવૃક્ષ. ખસવા માટે તીર કી અને વ્યક્તિ ખોલવા Enter દબાવો."><g id="root"></g></svg>
   <div id="panel" class="hidden">
-    <button id="panelClose" onclick="closePanel()" aria-label="Close">✕</button>
+    <button id="panelClose" onclick="closePanel()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     <h3 id="pdName"></h3>
     <div id="pdBadge"></div>
     <div class="pd-stub-note" id="pdStubNote" hidden></div>
@@ -401,41 +403,41 @@ svg#tree{width:100%;height:100%;display:block}
   <!-- History panel -->
   <div id="historyPanel" class="history-panel hidden">
     <div class="hp-header">
-      <div class="hp-title">❧ Our Family History</div>
-      <button class="hp-close" onclick="closeHistory()" aria-label="Close">✕</button>
+      <div class="hp-title">❧ <span data-en="Our Family History" data-gu="આપણા પરિવારનો ઇતિહાસ">Our Family History</span></div>
+      <button class="hp-close" onclick="closeHistory()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     </div>
     <div class="hp-body">
-      <p class="hp-intro">The Bhakta family belongs to the <strong>Bhakta (Ramkabir)</strong> branch of the Leuva Patidar — a community whose journey spans Central Asia, the Indian subcontinent, East Africa, and the modern diaspora.</p>
+      <p class="hp-intro" data-en="The Bhakta family belongs to the Bhakta (Ramkabir) branch of the Leuva Patidar — a community whose journey spans Central Asia, the Indian subcontinent, East Africa, and the modern diaspora." data-gu="ભક્ત પરિવાર લેઉવા પાટીદારની ભક્ત (રામકબીર) શાખાનો છે. આ સમાજની સફર મધ્ય એશિયા, ભારતીય ઉપખંડ, પૂર્વ આફ્રિકા અને આજે દુનિયાભરમાં ફેલાયેલી છે.">The Bhakta family belongs to the Bhakta (Ramkabir) branch of the Leuva Patidar — a community whose journey spans Central Asia, the Indian subcontinent, East Africa, and the modern diaspora.</p>
 
       <div class="hp-section">
-        <div class="hp-section-title">Our branch</div>
-        <div class="hp-fact-row"><span>Sub-group</span><strong>Bhakta (Ramkabir)</strong></div>
-        <div class="hp-fact-row"><span>Lineage</span><strong>Leuva Patel · Suryavanshi</strong></div>
-        <div class="hp-fact-row"><span>Heartland</span><strong>Surat / Navsari, South Gujarat</strong></div>
-        <div class="hp-fact-row"><span>Language</span><strong>Gujarati</strong></div>
+        <div class="hp-section-title" data-en="Our branch" data-gu="આપણી શાખા">Our branch</div>
+        <div class="hp-fact-row"><span data-en="Sub-group" data-gu="પેટા જૂથ">Sub-group</span><strong data-en="Bhakta (Ramkabir)" data-gu="ભક્ત (રામકબીર)">Bhakta (Ramkabir)</strong></div>
+        <div class="hp-fact-row"><span data-en="Lineage" data-gu="વંશ">Lineage</span><strong data-en="Leuva Patel · Suryavanshi" data-gu="લેઉવા પટેલ · સૂર્યવંશી">Leuva Patel · Suryavanshi</strong></div>
+        <div class="hp-fact-row"><span data-en="Heartland" data-gu="મૂળ વિસ્તાર">Heartland</span><strong data-en="Surat / Navsari, South Gujarat" data-gu="સુરત / નવસારી, દક્ષિણ ગુજરાત">Surat / Navsari, South Gujarat</strong></div>
+        <div class="hp-fact-row"><span data-en="Language" data-gu="ભાષા">Language</span><strong data-en="Gujarati" data-gu="ગુજરાતી">Gujarati</strong></div>
       </div>
 
       <div class="hp-section">
-        <div class="hp-section-title">Key migrations</div>
+        <div class="hp-section-title" data-en="Key migrations" data-gu="મુખ્ય સ્થળાંતરો">Key migrations</div>
         <div class="hp-timeline">
-          <div class="hp-tl-row"><span class="hp-tl-date">~1093 AD</span><span>Kanbis arrive in Gujarat, invited by King Siddharaj</span></div>
-          <div class="hp-tl-row"><span class="hp-tl-date">~1830</span><span>Leuvas move south to Surat via Champaner</span></div>
-          <div class="hp-tl-row"><span class="hp-tl-date">1900s</span><span>Patidars migrate to East African British colonies</span></div>
-          <div class="hp-tl-row"><span class="hp-tl-date">Post-1960s</span><span>Second migration — UK, USA, Canada, and beyond</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="~1093 AD" data-gu="ઈ.સ. ~૧૦૯૩">~1093 AD</span><span data-en="Kanbis arrive in Gujarat, invited by King Siddharaj" data-gu="રાજા સિદ્ધરાજના આમંત્રણથી કણબીઓ ગુજરાતમાં આવ્યા">Kanbis arrive in Gujarat, invited by King Siddharaj</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="~1830" data-gu="~૧૮૩૦">~1830</span><span data-en="Leuvas move south to Surat via Champaner" data-gu="લેઉવાઓ ચાંપાનેર થઈને દક્ષિણમાં સુરત આવ્યા">Leuvas move south to Surat via Champaner</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="1900s" data-gu="૧૯૦૦નો દાયકો">1900s</span><span data-en="Patidars migrate to East African British colonies" data-gu="પાટીદારો પૂર્વ આફ્રિકાની બ્રિટિશ વસાહતોમાં ગયા">Patidars migrate to East African British colonies</span></div>
+          <div class="hp-tl-row"><span class="hp-tl-date" data-en="Post-1960s" data-gu="૧૯૬૦ પછી">Post-1960s</span><span data-en="Second migration — UK, USA, Canada, and beyond" data-gu="બીજું સ્થળાંતર — યુકે, યુએસએ, કેનેડા અને અન્ય દેશો">Second migration — UK, USA, Canada, and beyond</span></div>
         </div>
       </div>
 
       <div class="hp-section">
-        <div class="hp-section-title">East Africa</div>
-        <p class="hp-text">From the early 1900s, Patidar families settled across <strong>Kenya, Uganda, Tanzania, Zambia, Malawi, Zimbabwe, Mozambique,</strong> and <strong>South Africa</strong> — developing farming and retail sectors under British colonial rule. Many Bhakta family members made this journey, creating the trans-generational family this tree captures.</p>
+        <div class="hp-section-title" data-en="East Africa" data-gu="પૂર્વ આફ્રિકા">East Africa</div>
+        <p class="hp-text" data-en="From the early 1900s, Patidar families settled across Kenya, Uganda, Tanzania, Zambia, Malawi, Zimbabwe, Mozambique, and South Africa — developing farming and retail sectors under British colonial rule. Many Bhakta family members made this journey, creating the trans-generational family this tree captures." data-gu="૧૯૦૦ના દાયકાની શરૂઆતથી પાટીદાર પરિવારો કેન્યા, યુગાન્ડા, ટાન્ઝાનિયા, ઝામ્બિયા, મલાવી, ઝિમ્બાબ્વે, મોઝામ્બિક અને દક્ષિણ આફ્રિકામાં વસ્યા અને બ્રિટિશ શાસન હેઠળ ખેતી અને વેપાર વિકસાવ્યા. ભક્ત પરિવારના ઘણા સભ્યોએ આ સફર કરી, અને આ વૃક્ષ તેમની પેઢીઓને જોડે છે.">From the early 1900s, Patidar families settled across Kenya, Uganda, Tanzania, Zambia, Malawi, Zimbabwe, Mozambique, and South Africa — developing farming and retail sectors under British colonial rule. Many Bhakta family members made this journey, creating the trans-generational family this tree captures.</p>
       </div>
 
       <div class="hp-section">
-        <div class="hp-section-title">South Gujarat — 243 villages</div>
-        <p class="hp-text">The Leuva Patidar heartland spans the Surat, Navsari, Valsad, and Tapi districts of South Gujarat. The tree covers all 243 known Leuva Patidar villages in this region — if a node shows a village of origin, it links directly to this heritage.</p>
+        <div class="hp-section-title" data-en="South Gujarat — 243 villages" data-gu="દક્ષિણ ગુજરાત — ૨૪૩ ગામ">South Gujarat — 243 villages</div>
+        <p class="hp-text" data-en="The Leuva Patidar heartland spans the Surat, Navsari, Valsad, and Tapi districts of South Gujarat. The tree covers all 243 known Leuva Patidar villages in this region — if a node shows a village of origin, it links directly to this heritage." data-gu="લેઉવા પાટીદારનો મૂળ વિસ્તાર દક્ષિણ ગુજરાતના સુરત, નવસારી, વલસાડ અને તાપી જિલ્લાઓમાં છે. આ વૃક્ષમાં આ વિસ્તારનાં લેઉવા પાટીદારનાં બધાં ૨૪૩ જાણીતાં ગામ છે. કોઈ વ્યક્તિના ખાનામાં મૂળ ગામ લખેલું હોય, તો તે આ વારસા સાથે જોડાય છે.">The Leuva Patidar heartland spans the Surat, Navsari, Valsad, and Tapi districts of South Gujarat. The tree covers all 243 known Leuva Patidar villages in this region — if a node shows a village of origin, it links directly to this heritage.</p>
       </div>
 
-      <a class="hp-full-link" href="history.html" target="_blank" rel="noopener">
+      <a class="hp-full-link" href="history.html" target="_blank" rel="noopener" data-en="Read the full family history →" data-gu="પરિવારનો પૂરો ઇતિહાસ વાંચો (અંગ્રેજીમાં) →">
         Read the full family history →
       </a>
     </div>
@@ -445,10 +447,10 @@ svg#tree{width:100%;height:100%;display:block}
   <div id="connectorsPanel" class="connectors-panel hidden">
     <div class="cp-header">
       <div class="cp-title">★ <span data-en="Key Connectors" data-gu="મુખ્ય જોડાણો">Key Connectors</span></div>
-      <button class="cp-close" onclick="closeConnectors()" aria-label="Close">✕</button>
+      <button class="cp-close" onclick="closeConnectors()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     </div>
     <div class="cp-body">
-      <p class="cp-intro">The most-connected people in the tree — usually elders whose children, grandchildren, and spouse are all documented. A good place to start exploring.</p>
+      <p class="cp-intro" data-en="The most-connected people in the tree — usually elders whose children, grandchildren, and spouse are all documented. A good place to start exploring." data-gu="વૃક્ષમાં સૌથી વધુ જોડાણો ધરાવતી વ્યક્તિઓ — મોટે ભાગે એવા વડીલો જેમનાં સંતાનો, પૌત્ર-પૌત્રીઓ અને જીવનસાથી બધાં નોંધાયેલાં છે. વૃક્ષ જોવાની શરૂઆત કરવા માટે સારી જગ્યા.">The most-connected people in the tree — usually elders whose children, grandchildren, and spouse are all documented. A good place to start exploring.</p>
       <div class="cp-list" id="cpList"></div>
     </div>
   </div>
@@ -457,7 +459,7 @@ svg#tree{width:100%;height:100%;display:block}
   <div id="relPanel" class="search-panel hidden" aria-label="Are we related?">
     <div class="cp-header">
       <div class="cp-title">⚭ <span data-en="Are we related?" data-gu="શું આપણે સગાં છીએ?">Are we related?</span></div>
-      <button class="cp-close" onclick="closeRelated()" aria-label="Close">✕</button>
+      <button class="cp-close" onclick="closeRelated()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     </div>
     <div class="sp-body">
       <p class="rel-intro" data-en="Pick two people to see whether — and how — they're connected in the tree." data-gu="બે વ્યક્તિ પસંદ કરો અને જુઓ કે તેઓ સગાં છે કે નહીં — અને કેવી રીતે.">Pick two people to see whether — and how — they're connected in the tree.</p>
@@ -483,7 +485,7 @@ svg#tree{width:100%;height:100%;display:block}
   <div id="exportPanel" class="search-panel hidden" aria-label="Download or print">
     <div class="cp-header">
       <div class="cp-title">↓ <span data-en="Download or print" data-gu="ડાઉનલોડ કે છાપો">Download or print</span></div>
-      <button class="cp-close" onclick="closeExport()" aria-label="Close">✕</button>
+      <button class="cp-close" onclick="closeExport()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     </div>
     <div class="sp-body">
       <div class="sp-field">
@@ -514,18 +516,18 @@ svg#tree{width:100%;height:100%;display:block}
       </div>
     </div>
   </div>
-  <div id="relChip" hidden><span id="relChipText"></span><button onclick="clearRelPath()">✕ Show whole tree</button></div>
+  <div id="relChip" hidden><span id="relChipText"></span><button onclick="clearRelPath()">✕ <span data-en="Show whole tree" data-gu="આખું વૃક્ષ બતાવો">Show whole tree</span></button></div>
 
   <!-- Advanced search panel -->
   <div id="searchPanel" class="search-panel hidden" aria-label="Advanced search">
     <div class="cp-header">
       <div class="cp-title">⚲ <span data-en="More filters" data-gu="વધુ ફિલ્ટર">More filters</span></div>
-      <button class="cp-close" onclick="closeAdvanced()" aria-label="Close">✕</button>
+      <button class="cp-close" onclick="closeAdvanced()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     </div>
     <div class="sp-body">
       <div class="sp-field">
         <label for="advName"><span data-en="Name" data-gu="નામ">Name</span></label>
-        <input type="text" id="advName" placeholder="Any part of a name" oninput="onAdvancedInput()"/>
+        <input type="text" id="advName" placeholder="Any part of a name" data-en-ph="Any part of a name" data-gu-ph="નામનો કોઈ પણ ભાગ" oninput="onAdvancedInput()"/>
       </div>
       <div class="sp-field">
         <span class="sp-label" id="advStatusLabel" data-en="Dead or alive" data-gu="જીવિત કે સ્વર્ગસ્થ">Dead or alive</span>
@@ -541,8 +543,8 @@ svg#tree{width:100%;height:100%;display:block}
       </div>
       <div class="sp-field">
         <label for="advLocation"><span data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</span></label>
-        <input type="text" id="advLocation" placeholder="City or country, e.g. Leicester" oninput="onAdvancedInput()"/>
-        <span class="sp-hint">Uses the country emigrated to when no current location was given.</span>
+        <input type="text" id="advLocation" placeholder="City or country, e.g. Leicester" data-en-ph="City or country, e.g. Leicester" data-gu-ph="શહેર કે દેશ, દા.ત. લેસ્ટર" oninput="onAdvancedInput()"/>
+        <span class="sp-hint" data-en="Uses the country emigrated to when no current location was given." data-gu="હાલનું સ્થળ ન આપ્યું હોય તો સ્થળાંતરનો દેશ વપરાય છે.">Uses the country emigrated to when no current location was given.</span>
       </div>
       <div class="sp-field">
         <label for="advCountry"><span data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span></label>
@@ -551,16 +553,16 @@ svg#tree{width:100%;height:100%;display:block}
       <div class="sp-field">
         <span class="sp-label" data-en="Age" data-gu="ઉંમર">Age</span>
         <div class="sp-pair">
-          <input type="number" id="advAgeMin" min="0" max="130" placeholder="From" aria-label="Minimum age" oninput="onAdvancedInput()"/>
-          <input type="number" id="advAgeMax" min="0" max="130" placeholder="To" aria-label="Maximum age" oninput="onAdvancedInput()"/>
+          <input type="number" id="advAgeMin" min="0" max="130" placeholder="From" data-en-ph="From" data-gu-ph="થી" aria-label="Minimum age" data-en-label="Minimum age" data-gu-label="ઓછામાં ઓછી ઉંમર" oninput="onAdvancedInput()"/>
+          <input type="number" id="advAgeMax" min="0" max="130" placeholder="To" data-en-ph="To" data-gu-ph="સુધી" aria-label="Maximum age" data-en-label="Maximum age" data-gu-label="વધુમાં વધુ ઉંમર" oninput="onAdvancedInput()"/>
         </div>
-        <span class="sp-hint">Age today, or age at death for those who have passed.</span>
+        <span class="sp-hint" data-en="Age today, or age at death for those who have passed." data-gu="આજની ઉંમર, અથવા સ્વર્ગસ્થ માટે અવસાન સમયની ઉંમર.">Age today, or age at death for those who have passed.</span>
       </div>
       <div class="sp-field">
         <span class="sp-label" data-en="Born between" data-gu="જન્મ વર્ષ વચ્ચે">Born between</span>
         <div class="sp-pair">
-          <input type="number" id="advBornFrom" min="1700" max="2100" placeholder="Year" aria-label="Born from year" oninput="onAdvancedInput()"/>
-          <input type="number" id="advBornTo" min="1700" max="2100" placeholder="Year" aria-label="Born to year" oninput="onAdvancedInput()"/>
+          <input type="number" id="advBornFrom" min="1700" max="2100" placeholder="Year" data-en-ph="Year" data-gu-ph="વર્ષ" aria-label="Born from year" data-en-label="Born from year" data-gu-label="આ વર્ષથી જન્મેલા" oninput="onAdvancedInput()"/>
+          <input type="number" id="advBornTo" min="1700" max="2100" placeholder="Year" data-en-ph="Year" data-gu-ph="વર્ષ" aria-label="Born to year" data-en-label="Born to year" data-gu-label="આ વર્ષ સુધી જન્મેલા" oninput="onAdvancedInput()"/>
         </div>
       </div>
       <div class="sp-field">
@@ -580,11 +582,11 @@ svg#tree{width:100%;height:100%;display:block}
   </div>
 
   <button class="history-toggle-btn" onclick="toggleHistory()" title="Our Family History">❧ <span data-en="History" data-gu="ઇતિહાસ">History</span></button>
-  <button class="connectors-toggle-btn" onclick="toggleConnectors()" title="Key Connectors">★ <span data-en="Connectors" data-gu="મુખ્ય જોડાણો">Connectors</span></button>
+  <button class="connectors-toggle-btn" onclick="toggleConnectors()" title="Key Connectors" data-en-title="Key Connectors" data-gu-title="મુખ્ય જોડાણો">★ <span data-en="Connectors" data-gu="મુખ્ય જોડાણો">Connectors</span></button>
   <div class="zoom-btns">
-    <button class="zoom-btn" onclick="zoomBy(1.25)" title="Zoom in">+</button>
-    <button class="zoom-btn" onclick="zoomBy(0.8)"  title="Zoom out">−</button>
-    <button class="zoom-btn" onclick="resetView()"  title="Reset">⌖</button>
+    <button class="zoom-btn" onclick="zoomBy(1.25)" title="Zoom in" data-en-title="Zoom in" data-gu-title="મોટું કરો">+</button>
+    <button class="zoom-btn" onclick="zoomBy(0.8)"  title="Zoom out" data-en-title="Zoom out" data-gu-title="નાનું કરો">−</button>
+    <button class="zoom-btn" onclick="resetView()"  title="Reset" data-en-title="Reset" data-gu-title="ફરી ગોઠવો">⌖</button>
   </div>
   <div class="legend">
     <div class="leg-row"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
@@ -1506,6 +1508,7 @@ function nodeTextLines(n, stubText) {
 function render() {
   updateViewOptions();   // its labels name the selected person
   const svgEl = document.getElementById('tree');
+  const hadKeyboard = svgEl.contains(document.activeElement);   // the boxes are drawn again below
   svgEl.innerHTML = '';
 
   // Re-attach zoom to fresh SVG (zoom object and transform are preserved)
@@ -1530,6 +1533,7 @@ function render() {
 
   // Draw nodes
   const nodeGroup = root.append('g').attr('class','nodes');
+  const tabStop = [focusNodeId, keyNodeId].find(id => id && dGraph.node(id)) || (layoutNodes[0] || {}).id;
   layoutNodes.forEach(n => {
     const dn = dGraph.node(n.id);
     if (!dn) return;
@@ -1544,6 +1548,10 @@ function render() {
     const g = nodeGroup.append('g').attr('class', cls)
       .attr('data-id', n.id)
       .attr('transform', `translate(${x - NODE_W/2},${y - NODE_H/2})`)
+      .attr('role', 'button')
+      .attr('tabindex', n.id === tabStop ? 0 : -1)
+      .attr('aria-pressed', isFocused)
+      .attr('aria-label', [nameOf(n, '?'), subLabel(n), n.is_stub && T('needs details', 'વિગત બાકી')].filter(Boolean).join(', '))
       .on('click', ev => { ev.stopPropagation(); onNodeClick(n); });
     if (arrangeMode && layoutArranged) attachDrag(g);
 
@@ -1571,7 +1579,60 @@ function render() {
   // Click on canvas to defocus
   d3.select(svgEl).on('click', () => { focusNodeId = null; render(); });
   centerGraph();
+  if (hadKeyboard) nodeBox(tabStop)?.focus({ preventScroll: true });
 }
+
+// ── Tree by keyboard ──────────────────────────────────────────
+// Tab reaches one box. The arrow keys go from box to box, Enter or Space opens
+// the person, and Escape closes the panel.
+let keyNodeId = null;
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+function nodeBox(id) {
+  return document.querySelector(`#tree .node-g[data-id="${CSS.escape(id || '')}"]`);
+}
+
+// Nearest box that way. Being off to the side counts more than being far.
+function boxTowards(id, [dx, dy]) {
+  const from = dGraph.node(id);
+  let best = null, least = Infinity;
+  layoutNodes.forEach(n => {
+    const at = n.id !== id && dGraph.node(n.id);
+    if (!at) return;
+    const ahead = (at.x - from.x) * dx + (at.y - from.y) * dy;
+    const aside = Math.abs((at.x - from.x) * dy) + Math.abs((at.y - from.y) * dx);
+    if (ahead < 1 || (dx && aside > NODE_H)) return;   // left and right stay in the row
+    if (ahead + aside * 2 < least) { least = ahead + aside * 2; best = n.id; }
+  });
+  return best;
+}
+
+document.getElementById('tree').addEventListener('focusin', e => {
+  const box = e.target.closest('.node-g');
+  if (!box) return;
+  keyNodeId = box.dataset.id;
+  // Reached with Tab while it's off the screen
+  const at = box.getBoundingClientRect(), view = e.currentTarget.getBoundingClientRect();
+  if (at.right < view.left || at.left > view.right || at.bottom < view.top || at.top > view.bottom) panToNode(keyNodeId);
+});
+document.getElementById('tree').addEventListener('keydown', e => {
+  const box = e.target.closest('.node-g');
+  if (!box) return;
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    onNodeClick(nodeMap[box.dataset.id]);
+  } else if (e.key === 'Escape') {
+    closePanel();
+  } else if (ARROWS[e.key]) {
+    e.preventDefault();
+    const next = boxTowards(box.dataset.id, ARROWS[e.key]);
+    if (!next) return;
+    box.setAttribute('tabindex', -1);
+    nodeBox(next).setAttribute('tabindex', 0);
+    nodeBox(next).focus({ preventScroll: true });
+    panToNode(next);
+  }
+});
 
 function shortDisplayName(n) {
   const name = nameOf(n, '?');
@@ -2037,8 +2098,9 @@ function updateSearchResults() {
     .sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
                     || enName(a).localeCompare(enName(b)));
   summary.textContent = hits.length
-    ? `${hits.length} ${hits.length === 1 ? 'person matches' : 'people match'} — tap one to find them on the tree`
-    : 'Nobody matches those filters yet.';
+    ? SiteLang.t(`${hits.length} ${hits.length === 1 ? 'person matches' : 'people match'} — tap one to find them on the tree`,
+                 `${num(hits.length)} વ્યક્તિ મળી — વૃક્ષ પર જોવા કોઈ એકને અડો`)
+    : SiteLang.t('Nobody matches those filters yet.', 'આ ફિલ્ટર પ્રમાણે હજી કોઈ મળ્યું નથી.');
   hits.slice(0, 200).forEach(p => {
     const item = document.createElement('button');
     item.type = 'button';

@@ -13,8 +13,13 @@ function toggleLang() {
   currentLang = SiteLang.get();
 }
 window.addEventListener('DOMContentLoaded', () => SiteLang.init(document.getElementById('langToggle')));   // remembered language + toggle
-// Year fields: allow up to this year (they were capped at 2025)
-window.addEventListener('DOMContentLoaded', () => document.querySelectorAll('input[type=number][max="2025"]').forEach(el => { el.max = String(new Date().getFullYear()); }));
+// Labels put together from what was typed: write them again in the new language
+SiteLang.onChange(() => {
+  if (!session.submitterName) return;
+  refreshSessionUI();
+  if (selectedRelKey) describeRelation();
+  if (document.getElementById('sub-5').classList.contains('active')) buildPersonSummary();
+});
 
 // ── Session state ─────────────────────────────────────────────
 const session = {
@@ -116,15 +121,15 @@ function setMode(mode) {
 function startSession() {
   const first = v('anchorFirst'), last = v('anchorLast');
   let ok = true;
-  if (!first) { err('anchorFirstErr','Required'); document.getElementById('anchorFirst').classList.add('invalid'); ok=false; }
-  if (!last)  { err('anchorLastErr','Required');  document.getElementById('anchorLast').classList.add('invalid');  ok=false; }
+  if (!first) { err('anchorFirstErr', 'Required', 'જરૂરી છે'); document.getElementById('anchorFirst').classList.add('invalid'); ok=false; }
+  if (!last)  { err('anchorLastErr', 'Required', 'જરૂરી છે');  document.getElementById('anchorLast').classList.add('invalid');  ok=false; }
   if (first) { clearErr('anchorFirstErr'); document.getElementById('anchorFirst').classList.remove('invalid'); }
   if (last)  { clearErr('anchorLastErr');  document.getElementById('anchorLast').classList.remove('invalid'); }
   // Filling in for someone else: we need to know who, or every relationship
   // would silently be recorded against the submitter instead.
   const pf = document.getElementById('proxyFirst');
   if (session.mode === 'proxy' && !v('proxyFirst')) {
-    err('proxyFirstErr', SiteLang.t('Tell us who you are filling this in for', 'તમે કોના માટે ભરો છો તે જણાવો'));
+    err('proxyFirstErr', 'Tell us who you are filling this in for', 'તમે કોના માટે ભરો છો તે જણાવો');
     pf.classList.add('invalid'); ok = false;
   } else { clearErr('proxyFirstErr'); pf?.classList.remove('invalid'); }
   if (!ok) return;
@@ -184,8 +189,7 @@ function applySelfCopy() {
                         : `Skip ${nP} details — go straight to adding relatives`,
                      me ? 'મારી વિગત છોડો — સીધા સ્વજન ઉમેરો'
                         : `${n} ની વિગત છોડો — સીધા સ્વજન ઉમેરો`);
-  const g = document.querySelector('#sGender option[value=""]');
-  if (g) g.textContent = me ? '— prefer not to say —' : '— unknown —';
+  L(document.querySelector('#sGender option[value=""]'), me ? '— prefer not to say —' : '— unknown —', me ? '— કહેવું નથી —' : '— ખબર નથી —');
 }
 
 function showSelfSub(n) {
@@ -198,17 +202,17 @@ function showSelfSub(n) {
   FormSteps.changed();
 }
 
-function nextSelfSub(n) { showSelfSub(n + 1); }
+function nextSelfSub(n) { if (checkFields(`self-sub-${n}`)) showSelfSub(n + 1); }
 function prevSelfSub(n) { showSelfSub(n - 1); }
 
 function addSelfSpouse() {
   selfSpouseCount++;
-  appendDynRow('selfSpouseList', `ssp-${selfSpouseCount}`, 'Spouse name', 'selfSpouseName', 'selfSpouseDOB');
+  appendDynRow('selfSpouseList', `ssp-${selfSpouseCount}`, 'selfSpouseName', 'selfSpouseDOB');
 }
 
 function addSelfChild() {
   selfChildCount++;
-  appendDynRow('selfChildList', `sch-${selfChildCount}`, "Child's name", 'selfChildName', 'selfChildDOB');
+  appendDynRow('selfChildList', `sch-${selfChildCount}`, 'selfChildName', 'selfChildDOB');
 }
 
 function collectSelfRecord() {
@@ -277,6 +281,7 @@ function collectSelfRecord() {
 }
 
 function saveSelfAndContinue() {
+  if (!checkFields('self-sub-3')) return;
   session.selfRecord = collectSelfRecord();
   refreshSessionUI();
   showPhase('phase-session');
@@ -329,7 +334,7 @@ function refreshSessionUI() {
 
       const nameEl = document.createElement('span');
       nameEl.className = 'chip-name';
-      nameEl.textContent = displayName(p) || (p.isStub ? '[Stub]' : '(unnamed)');
+      nameEl.textContent = displayName(p) || SiteLang.t('(name not known)', '(નામ ખબર નથી)');
 
       const relEl = document.createElement('span');
       relEl.className = 'chip-rel';
@@ -337,7 +342,9 @@ function refreshSessionUI() {
 
       const editBtn = document.createElement('button');
       editBtn.className = 'chip-edit';
-      editBtn.title = 'Edit';
+      editBtn.type = 'button';
+      editBtn.title = SiteLang.t('Edit', 'સુધારો');
+      editBtn.setAttribute('aria-label', `${editBtn.title}: ${nameEl.textContent}`);
       editBtn.innerHTML = '✎';
       editBtn.onclick = () => {
         if (idx === 'self') { showSelfSub(1); showPhase('phase-self'); }
@@ -361,16 +368,20 @@ function refreshSessionUI() {
   Draft.save();
 }
 
+// The word for a relation in the language on screen
+function relTerm(rel) { return SiteLang.t(rel.terms[0], rel.gujaratiTerm); }
+
 // Relationship labels always say whose relative someone is, since the
 // reference person can change mid-session ("Switch person").
 function chipRelLabel(p) {
-  if (p.isSelf) return subjectIsMe() ? 'you' : 'starting person';
-  const term = (p.relationKey && RELATION_MAP[p.relationKey]) ? RELATION_MAP[p.relationKey].terms[0]
-             : (p.customRelation || (p.isStub ? 'placeholder' : 'relative'));
+  const t = SiteLang.t;
+  if (p.isSelf) return subjectIsMe() ? t('you', 'તમે') : t('starting person', 'મૂળ વ્યક્તિ');
+  const term = (p.relationKey && RELATION_MAP[p.relationKey]) ? relTerm(RELATION_MAP[p.relationKey])
+             : (p.customRelation || t('relative', 'સ્વજન'));
   const relTo = { firstName: p.anchorFirstName, lastName: p.anchorLastName };
   const mine  = session.mode === 'self' && sameName(relTo, submitterParts());
-  const label = mine ? `your ${term}` : `${possessive(p.anchorFirstName)} ${term}`;
-  return p.isStub ? `${label} · placeholder` : label;
+  const label = mine ? t(`your ${term}`, `તમારા ${term}`) : t(`${possessive(p.anchorFirstName)} ${term}`, `${p.anchorFirstName} ના ${term}`);
+  return p.isStub ? `${label} · ${t('details to come', 'વિગત બાકી')}` : label;
 }
 
 function displayName(p) {
@@ -383,11 +394,13 @@ function populateStubRelSelect() {
   if (!sel) return;
   RELATION_GROUPS.forEach(g => {
     const og = document.createElement('optgroup');
-    og.label = g.group;
+    og.dataset.enLabel = g.group;
+    og.dataset.guLabel = g.groupGu;
+    og.label = SiteLang.t(g.group, g.groupGu);
     g.relations.forEach(r => {
       const opt = document.createElement('option');
       opt.value = r.key;
-      opt.textContent = r.heading ? `${r.heading} (${r.label})` : `${r.terms[0]} — ${r.label}`;
+      L(opt, r.heading ? `${r.heading} (${r.label})` : `${r.terms[0]} — ${r.label}`, `${r.gujaratiTerm} — ${r.labelGu}`);
       og.appendChild(opt);
     });
     sel.appendChild(og);
@@ -456,7 +469,6 @@ function describePersonForm() {
                        : (me ? 'New relative of yours' : `New relative of ${a}`),
     editing ? `સુધારો — ${displayName(session.currentPerson) || 'સ્વજન'}`
                        : (me ? 'તમારા નવા સ્વજન' : `${a} ના નવા સ્વજન`));
-  document.getElementById('personTitle').textContent = 'About this person';
 }
 
 function editPerson(i) { openPersonForm(i); }
@@ -477,9 +489,9 @@ function clearPersonForm() {
   });
   toggleHide('dobFields', false);
   toggleHide('dodFields', false);
-  document.getElementById('pFirstErr').textContent = '';
+  clearErr('pFirstErr');
   document.getElementById('inferredBox').hidden = true;
-  document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
+  markSelected(null);
   document.getElementById('spouseList').innerHTML = '';
   document.getElementById('childList').innerHTML  = '';
   ['villageOrigin', 'fatherVillage', 'motherVillage'].forEach(id => {
@@ -507,6 +519,7 @@ function showSubSection(n) {
 }
 
 function nextSub(n) {
+  if (!checkFields(`sub-${n}`)) return;
   if (n === 2 && !validateIdentity()) return;
   showSubSection(n + 1);
 }
@@ -516,11 +529,12 @@ function validateIdentity() {
   const el = document.getElementById('pFirst');
   if (!el.value.trim()) {
     el.classList.add('invalid');
-    document.getElementById('pFirstErr').textContent = 'First name is required';
+    err('pFirstErr', 'First name is required', 'નામ જરૂરી છે');
+    el.focus();
     return false;
   }
   el.classList.remove('invalid');
-  document.getElementById('pFirstErr').textContent = '';
+  clearErr('pFirstErr');
   return true;
 }
 
@@ -544,10 +558,11 @@ function buildFastPath() {
   fp.innerHTML = '';
 
   // Mother and Father are special — not in RELATION_MAP, handled separately
-  const who = anchorIsMe() || !session.anchor.firstName ? 'Your' : possessive(session.anchor.firstName);
+  const mine = anchorIsMe() || !session.anchor.firstName;
+  const who = mine ? 'Your' : possessive(session.anchor.firstName), whoGu = mine ? 'તમારા' : `${session.anchor.firstName} ના`;
   const PARENT_CARDS = [
-    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: `${who} father`, gender: 'm', branch: 'direct', generation: -1 },
-    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: `${who} mother`, gender: 'f', branch: 'direct', generation: -1 },
+    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: `${who} father`, labelGu: `${whoGu} પિતા`, gender: 'm', branch: 'direct', generation: -1 },
+    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: `${who} mother`, labelGu: `${whoGu} માતા`, gender: 'f', branch: 'direct', generation: -1 },
   ];
 
   // Register parent cards in RELATION_MAP (refreshed each time: the label names the current person)
@@ -564,12 +579,19 @@ function buildFullGrid() {
   const grid = document.getElementById('relGridFull');
   if (!grid) return;
   grid.innerHTML = '';
-  const DOT = { maternal:'dot-m', paternal:'dot-p', inlaw:'dot-i', direct:'dot-d' };
   RELATION_GROUPS.forEach(group => {
     const wrap = document.createElement('div');
     const head = document.createElement('div');
     head.className = 'rel-group-head';
-    head.innerHTML = group.group + (group.subtitle ? `<span class="rel-group-sub">${group.subtitle}</span>` : '');
+    const title = document.createElement('span');
+    L(title, group.group, group.groupGu);
+    head.append(title);
+    if (group.subtitle) {
+      const sub = document.createElement('span');
+      sub.className = 'rel-group-sub';
+      sub.textContent = group.subtitle;
+      head.append(sub);
+    }
     wrap.appendChild(head);
     const cards = document.createElement('div');
     cards.className = 'rel-group-cards';
@@ -581,34 +603,52 @@ function buildFullGrid() {
 
 function makeRelCard(rel) {
   const DOT = { maternal:'dot-m', paternal:'dot-p', inlaw:'dot-i', direct:'dot-d' };
-  const card = document.createElement('div');
+  const card = document.createElement('button');
+  card.type = 'button';
   card.className = 'rel-card' + (rel.key === selectedRelKey ? ' selected' : '');
+  card.setAttribute('aria-pressed', rel.key === selectedRelKey);
   card.dataset.key = rel.key;
   card.innerHTML = `
-    <div class="rc-term"><span class="branch-dot ${DOT[rel.branch]||'dot-d'}"></span>${rel.heading || rel.terms[0]}</div>
-    ${rel.gujaratiTerm ? `<div class="rc-gu">${rel.gujaratiTerm}</div>` : ''}
-    <div class="rc-gloss">${rel.label}</div>`;
+    <span class="rc-term"><span class="branch-dot ${DOT[rel.branch]||'dot-d'}"></span><span class="rc-word"></span></span>
+    <span class="rc-gu" lang="gu"></span>
+    <span class="rc-gloss"></span>`;
+  L(card.querySelector('.rc-word'), rel.heading || rel.terms[0], rel.gujaratiTerm);
+  card.querySelector('.rc-gu').textContent = rel.gujaratiTerm;      // hidden in Gujarati, where it is the title
+  L(card.querySelector('.rc-gloss'), rel.label, rel.labelGu);
   card.addEventListener('click', () => selectRelation(rel.key));
   return card;
+}
+
+function markSelected(key) {
+  document.querySelectorAll('.rel-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.key === key);
+    c.setAttribute('aria-pressed', c.dataset.key === key);
+  });
+}
+
+function describeRelation() {
+  const rel = RELATION_MAP[selectedRelKey], t = SiteLang.t;
+  const g   = rel.gender === 'f' ? t('Female', 'સ્ત્રી') : rel.gender === 'm' ? t('Male', 'પુરુષ') : t('Unknown gender', 'જાતિ ખબર નથી');
+  const b   = { maternal: t('maternal side', 'માતાનો પક્ષ'), paternal: t('paternal side', 'પિતાનો પક્ષ'),
+                inlaw: t('in-law side', 'સાસરી પક્ષ'), direct: t('direct family', 'નજીકનું કુટુંબ') }[rel.branch] || '';
+  const gen = { '-2': t('grandparent', 'દાદા-દાદીની પેઢી'), '-1': t('parent generation', 'માતા-પિતાની પેઢી'), '0': t('same generation', 'સરખી પેઢી'),
+                '1': t('child generation', 'બાળકોની પેઢી'), '2': t('grandchild generation', 'પૌત્રોની પેઢી') }[String(rel.generation)] || '';
+  document.getElementById('inferredText').textContent = `${t('Inferred:', 'આનો અર્થ:')} ${g} · ${b} · ${gen}`;
+  document.getElementById('inferredBox').hidden = false;
 }
 
 function selectRelation(key) {
   if (selectedRelKey === key) {
     selectedRelKey = null;
-    document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
+    markSelected(null);
     document.getElementById('inferredBox').hidden = true;
     return;
   }
   selectedRelKey = key;
-  document.querySelectorAll('.rel-card').forEach(c =>
-    c.classList.toggle('selected', c.dataset.key === key));
+  markSelected(key);
   const rel = RELATION_MAP[key];
   if (rel) {
-    const g   = rel.gender === 'f' ? 'Female' : rel.gender === 'm' ? 'Male' : 'Unknown gender';
-    const b   = { maternal:'maternal side', paternal:'paternal side', inlaw:'in-law side', direct:'direct family' }[rel.branch] || '';
-    const gen = { '-2':'grandparent','-1':'parent generation','0':'same generation','1':'child generation','2':'grandchild generation' }[String(rel.generation)] || '';
-    document.getElementById('inferredText').textContent = `Inferred: ${g} · ${b} · ${gen}`;
-    document.getElementById('inferredBox').hidden = false;
+    describeRelation();
     const gEl = document.getElementById('pGender');
     if (!gEl.value && rel.gender) gEl.value = rel.gender === 'f' ? 'female' : 'male';
   }
@@ -627,63 +667,53 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('customRelation')?.addEventListener('input', function() {
     if (this.value.trim()) {
       selectedRelKey = null;
-      document.querySelectorAll('.rel-card').forEach(c => c.classList.remove('selected'));
+      markSelected(null);
       document.getElementById('inferredBox').hidden = true;
     }
   });
 });
 
 // ── Dynamic rows ──────────────────────────────────────────────
-function addSpouse() { spouseCount++; appendDynRow('spouseList', `sp-${spouseCount}`, 'Spouse name', 'spouseName', 'spouseDOB'); }
-function addChild()  { childCount++;  appendDynRow('childList',  `ch-${childCount}`,  "Child's name", 'childName', 'childDOB'); }
-
-function appendDynRow(listId, rowId, placeholder, nameField, dobField) {
-  const row = document.createElement('div');
-  row.className = 'dyn-row'; row.id = rowId;
-  row.innerHTML = `
-    <div class="field-group"><label>Full name</label>
-      <input type="text" name="${nameField}[]" placeholder="${placeholder}"/></div>
-    <div class="field-group"><label>Birth year</label>
-      <input type="number" name="${dobField}[]" min="1800" max="${new Date().getFullYear()}" placeholder="YYYY"/></div>
-    <button type="button" class="btn-remove-rel"
-      onclick="document.getElementById('${rowId}').remove()" aria-label="Remove">✕</button>`;
-  document.getElementById(listId).appendChild(row);
-}
+function addSpouse() { spouseCount++; appendDynRow('spouseList', `sp-${spouseCount}`, 'spouseName', 'spouseDOB'); }
+function addChild()  { childCount++;  appendDynRow('childList',  `ch-${childCount}`,  'childName', 'childDOB'); }
 
 // ── Person summary ────────────────────────────────────────────
 function buildPersonSummary() {
-  const lines = [];
-  const fn = v('pFirst'), ln = v('pLast');
-  const name = [fn, ln].filter(Boolean).join(' ');
-  if (name)                 lines.push(`<strong>Name:</strong> ${name}`);
-  if (v('pAlias'))          lines.push(`<strong>Also known as:</strong> ${v('pAlias')}`);
-  const rel = selectedRelKey ? (RELATION_MAP[selectedRelKey]?.terms[0] || selectedRelKey) : v('customRelation');
-  if (rel)                  lines.push(`<strong>Relationship:</strong> ${rel}`);
-  const dob = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
-  if (document.getElementById('dobUnknown')?.checked) lines.push(`<strong>Born:</strong> unknown`);
-  else if (dob)             lines.push(`<strong>Born:</strong> ${dob}`);
-  else if (v('approxAge'))  lines.push(`<strong>Approx age:</strong> ${v('approxAge')}`);
-  if (v('villageOrigin'))   lines.push(`<strong>Village:</strong> ${v('villageOrigin')}`);
-  if (v('countryEmigrated'))lines.push(`<strong>Emigrated to:</strong> ${v('countryEmigrated')}`);
-  if (v('currentLocation')) lines.push(`<strong>Lives in:</strong> ${v('currentLocation')}`);
-  if (v('pGotra'))          lines.push(`<strong>Gotra:</strong> ${v('pGotra')}`);
-  if (document.getElementById('dodUnknown')?.checked) lines.push(`<strong>Deceased:</strong> date unknown`);
-  const fName = [v('fatherFirst'), v('fatherLast')].filter(Boolean).join(' ');
-  const mName = [v('motherFirst'), v('motherLast')].filter(Boolean).join(' ');
-  if (fName) lines.push(`<strong>Father:</strong> ${fName}${v('fatherDOB') ? ' (b. '+v('fatherDOB')+')' : ''}${v('fatherVillage') ? ', from '+v('fatherVillage') : ''}`);
-  if (mName) lines.push(`<strong>Mother:</strong> ${mName}${v('motherMaiden') ? ' née '+v('motherMaiden') : ''}${v('motherDOB') ? ' (b. '+v('motherDOB')+')' : ''}${v('motherVillage') ? ', from '+v('motherVillage') : ''}`);
-  const spouseNames = Array.from(document.querySelectorAll('[name="spouseName[]"]')).map(el => el.value.trim()).filter(Boolean);
-  if (spouseNames.length)   lines.push(`<strong>Spouse(s):</strong> ${spouseNames.join(', ')}`);
-  const childNames  = Array.from(document.querySelectorAll('[name="childName[]"]')).map(el => el.value.trim()).filter(Boolean);
-  if (childNames.length)    lines.push(`<strong>Children:</strong> ${childNames.join(', ')}`);
-  document.getElementById('personSummary').innerHTML = lines.join('<br>');
-}
+  const box = document.getElementById('personSummary'), t = SiteLang.t;
+  box.innerHTML = '';
+  const add = (en, gu, value) => {
+    if (!value) return;
+    const line = document.createElement('div'), label = document.createElement('strong');
+    label.textContent = `${t(en, gu)}: `;
+    line.append(label, value);
+    box.append(line);
+  };
+  const names = field => [...document.querySelectorAll(`[name="${field}[]"]`)].map(el => el.value.trim()).filter(Boolean).join(', ');
+  const parent = (who, maiden) => {
+    const name = [v(`${who}First`), v(`${who}Last`)].filter(Boolean).join(' ');
+    if (!name) return '';
+    return name + (maiden ? ` ${t('née', 'જન્મ અટક')} ${maiden}` : '') + (v(`${who}DOB`) ? ` (${t('b.', 'જન્મ')} ${v(`${who}DOB`)})` : '')
+      + (v(`${who}Village`) ? `, ${t('from', 'ગામ')} ${v(`${who}Village`)}` : '');
+  };
+  const checked = id => document.getElementById(id).checked;
+  const born = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
 
-function buildDate(day, month, year) {
-  if (!year) return '';
-  if (month && day) return `${String(day).padStart(2,'0')}/${month}/${year}`;
-  if (month) return `${month}/${year}`;
-  return year;
+  add('Name', 'નામ', [v('pFirst'), v('pMiddle'), v('pLast')].filter(Boolean).join(' '));
+  add('Also known as', 'ઘરનું નામ', v('pAlias'));
+  add('Maiden name', 'જન્મ અટક', v('pMaiden'));
+  add('Relationship', 'સંબંધ', selectedRelKey ? relTerm(RELATION_MAP[selectedRelKey]) : v('customRelation'));
+  if (checked('dobUnknown')) add('Born', 'જન્મ', t('unknown', 'ખબર નથી'));
+  else if (born) add('Born', 'જન્મ', born);
+  else add('Approx age', 'આશરે ઉંમર', v('approxAge'));
+  add('Died', 'અવસાન', checked('dodUnknown') ? t('date unknown', 'તારીખ ખબર નથી') : buildDate(v('dodDay'), v('dodMonth'), v('dodYear')));
+  add('Village', 'ગામ', v('villageOrigin'));
+  add('Emigrated to', 'સ્થળાંતર', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
+  add('Lives in', 'હાલ રહે છે', v('currentLocation'));
+  add('Gotra', 'ગોત્ર', v('pGotra'));
+  add('Father', 'પિતા', parent('father'));
+  add('Mother', 'માતા', parent('mother', v('motherMaiden')));
+  add('Spouse(s)', 'જીવનસાથી', names('spouseName'));
+  add('Children', 'બાળકો', names('childName'));
 }
 
 // ── Collect & save relative ───────────────────────────────────
@@ -747,8 +777,8 @@ function prefillPersonForm(p) {
     set('dodYear', pts.pop()); set('dodMonth', pts.pop()); set('dodDay', pts.pop());
   }
   if (p.relationKey) selectedRelKey = p.relationKey;
-  p.spouses?.forEach(s => { spouseCount++; const id=`sp-${spouseCount}`; appendDynRow('spouseList',id,'Spouse name','spouseName','spouseDOB'); const r=document.getElementById(id); if(r){r.querySelector('[name="spouseName[]"]').value=s.name||'';r.querySelector('[name="spouseDOB[]"]').value=s.dob||'';} });
-  p.children?.forEach(c => { childCount++;  const id=`ch-${childCount}`;  appendDynRow('childList', id,"Child's name",'childName','childDOB');   const r=document.getElementById(id); if(r){r.querySelector('[name="childName[]"]').value=c.name||'';r.querySelector('[name="childDOB[]"]').value=c.dob||'';} });
+  p.spouses?.forEach(s => { spouseCount++; const id=`sp-${spouseCount}`; appendDynRow('spouseList',id,'spouseName','spouseDOB'); const r=document.getElementById(id); if(r){r.querySelector('[name="spouseName[]"]').value=s.name||'';r.querySelector('[name="spouseDOB[]"]').value=s.dob||'';} });
+  p.children?.forEach(c => { childCount++;  const id=`ch-${childCount}`;  appendDynRow('childList', id,'childName','childDOB');   const r=document.getElementById(id); if(r){r.querySelector('[name="childName[]"]').value=c.name||'';r.querySelector('[name="childDOB[]"]').value=c.dob||'';} });
 }
 
 function savePerson() {
@@ -779,9 +809,12 @@ function shiftAnchor() {
   session.people.forEach((p, i) => all.push({ p, idx: i }));
   all.forEach(({ p }) => {
     const name = displayName(p); if (!name) return;
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'shift-card';
-    card.innerHTML = `<span class="shift-card-name">${name}</span><span class="shift-card-meta">${chipRelLabel(p)}</span>`;
+    card.innerHTML = '<span class="shift-card-name"></span><span class="shift-card-meta"></span>';
+    card.firstChild.textContent = name;
+    card.lastChild.textContent = chipRelLabel(p);
     card.addEventListener('click', () => {
       document.querySelectorAll('.shift-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
@@ -801,7 +834,7 @@ function shiftAnchor() {
 
 function confirmShift() {
   const first = v('shiftFirst'), last = v('shiftLast');
-  if (!first) return;
+  if (!first) { document.getElementById('shiftFirst').focus(); return; }
   session.anchor.firstName = first;
   session.anchor.lastName  = last;
   refreshSessionUI();
@@ -817,8 +850,7 @@ async function finishSession() {
 
   // Anyone confirmed in an earlier try isn't sent again
   const waiting = allPeople.filter(p => !p._sent);
-  document.getElementById('submittingMsg').textContent =
-    `Sending ${waiting.length} ${waiting.length === 1 ? 'entry' : 'entries'}…`;
+  L('submittingMsg', `Sending ${waiting.length} ${waiting.length === 1 ? 'entry' : 'entries'}…`, `${Translit.digits(waiting.length)} નોંધ મોકલી રહ્યા છીએ…`);
   showPhase('phase-submitting');
 
   try {
@@ -835,8 +867,7 @@ async function finishSession() {
   }
   session.sent = true;
   Draft.clear();
-  document.getElementById('successMsg').textContent =
-    `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`;
+  L('successMsg', `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`, `${Translit.digits(allPeople.length)} નોંધ મળી ગઈ. આભાર!`);
   showPhase('phase-success');
 }
 
@@ -856,7 +887,7 @@ function clearAllForms() {
   document.querySelectorAll('main input[id], main textarea[id]').forEach(el => { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
   document.querySelectorAll('main .village-hint').forEach(el => { el.hidden = true; });
   document.querySelectorAll('main .invalid').forEach(el => el.classList.remove('invalid'));
-  document.querySelectorAll('main .field-error').forEach(el => { el.textContent = ''; });
+  document.querySelectorAll('main .field-error').forEach(el => L(el, '', ''));
   ['selfSpouseList', 'selfChildList'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   ['sDobFields', 'sDodFields'].forEach(id => toggleHide(id, false));
   selectedRelKey = null;
@@ -878,5 +909,5 @@ function startOver() {
 
 // ── Helpers ───────────────────────────────────────────────────
 function v(id)           { return (document.getElementById(id)?.value || '').trim(); }
-function err(id, msg)    { const el = document.getElementById(id); if (el) el.textContent = msg; }
-function clearErr(id)    { err(id, ''); }
+function err(id, en, gu) { L(id, en, gu); }
+function clearErr(id)    { err(id, '', ''); }
