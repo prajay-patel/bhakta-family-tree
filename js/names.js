@@ -1,14 +1,14 @@
 /**
  * names.js — how a person's name is shown on the tree and the map.
  * ─────────────────────────────────────────────────────────────
- * Shown as "First Last": the home name (alias) replaces the first name when
- * there is one, and middle names are left out. Full names stay in the data
- * for searching and for telling people apart. Home names can be switched off
- * (Tools → Show nicknames on the tree); the choice is remembered on this
- * device, and the map follows it.
+ * Shown as "First Last", without middle names. The home name (alias) takes the
+ * first name's place for people who chose that on the form (show_as is
+ * "nickname"), and for everyone who has one while Tools → Show all nicknames is
+ * on. That switch is off to begin with and remembered on this device; the map
+ * follows it. Full names stay in the data for searching and telling people apart.
  *
  *   PersonName.en(n) / .gu(n)    → name to show, in English letters / Gujarati
- *   PersonName.nicknames()       → true while home names are shown
+ *   PersonName.nicknames()       → true while everyone's home name is shown
  *   PersonName.setNicknames(on)  → switch them; call index() again afterwards
  *   PersonName.other(n)          → the first name or home name that isn't shown, or ''
  *   PersonName.searchable(n)     → every form of the name a search may match
@@ -26,11 +26,11 @@ const PersonName = (() => {
   const NOT_A_NAME = /^(none|no|nil|null|n\/?a|same|unknown|-+|\?+)$/i;
 
   const KEY = 'bft-nicknames';
-  let useHome = true;
-  try { useHome = localStorage.getItem(KEY) !== 'off'; } catch (e) { /* storage blocked */ }
+  let allHome = false;
+  try { allHome = localStorage.getItem(KEY) === 'on'; } catch (e) { /* storage blocked */ }
   function setNicknames(on) {
-    useHome = !!on;
-    try { localStorage.setItem(KEY, useHome ? 'on' : 'off'); } catch (e) { /* ignore */ }
+    allHome = !!on;
+    try { localStorage.setItem(KEY, allHome ? 'on' : 'off'); } catch (e) { /* ignore */ }
   }
 
   // The home name, or ''. The form's box can hold several ("Kantu,
@@ -46,9 +46,9 @@ const PersonName = (() => {
   }
 
   const join = (...parts) => parts.filter(Boolean).join(' ');
-  // The home name when it takes the first name's place: when nicknames are on,
-  // or when it's the only name known
-  const homeShown = n => (useHome || !n.first_name) ? homeName(n) : '';
+  // The home name when it takes the first name's place: chosen for this person,
+  // switched on for everyone, or the only name known
+  const homeShown = n => (allHome || n.show_as === 'nickname' || !n.first_name) ? homeName(n) : '';
   const shown = n => join(homeShown(n) || n.first_name, n.last_name) || n.display_name || '';
   function other(n) {
     const home = homeName(n);
@@ -131,6 +131,6 @@ const PersonName = (() => {
     return mine.find((t, i) => t && others.every(o => o[i] !== t)) || mine.filter(Boolean).join(', ');
   }
 
-  return { en, gu, nicknames: () => useHome, setNicknames, other, searchable, index, tag };
+  return { en, gu, nicknames: () => allHome, setNicknames, other, searchable, index, tag };
 })();
 if (typeof module !== 'undefined') module.exports = PersonName;

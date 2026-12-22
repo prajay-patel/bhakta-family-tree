@@ -160,6 +160,11 @@ html[lang=gu] .rc-gu{display:none}
 .btn-add-rel{min-height:36px;background:none;border:1px dashed var(--forest-l);border-radius:var(--radius);color:var(--forest);cursor:pointer;font-size:.82rem;font-weight:500;padding:.4rem .8rem;margin-top:.25rem;transition:background var(--t)}
 .btn-add-rel:hover{background:color-mix(in srgb,var(--forest) 7%,transparent)}
 
+/* "Show by this name" under a nickname: only once one is typed */
+.field-group .show-as{margin-top:.4rem;text-transform:none;letter-spacing:0;font-weight:400}
+input:placeholder-shown ~ .show-as{display:none}
+.show-as-label{margin-top:.6rem}
+
 /* Unknown checkbox */
 .unknown-row{margin-bottom:.6rem}
 .unknown-check{min-height:32px;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--ink-soft);cursor:pointer}

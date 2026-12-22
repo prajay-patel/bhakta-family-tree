@@ -231,6 +231,7 @@ function collectSelfRecord() {
   return {
     firstName:        v('sFirst')          || session.subject.firstName || null,
     alias:            v('sAlias')          || null,
+    showAs:           !v('sAlias') ? null : document.getElementById('sShowAlias').checked ? 'nickname' : 'first name',   // the name on the tree
     middleName:       v('sMiddle')         || null,
     lastName:         v('sLast')           || session.subject.lastName  || null,
     maidenName:       v('sMaiden')         || null,
@@ -483,7 +484,7 @@ function clearPersonForm() {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
-  ['dobUnknown','dodUnknown'].forEach(id => {
+  ['dobUnknown','dodUnknown','pShowAlias'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.checked = false;
   });
@@ -699,7 +700,7 @@ function buildPersonSummary() {
   const born = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
 
   add('Name', 'નામ', [v('pFirst'), v('pMiddle'), v('pLast')].filter(Boolean).join(' '));
-  add('Also known as', 'ઘરનું નામ', v('pAlias'));
+  add('Also known as', 'ઘરનું નામ', v('pAlias') && v('pAlias') + (checked('pShowAlias') ? t(' (shown on the tree)', ' (વૃક્ષ પર દેખાશે)') : ''));
   add('Maiden name', 'જન્મ અટક', v('pMaiden'));
   add('Relationship', 'સંબંધ', selectedRelKey ? relTerm(RELATION_MAP[selectedRelKey]) : v('customRelation'));
   if (checked('dobUnknown')) add('Born', 'જન્મ', t('unknown', 'ખબર નથી'));
@@ -727,6 +728,7 @@ function collectPerson() {
   const rel = RELATION_MAP[selectedRelKey];
   return {
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
+    showAs:           v('pAlias') && document.getElementById('pShowAlias').checked ? 'nickname' : null,   // the name on the tree
     middleName:       v('pMiddle')||null, lastName: v('pLast')||null,
     maidenName:       v('pMaiden')||null, gotra: v('pGotra')||null,
     nameGu:           NameGuField.get('p'),
@@ -754,6 +756,7 @@ function prefillPersonForm(p) {
   const set = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
   set('pFirst', p.firstName); set('pAlias',  p.alias);   set('pMiddle', p.middleName);
   set('pLast',  p.lastName);  set('pMaiden', p.maidenName); set('pGotra', p.gotra);
+  document.getElementById('pShowAlias').checked = p.showAs === 'nickname';
   NameGuField.set('p', p.nameGu || '');
   set('pGender', p.gender);   set('approxAge', p.approxAge);
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
