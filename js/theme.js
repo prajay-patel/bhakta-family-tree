@@ -36,7 +36,7 @@
   var PRESETS = [
     { id: 'heritage', name: 'Heritage', base: { bg: '#F5EFE0', fg: '#1C1A14', primary: '#2D4A3E', accent: '#C8973A', secondary: '#8B3A2A' },
       exact: { 'parchment-d': '#E8DFC8', 'ink-soft': '#4A4438', 'forest-l': '#3D6254', mist: '#A8B8A0',
-               surface: '#FFFFFF', 'on-primary': '#F5EFE0', 'on-primary-soft': '#A8B8A0', 'on-accent': '#FFFFFF', 'on-secondary': '#FFFFFF' } },
+               surface: '#FFFFFF', 'on-primary': '#F5EFE0', 'on-primary-soft': '#A8B8A0', 'on-accent': '#1C1A14', 'on-secondary': '#FFFFFF' } },
     { id: 'saffron',  name: 'Saffron',  base: { bg: '#FFF6EC', fg: '#2A1A0E', primary: '#9A3412', accent: '#E0A526', secondary: '#1E5A6B' } },
     { id: 'monsoon',  name: 'Monsoon',  base: { bg: '#F1F4F9', fg: '#141B2D', primary: '#26386B', accent: '#D9A441', secondary: '#A23B5B' } },
     { id: 'peacock',  name: 'Peacock',  base: { bg: '#EEF6F5', fg: '#0F2326', primary: '#0F5E63', accent: '#C9A227', secondary: '#8E3B46' } },

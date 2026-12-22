@@ -119,6 +119,17 @@ const FormSteps = (() => {
     showPhase(step.phase);
   }
 
+  // The button that was pressed is gone, so a keyboard or a screen reader
+  // would start again from the top of the page. Carry on at the step's heading.
+  function startAtTop() {
+    const at = document.activeElement;
+    if (at && at !== document.body && at.offsetParent) return;
+    const phase = document.querySelector('.phase.active');
+    const heading = phase.querySelector('.sub.active .sub-label') || phase.querySelector('.phase-title, h2, p');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+
   // Several steps can change in one click, so look once they have settled
   function changed() {
     if (queued) return;
@@ -130,6 +141,7 @@ const FormSteps = (() => {
     if (ignorePop) { setTimeout(changed, 30); return; }
     const step = current();
     Draft.save();
+    if (trail.length && !same(step, trail[trail.length - 1])) startAtTop();
     if (step.phase === 'phase-submitting' || same(step, trail[trail.length - 1])) return;
     // Returning to a step already behind us rewinds to it, so Back never
     // walks through the same pages twice.

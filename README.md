@@ -51,6 +51,7 @@ In the viewer you can:
 - Use **Advanced** search to filter by location, country emigrated to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Choose a **View** — everyone, or the father's side, mother's side or in-laws of the person you've selected on the tree
+- **Keyboard** — Tab reaches the tree, the arrow keys move from person to person, Enter opens someone and Escape closes the panel
 - Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
 - **Tools** menu: how many generations to show around a person, Arrange (drag people), and Download or print
 - **Arrange** — with everyone showing, drag people left or right along their generation's row (couples move together, and neighbours make room). Your arrangement is remembered on your device only; **Reset layout** undoes it
