@@ -241,16 +241,18 @@ function freeSlot(b, row, want, w, gap) {
  *   inOrder(groups) = the same brothers and sisters, left to right; with
  *     .keepOrder set on the list when that order is more than a guess
  *   sideOf(group, parents) = which partner's parents: < 0 the left one's, > 0 the right one's
+ *   known = kept between calls for the same people, so that sizes are counted once
+ * Also sets grp.besideOf, on the oldest of a family placed beside the couple who link it.
  */
-function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW) {
+function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {}) {
   const byKey = {}, kids = {};
-  groups.forEach(g => { byKey[g.key] = g; kids[g.key] = []; g.trunkX = undefined; });
+  groups.forEach(g => { byKey[g.key] = g; kids[g.key] = []; g.trunkX = g.besideOf = undefined; });
   const parentsOf = g => (parentKeys[g.key] || []).map(k => byKey[k]);
   groups.forEach(g => parentsOf(g).forEach(p => kids[p.key].push(g)));
 
   // A couple belongs under one set of parents: the bigger family. The other
   // set of parents is put beside them, a row up.
-  const reach = {};
+  const reach = known.reach = known.reach || {};
   const everyoneBelow = g => {
     if (reach[g.key]) return reach[g.key];
     const seen = new Set(), todo = [g];
@@ -269,8 +271,8 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW) {
     }
     return most;
   };
-  const home = {};   // group → the parents it is drawn under
-  groups.forEach(g => {
+  const home = known.home || {};   // group → the parents it is drawn under
+  if (!known.home) groups.forEach(g => {
     const ps = parentsOf(g);
     if (ps.length) home[g.key] = ps.map(p => ({ p, n: familySize(p), own: everyoneBelow(p) }))
       .reduce((a, b) => (b.n > a.n || (b.n === a.n && b.own > a.own) ? b : a)).p;
@@ -281,7 +283,8 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW) {
     while (home[g.key] && !seen.has(g.key)) { seen.add(g.key); g = home[g.key]; }
     return g;
   };
-  groups.forEach(g => { if (home[g.key] && topOf(g) === g) delete home[g.key]; });
+  if (!known.home) groups.forEach(g => { if (home[g.key] && topOf(g) === g) delete home[g.key]; });
+  known.home = home;
 
   groups.forEach(g => { g.home = home[g.key] && home[g.key].key; });
 
@@ -350,6 +353,7 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW) {
       let family = withInLaws(top);
       const at = rowsOf(family).find(r => family.rows[r].some(s => s.grp === p));
       if (at === undefined) return;
+      top.besideOf = grp.key;
       family = shiftBlock(family, -1 - at, 0);
       const toRight = clearance(block, family, gap);
       const toLeft  = clearance(family, block, gap);
@@ -375,19 +379,160 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW) {
   groups.forEach(g => { g.row -= top; });
 }
 
-// Try several widths and keep the one that comes out largest on a landscape page
+// ── Families joined by a marriage ──
+// Someone whose parents are drawn elsewhere has a long line to them. These are
+// the lines that make a tree hard to follow, so the layout is chosen by its size
+// on the page and by how far they run and how many people they run through.
+const LINE_COST = .3;       // a line as long as the tree is wide, against making the tree that much bigger
+const CROSSED_COST = .02;   // each person a line runs through
+const ORDER_COST = .03;     // brothers and sisters in the opposite order from before
+
+function marriageLines(groups, parentKeys, home) {
+  const byKey = {};
+  groups.forEach(g => { byKey[g.key] = g; });
+  return groups.flatMap(g => (parentKeys[g.key] || []).map(k => byKey[k])
+    .filter(p => p !== home[g.key]).map(p => ({ from: p, to: g })));
+}
+
+// Try several widths and keep the one that comes out largest on a landscape
+// page. Brothers and sisters, and partners, may change places where that brings
+// two linked families together, unless someone arranged them by hand (.fixed on
+// the list from inOrder). Sets grp.turned where partners should change places.
 function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) {
   const widest = Math.max(...groups.map(g => g.w));
   const total = groups.reduce((s, g) => s + g.w + gap, 0);
-  let best = null;
-  for (let w = Math.max(widest, Math.sqrt(total * rowH * aspect) * .7); ; w *= 1.12) {
-    stackFamilies(groups, parentKeys, inOrder, sideOf, gap, w);
-    const left = Math.min(...groups.map(g => g.x - g.w / 2)), right = Math.max(...groups.map(g => g.x + g.w / 2));
-    const size = Math.max(right - left, (Math.max(...groups.map(g => g.row)) + 1) * rowH * aspect);
-    if (!best || size < best.size * .98) best = { size, at: groups.map(g => [g.x, g.row, g.trunkX]) };
-    if (w > total) break;
+  const known = {}, byKey = {};
+  groups.forEach(g => { byKey[g.key] = g; });
+  let plan = { order: {}, turned: {} }, lists = {}, lines = null, unit = 0;
+
+  const ordered = list => {
+    const base = inOrder(list), at = base.length && base[0].home, mine = plan.order[at];
+    if (at && (!lists[at] || lists[at].length < base.length)) lists[at] = base;
+    // Children of someone who married more than once stay with their own marriage
+    if (at && byKey[at].members.length > 2) base.fixed = true;
+    if (!mine || base.fixed) return base;
+    return Object.assign(base.slice().sort((a, b) => mine.indexOf(a.key) - mine.indexOf(b.key)), { keepOrder: true });
+  };
+  const side = (g, p) => sideOf(g, p) * (plan.turned[g.key] ? -1 : 1);
+
+  const lineCost = () => {
+    if (!lines.length) return 0;
+    const rows = {};
+    groups.forEach(g => (rows[g.row] = rows[g.row] || []).push(g));
+    return lines.reduce((sum, { from, to }) => {
+      const x = to.x + side(to, from) * (to.w + gap) / to.members.length;
+      let through = 0;
+      for (let r = from.row + 1; r < to.row; r++) through += (rows[r] || []).some(g => Math.abs(g.x - x) < g.w / 2) ? 1 : 0;
+      return sum + LINE_COST * (Math.abs(from.x - x) + Math.abs(to.row - from.row) * rowH) / unit + CROSSED_COST * through;
+    }, 0);
+  };
+
+  const widths = [];
+  for (let w = Math.max(widest, Math.sqrt(total * rowH * aspect) * .7); !widths.length || widths[widths.length - 1] <= total; w *= 1.12) widths.push(w);
+
+  // How much of the usual order a plan gives up, so that of two equally good ones
+  // the tree changes least
+  const orderCost = () => Object.entries(plan.order).reduce((sum, [at, mine]) => {
+    const was = lists[at].map(g => g.key).filter(k => mine.includes(k));
+    let swapped = 0;
+    was.forEach((k, i) => was.slice(i + 1).forEach(l => { if (mine.indexOf(l) < mine.indexOf(k)) swapped++; }));
+    return sum + ORDER_COST * swapped / Math.max(1, was.length * (was.length - 1) / 2);
+  }, 0);
+
+  const fit = tryWidths => {
+    let best = null;
+    const moved = orderCost();
+    for (const w of tryWidths) {
+      stackFamilies(groups, parentKeys, ordered, side, gap, w, known);
+      const left = Math.min(...groups.map(g => g.x - g.w / 2)), right = Math.max(...groups.map(g => g.x + g.w / 2));
+      const size = Math.max(right - left, (Math.max(...groups.map(g => g.row)) + 1) * rowH * aspect);
+      lines = lines || marriageLines(groups, parentKeys, known.home);
+      unit = unit || size;
+      const cost = size / unit + lineCost() + moved;
+      if (!best || cost < best.cost * .98) best = { cost, plan, w, at: groups.map(g => [g.x, g.row, g.trunkX, g.besideOf]) };
+    }
+    return best;
+  };
+  const use = found => {
+    plan = found.plan;
+    groups.forEach((g, i) => { [g.x, g.row, g.trunkX, g.besideOf] = found.at[i]; });
+  };
+
+  // From someone up to the oldest of their family, and on through the couple
+  // that family stands beside
+  const upFrom = g => {
+    const path = [], seen = new Set();
+    while (g && !seen.has(g)) { seen.add(g); path.push(g); g = known.home[g.key] || byKey[g.besideOf]; }
+    return path;
+  };
+  const moved = (order, at, key, to) => {   // to = first, last, or [neighbour, 0 before or 1 after]
+    if (!lists[at] || lists[at].fixed) return;
+    const l = (order[at] || lists[at].map(g => g.key)).filter(k => k !== key);
+    l.splice(to === 'first' ? 0 : to === 'last' ? l.length : l.indexOf(to[0]) + to[1], 0, key);
+    order[at] = l;
+  };
+  const turnTo = (turned, g, p, want) => {   // want = the side of the couple that p's family should be on
+    if (g.members.length < 3 && sideOf(g, p) * (turned[g.key] ? -1 : 1) * want < 0) turned[g.key] = !turned[g.key];
+  };
+
+  // Plans that bring the two ends of a line together: the branches they are in
+  // side by side, and inside each branch the way to the person at the near edge
+  const plansFor = ({ from, to }) => {
+    const a = upFrom(from), b = upFrom(to);
+    const meet = a.find(g => b.includes(g));
+    const ia = meet ? a.indexOf(meet) : a.length, ib = meet ? b.indexOf(meet) : b.length;
+    const out = [];
+    [1, -1].forEach(dir => [0, 1, 2].forEach(how => [true, false].forEach(edges => {
+      const next = { order: { ...plan.order }, turned: { ...plan.turned } };
+      const a0 = a[ia - 1], b0 = b[ib - 1];
+      if (how < 2 && meet && a0 && b0 && known.home[a0.key] === meet && known.home[b0.key] === meet) {
+        if (how) moved(next.order, meet.key, a0.key, [b0.key, dir > 0 ? 0 : 1]);
+        else moved(next.order, meet.key, b0.key, [a0.key, dir > 0 ? 1 : 0]);
+      } else if (how === 1) return;
+      const towards = (path, end, d) => path.slice(0, end).forEach((g, i) => {
+        const up = path[i + 1];
+        if (!up) return;
+        if (known.home[g.key] === up) { if (edges && i + 1 < end) moved(next.order, up.key, g.key, d > 0 ? 'last' : 'first'); }
+        else {
+          const link = path.slice(0, i + 1).concat(groups).find(p => (parentKeys[up.key] || []).includes(p.key) && p !== known.home[up.key]);
+          if (link) turnTo(next.turned, up, link, d);
+        }
+      });
+      towards(a, ia, dir);
+      towards(b, ib, -dir);
+      turnTo(next.turned, to, from, -dir);
+      out.push(next);
+    })));
+    return out;
+  };
+
+  let best = fit(widths);
+  if (lines.length) {
+    use(best);
+    let left = Math.max(12, Math.round(16000 / groups.length));   // so that a big tree still opens quickly
+    const tried = new Set();
+    for (let better = true; better && left > 0;) {
+      better = false;
+      const byLength = lines.map(l => ({ ...l, n: Math.abs(l.from.x - l.to.x) + Math.abs(l.from.row - l.to.row) * rowH })).sort((p, q) => q.n - p.n);
+      for (const line of byLength) {
+        for (const next of plansFor(line)) {
+          const name = JSON.stringify([Object.entries(next.order).sort(), Object.keys(next.turned).filter(k => next.turned[k]).sort()]);
+          if (tried.has(name)) continue;
+          tried.add(name);
+          if (left-- <= 0) break;
+          plan = next;
+          const at = widths.indexOf(best.w);
+          const found = fit([at - 2, at, at + 2].filter(i => widths[i]).map(i => widths[i]));
+          if (found.cost < best.cost * .99) { best = found; better = true; }
+        }
+        use(best);
+      }
+    }
+    best = [fit(widths), best].reduce((p, q) => (q.cost < p.cost ? q : p));
   }
-  groups.forEach((g, i) => { [g.x, g.row, g.trunkX] = best.at[i]; });
+  use(best);
+  groups.forEach(g => { g.turned = !!plan.turned[g.key]; });
+  return best.cost;
 }
 
 if (typeof module !== 'undefined') module.exports = { familyLinks, treeGenerations, spreadRow, placeFromSaved, spreadRows, stackFamilies, stackToFitPage };

@@ -1038,6 +1038,7 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
       return i - (grp.members.length - 1) / 2;
     };
     stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, posterAspect || PAGE_ASPECT);
+    layoutGroups.forEach(grp => { if (grp.turned) grp.members.reverse(); });
   } else if (hasShared) {
     placeFromSaved(layoutGroups, saved, slot, parentKeys, GROUP_GAP);
   } else {
@@ -1140,7 +1141,7 @@ function siblingOrder(list, order, saved) {
   if (allBorn) rest.sort((a, b) => born(a) - born(b));
   const all = placed.concat(rest), byMarriage = from !== order && all.some(g => marriageOf(g) !== null);
   if (byMarriage) all.sort((a, b) => (marriageOf(a) ?? 0) - (marriageOf(b) ?? 0));
-  return Object.assign(all, { keepOrder: byMarriage || from === order || !rest.length || (!placed.length && allBorn) });
+  return Object.assign(all, { fixed: from === order, keepOrder: byMarriage || from === order || !rest.length || (!placed.length && allBorn) });
 }
 
 // How far a couple's i-th member sits from the couple's centre
