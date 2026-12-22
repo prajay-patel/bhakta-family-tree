@@ -18,7 +18,7 @@
  * Use THUMBNAIL_PRESETS for consistent sizes across the site.
  */
 const THUMBNAIL_PRESETS = {
-  person:  { width: 600, height: 600, maxBytes: 200 * 1024, guide: 'circle' },   // person photo (form → panel)
+  person:  { width: 1200, height: 1200, maxBytes: 600 * 1024, guide: 'circle' },  // person photo (form → private archive)
   avatar:  { width: 160, height: 160, maxBytes: 24 * 1024,  guide: 'circle' },   // small round icon, e.g. tree nodes
   banner:  { width: 1200, height: 400, maxBytes: 300 * 1024, guide: 'none' },    // wide images, e.g. a village or family photo
 };

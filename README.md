@@ -24,7 +24,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
 - **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
-- **Photo (optional)** — add a photo of the person and crop it to a square in the built-in cropper (drag, zoom, rotate); it's saved as 600×600 px under 200 KB on your phone before sending, files up to 15 MB. The curator approves it, and only family members with the family passphrase can see it
+- **Photo (optional)** — add a photo of the person and crop it to a square in the built-in cropper (drag, zoom, rotate); it's saved as 1200×1200 px under 600 KB on your phone before sending, files up to 15 MB. The curator approves it and keeps it in the private family photo archive; photos are not shown on the site
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
 - **Confirmation email** — you'll receive a summary of what you submitted
 
@@ -47,7 +47,6 @@ In the viewer you can:
 - Search by name — suggestions pop up as you type; pick one to jump straight to that person
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
-- **Photos** — with family details unlocked, a person's photo appears at the top of their panel. Relatives can add a photo on the form; the curator approves each one, and photos are only ever published encrypted (passphrase-only).
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Choose a **View** — everyone, paternal side, maternal side or in-laws
 - Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script

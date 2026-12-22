@@ -2,12 +2,11 @@
  * photo.js — optional photo for a person on the form (index.html, add.html).
  * ─────────────────────────────────────────────────────────────
  * The person crops the photo IN THE BROWSER (js/cropper.js, preset
- * "person": a 600×600 square, under 200 KB) before it is sent, so every
+ * "person": a 1200×1200 square, under 600 KB) before it is sent, so every
  * photo arrives the same shape and size. Files over 15 MB are refused. It is sent with the
  * submission to the curator's Apps Script, which saves it to a "Pending"
- * folder in the curator's Google Drive. Nothing is published until the
- * curator approves it, and on the site photos are only visible with the
- * family passphrase.
+ * folder in the curator's Google Drive. Approved photos go into the
+ * curator's private family archive; they are not published on the site.
  *
  *   PhotoField.attach('pPhotoField', 'p')   // build the field in a container
  *   PhotoField.get('p')     → { data: <base64 jpeg>, w, h, consent } | null
@@ -42,7 +41,7 @@ const PhotoField = (() => {
             ${t('This is a photo of this person, and I have permission to share it with the family.', 'આ આ વ્યક્તિનો ફોટો છે અને મને પરિવાર સાથે શેર કરવાની પરવાનગી છે.')}
           </label>
           <span class="field-hint">${t(`A clear photo of their face works best. You'll crop it to a square (${PRESET.width}×${PRESET.height} px); files up to ${PRESET.maxInputMB} MB.`, `ચહેરો સ્પષ્ટ દેખાય તેવો ફોટો. ચોરસમાં કાપશો; ${PRESET.maxInputMB} MB સુધી.`)}</span>
-          <span class="field-hint">${t('Only family members with the family passphrase can see photos. The curator approves each one first.', 'ફોટા ફક્ત પરિવારના પાસફ્રેઝ ધરાવનાર જ જોઈ શકે છે.')}</span>
+          <span class="field-hint">${t('Photos are kept in a private family archive and are not shown on this website. The curator approves each one first.', 'ફોટા ખાનગી પારિવારિક સંગ્રહમાં રાખવામાં આવે છે અને આ વેબસાઇટ પર બતાવવામાં આવતા નથી.')}</span>
           <span class="field-error" id="${prefix}PhotoErr"></span>
         </div>
       </div>`;

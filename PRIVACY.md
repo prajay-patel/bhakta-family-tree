@@ -27,7 +27,7 @@ When you submit the form, the following may be collected:
 - The town or country someone currently lives in (never a street address)
 - Optionally, a photo of the person. The person sending it must confirm it
   is of that person and that they have permission to share it. Photos are
-  shrunk on the sender's device before being sent.
+  resized on the sender's device before being sent.
 - Optionally, how a name is written in Gujarati script
 - Gotra (patrilineal clan)
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
@@ -77,11 +77,11 @@ The processed family tree is published on this website in two tiers:
 Never published at all: submitters' names and email addresses, submission
 timestamps, and the curator's internal matching information.
 
-**Photos** are saved to a private folder in the curator's Google Drive and are
-not published until the curator has looked at and approved each one. Approved
-photos are shrunk to a small size and published only in encrypted form, so
-they can be seen only by family members with the passphrase. To have a photo
-removed, contact the curator — it is taken down on the next update.
+**Photos** are kept as a private family archive. They are saved to a private
+folder in the curator's Google Drive, the curator looks at and approves each
+one, and approved photos are stored on the curator's own computer. Photos are
+**not published on this website**, not even in encrypted form. To have a photo
+removed from the archive, contact the curator.
 
 If you would prefer certain information not appear on the site, please note
 this when submitting or contact the curator directly.
