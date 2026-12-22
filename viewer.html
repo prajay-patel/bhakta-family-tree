@@ -361,7 +361,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
       <button class="mi" role="menuitem" onclick="openExport()"><span class="mi-ico">↓</span><span data-en="Download or print…" data-gu="ડાઉનલોડ કે છાપો…">Download or print…</span></button>
     </div>
   </div>
-  <button class="tb-btn" id="btnUnlock" hidden title="Family details: full dates, maiden names, birthplaces and more (family passphrase)">🔒 Details</button>
+  <button class="tb-btn" id="btnUnlock" hidden title="Family details: full dates, middle and maiden names, birthplaces and more (family passphrase)">🔒 Details</button>
   <button class="tb-btn" id="langToggle" type="button">ગુ / EN</button>
   <span data-theme-slot></span>
   <div class="tb-menu">
@@ -1765,7 +1765,7 @@ function openPanel(n) {
   // even loads — not just inside the page itself.
   const addParams = new URLSearchParams({
     node:    n.id || n.node_id || '',
-    name:    n.display_name || [n.first_name, n.last_name].filter(Boolean).join(' ') || '',   // full name: the update is matched and pre-filled with it
+    name:    [n.first_name, n.last_name].filter(Boolean).join(' ') || n.display_name || '',   // pre-fills the update form; no middle name, even when unlocked
     show:    enName(n),   // the name the page shows
     dob:     (dob && String(dob).match(/\d{4}/)) ? String(dob).match(/\d{4}/)[0] : '',   // year only, even when unlocked
     village: n.village_origin || n.village_of_origin || '',
@@ -1994,7 +1994,7 @@ function locationOf(n) { return n.current_location || n.country_emigrated || '';
 function nameMatches(n, q) {
   if (!q) return true;
   q = q.toLowerCase();
-  return PersonName.searchable(n).some(v => v.includes(q));   // full name included, though it isn't shown
+  return PersonName.searchable(n).some(v => v.includes(q));   // middle and maiden names too, once family details are unlocked
 }
 
 function criteriaActive() {
@@ -2278,7 +2278,7 @@ function suggestPeople(q, limit = 8) {
   G.nodes.forEach(n => {
     const name = (gu ? guName(n) : enName(n)).toLowerCase();
     const words = name.split(/\s+/);
-    const forms = PersonName.searchable(n);   // also the given, middle and maiden names, which aren't shown
+    const forms = PersonName.searchable(n);   // also the given name and, once unlocked, middle and maiden names
     const allWords = forms.flatMap(f => f.split(/\s+/));
     let score = null;
     if (name.startsWith(toks.join(' '))) score = 0;

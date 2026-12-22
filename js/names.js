@@ -5,7 +5,8 @@
  * first name's place for people who chose that on the form (show_as is
  * "nickname"), and for everyone who has one while Tools → Show all nicknames is
  * on. That switch is off to begin with and remembered on this device; the map
- * follows it. Full names stay in the data for searching and telling people apart.
+ * follows it. The public data has no middle or maiden
+ * names (they are common security answers); family details add them.
  *
  *   PersonName.en(n) / .gu(n)    → name to show, in English letters / Gujarati
  *   PersonName.nicknames()       → true while everyone's home name is shown

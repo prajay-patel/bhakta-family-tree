@@ -449,7 +449,7 @@
 // ── Parse URL params ──────────────────────────────────────────
 const params = new URLSearchParams(window.location.search);
 const NODE_ID   = params.get('node')   || '';
-const NODE_NAME = params.get('name')   || '';   // full name, to match the update to the person
+const NODE_NAME = params.get('name')   || '';   // first name and surname, to pre-fill the form
 const NODE_SHOW = params.get('show')   || NODE_NAME;   // the name to show: home name, no middle name
 const NODE_DOB  = params.get('dob')    || '';
 const NODE_VILLAGE = params.get('village') || '';
