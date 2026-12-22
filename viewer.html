@@ -95,6 +95,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 /* Edges */
 .edge-parent{stroke:var(--ink-soft);stroke-width:1;fill:none;opacity:.5}
 .edge-spouse{stroke:var(--gold);stroke-width:1;fill:none;stroke-dasharray:4 3;opacity:.6}
+.edge-spouse.previous{stroke:var(--ink-soft);stroke-dasharray:1.5 3}
+.edge-ended{stroke:var(--ink-soft);stroke-width:1.4;fill:none}
 .edge-sibling{stroke:var(--mist);stroke-width:.7;fill:none;stroke-dasharray:2 2;opacity:.5}
 .edge.dimmed{opacity:.06}
 
@@ -610,6 +612,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="leg-row"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
     <div class="leg-row"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
     <div class="leg-row"><div class="leg-line" style="border-color:var(--gold);border-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
+    <div class="leg-row" id="legPrevious" hidden><svg width="22" height="12" aria-hidden="true"><path class="edge-spouse previous" d="M0,6 H22"/><path class="edge-ended" d="M8,12 l6,-12"/></svg><span data-en="Previous marriage" data-gu="પહેલાંનું લગ્ન">Previous marriage</span></div>
     <div class="leg-row"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
   <div class="update-times" id="updateTimes" hidden></div>
@@ -716,7 +719,8 @@ function guTerm(r) {
   return m ? m[1] : (Translit.hasGu(g) ? g : r.en);
 }
 const REL_GU = { father: 'પિતા', mother: 'માતા', parent: 'માતા/પિતા', son: 'દીકરો', daughter: 'દીકરી', child: 'સંતાન',
-                 husband: 'પતિ', wife: 'પત્ની', spouse: 'જીવનસાથી', brother: 'ભાઈ', sister: 'બહેન', sibling: 'ભાઈ/બહેન' };
+                 husband: 'પતિ', wife: 'પત્ની', spouse: 'જીવનસાથી', brother: 'ભાઈ', sister: 'બહેન', sibling: 'ભાઈ/બહેન',
+                 'previous husband': 'પહેલાંના પતિ', 'previous wife': 'પહેલાંની પત્ની', 'previous spouse': 'પહેલાંના જીવનસાથી' };
 let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
 
 async function loadData() {
@@ -1015,8 +1019,10 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
       // partner's parents and the line up to that family stays clear.
       return { id, k: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : centre + 0.5 + i * 0.01 };
     });
-    grp.members = keyed.sort((a, b) => a.k - b.k).map(m => m.id);
+    grp.members = besidePartners(keyed.sort((a, b) => a.k - b.k).map(m => m.id), grp.couples);
   });
+
+  if (!hasShared) sortByMarriage(parentsOf);
 
   // A generation wider than this fills several rows instead (js/treelayout.js)
   const rowW = {};
@@ -1073,14 +1079,49 @@ function buildSpouseGroups() {
     if (parent[a] === undefined || parent[b] === undefined) return;
     parent[find(a)] = find(b);
   });
-  const byRoot = {};
+  const byRoot = {}, couples = {};
   layoutNodes.forEach(n => { (byRoot[find(n.id)] = byRoot[find(n.id)] || []).push(n.id); });
+  layoutEdges.forEach(e => {
+    const a = e.source || e.from, b = e.target || e.to;
+    if ((e.type || '').includes('spouse') && parent[a] !== undefined && parent[b] !== undefined) (couples[find(a)] = couples[find(a)] || []).push([a, b]);
+  });
   groupOf = {};
   return Object.values(byRoot).map(members => {
     const key = members.slice().sort().join('+');
     members.forEach(id => { groupOf[id] = key; });
-    return { key, members };
+    return { key, members, couples: couples[find(members[0])] || [] };
   });
+}
+
+// On a single row, put the children of each marriage under that marriage, and
+// bring everyone below them along.
+function sortByMarriage(parentsOf) {
+  const byKey = {}, kids = {}, homes = {};
+  layoutGroups.forEach(g => { byKey[g.key] = g; });
+  layoutGroups.forEach(g => {
+    homes[g.key] = [...new Set(g.members.flatMap(id => parentsOf[id] || []))];
+    homes[g.key].forEach(k => (kids[k] = kids[k] || []).push(g));
+  });
+  const move = (g, dx, seen) => {
+    if (seen.has(g.key)) return;
+    seen.add(g.key);
+    g.autoX += dx;
+    (kids[g.key] || []).forEach(k => { if (homes[k.key].length === 1) move(k, dx, seen); });
+  };
+  layoutGroups.filter(g => g.members.length > 2).sort((a, b) => a.row - b.row).forEach(g => {
+    const mine = (kids[g.key] || []).filter(k => homes[k.key].length === 1).sort((a, b) => a.autoX - b.autoX);
+    const places = mine.map(k => k.autoX);
+    mine.map(k => ({ k, at: marriageOf(k, g) ?? 0 })).sort((a, b) => a.at - b.at)
+      .map(({ k }, i) => [k, places[i] - k.autoX]).forEach(([k, dx]) => move(k, dx, new Set()));
+  });
+}
+
+// Where in a row of husbands and wives a child's own parents stand: the
+// children of each marriage stay together, under that marriage.
+function marriageOf(grp, home = grp.home && layoutGroups.find(g => g.key === grp.home)) {
+  if (!home || home.members.length < 3) return null;
+  const at = grp.members.flatMap(id => [...(kinGraph.parents.get(id) || [])]).map(p => home.members.indexOf(p)).filter(i => i >= 0);
+  return at.length ? at.reduce((a, b) => a + b, 0) / at.length : null;
 }
 
 // Brothers and sisters, left to right: as arranged, else as saved when each
@@ -1097,7 +1138,9 @@ function siblingOrder(list, order, saved) {
     (e.type || '') === 'child_of' && (e.source || e.from) === id)) || g.members[0]]);
   const allBorn = rest.every(born);
   if (allBorn) rest.sort((a, b) => born(a) - born(b));
-  return Object.assign(placed.concat(rest), { keepOrder: from === order || !rest.length || (!placed.length && allBorn) });
+  const all = placed.concat(rest), byMarriage = from !== order && all.some(g => marriageOf(g) !== null);
+  if (byMarriage) all.sort((a, b) => (marriageOf(a) ?? 0) - (marriageOf(b) ?? 0));
+  return Object.assign(all, { keepOrder: byMarriage || from === order || !rest.length || (!placed.length && allBorn) });
 }
 
 // How far a couple's i-th member sits from the couple's centre
@@ -1489,19 +1532,34 @@ function computeEdgePath(type, sn, tn) {
 // families' lines never merge into one ambiguous line.
 const LANE_STEP = 10;
 
+// Of a couple, is it `a` who has had more marriages?
+const isHub = (a, b) => (kinGraph.spouses.get(a) || new Set()).size > (kinGraph.spouses.get(b) || new Set()).size;
+
 function edgeShapes() {
   const shapes = [];
   const pos = id => dGraph.node(id);
 
-  // Spouse and sibling links — one line each, as before
+  // Spouse and sibling links — one line each. A previous marriage has a stroke
+  // through it. Past someone standing in between, the line goes over the top.
+  const over = {};
+  const besides = (a, b) => Math.abs(a.x - b.x) < NODE_W + COUPLE_GAP + 1;
   layoutEdges.forEach(e => {
     const type = e.type || '';
     if (type === 'parent_of' || type.includes('parent')) return;
     const src = e.source || e.from, tgt = e.target || e.to;
     const sn = pos(src), tn = pos(tgt);
     if (!sn || !tn) return;
-    shapes.push({ cls: type.includes('spouse') ? 'edge-spouse' : 'edge-sibling',
-                  d: computeEdgePath(type, sn, tn), ids: [src, tgt], marker: false });
+    if (!type.includes('spouse')) { shapes.push({ cls: 'edge-sibling', d: computeEdgePath(type, sn, tn), ids: [src, tgt], marker: false }); return; }
+    const previous = isPrevious(kinGraph, src, tgt);
+    let d = computeEdgePath(type, sn, tn), at = [(sn.x + tn.x) / 2 - COUPLE_GAP / 4, sn.y];
+    if (sn.y === tn.y && !besides(sn, tn)) {
+      const inner = isHub(src, tgt) ? sn : tn, outer = inner === sn ? tn : sn, side = Math.sign(outer.x - inner.x);
+      const key = groupOf[src] + side, top = sn.y - NODE_H / 2, up = top - 8 - 6 * (over[key] = (over[key] || 0) + 1) + 6;
+      d = `M${inner.x + side * NODE_W * .25},${top} V${up} H${outer.x} V${top}`;
+      at = [(inner.x + outer.x) / 2, up];
+    }
+    shapes.push({ cls: 'edge-spouse', previous, d, ids: [src, tgt], marker: false });
+    if (previous) shapes.push({ cls: 'edge-ended', d: `M${at[0] - 3},${at[1] + 6} l6,-12`, ids: [src, tgt], marker: false });
   });
 
   // Group each child's visible parents into families. Parents who are
@@ -1526,7 +1584,10 @@ function edgeShapes() {
 
   const fams = Object.values(families).map(f => {
     const pp = f.parents.map(pos);
-    const x = pp.reduce((a, d) => a + d.x, 0) / pp.length;
+    // Two parents with someone between them: the line starts at the one who
+    // has no other marriage, so it can only mean these two
+    const apart = pp.length === 2 && !besides(pp[0], pp[1]);
+    const x = apart ? pp[isHub(f.parents[0], f.parents[1]) ? 1 : 0].x : pp.reduce((a, d) => a + d.x, 0) / pp.length;
     const y = Math.max(...pp.map(d => d.y));
     // Start at the spouse link between two partners; start at the bottom
     // of the box if the line would otherwise run through one.
@@ -1543,12 +1604,14 @@ function edgeShapes() {
   // Each family has a bar just under the parents. When the children take
   // several rows, a line runs from it down the side to a bar over each
   // lower row.
-  const bars = [];
+  const bars = [], trunks = {};
   fams.filter(f => f.below).forEach(f => {
     const grp = layoutGroups.find(g => g.key === groupOf[f.parents[0]]);
-    const trunkX = grp.trunkX;
+    let trunkX = grp.trunkX;
     const lower = trunkX === undefined ? [] : f.kids.filter(k => k.d.y > f.y + ROW_STEP + 1
       && layoutGroups.find(g => g.key === groupOf[k.id]).home === grp.key);
+    // Two marriages with children on lower rows: a line down the side for each
+    if (lower.length) { trunks[grp.key] = (trunks[grp.key] ?? -1) + 1; trunkX += Math.min(trunks[grp.key], 2) * 6; }
     const add = (y, kids, x) => {
       const xs = kids.map(k => k.d.x).concat(x);
       const bar = { f, y, kids, left: Math.min(...xs), right: Math.max(...xs) };
@@ -1565,15 +1628,8 @@ function edgeShapes() {
   const rows = {};
   bars.forEach(b => { (rows[Math.round(b.y)] = rows[Math.round(b.y)] || []).push(b); });
   Object.values(rows).forEach(list => {
-    list.sort((a, b) => a.left - b.left);
-    const laneEnds = [];
-    list.forEach(b => {
-      let lane = laneEnds.findIndex(r => r < b.left - 6);
-      if (lane === -1) { lane = laneEnds.length; laneEnds.push(0); }
-      laneEnds[lane] = b.right;
-      b.lane = lane;
-    });
-    const n = laneEnds.length;
+    const n = barLanes(list.map(b => ({ left: b.left, right: b.right, from: b === b.f.top ? b.f.x : null, kids: b.kids.map(k => k.d.x), bar: b })))
+      .reduce((most, { bar, lane }) => { bar.lane = lane; return Math.max(most, lane + 1); }, 0);
     list.forEach(b => {
       const gapTop = b.y + NODE_H / 2;
       const gapBottom = Math.min(gapTop + RANK_SEP, ...b.kids.map(k => k.d.y - NODE_H / 2));
@@ -1604,7 +1660,7 @@ function edgeShapes() {
 function drawEdges(edgeGroup, focusedNeighbours) {
   edgeShapes().forEach(sh => {
     const isDim = focusNodeId && !generationsLimited() && !sh.ids.some(id => focusedNeighbours.has(id));
-    edgeGroup.append('path').attr('class', `edge ${sh.cls}${isDim ? ' dimmed' : ''}`)
+    edgeGroup.append('path').attr('class', `edge ${sh.cls}${sh.previous ? ' previous' : ''}${isDim ? ' dimmed' : ''}`)
       .attr('d', sh.d)
       .attr('marker-end', sh.marker ? 'url(#arr)' : null);
   });
@@ -1893,6 +1949,15 @@ function openPanel(n) {
     ...(n.unnamed ? { unnamed: '1' } : {}),
   });
   const addBtn = document.getElementById('pdAddBtn');
+  // Their family by name, so the form can ask which marriage each child is from
+  const kin = ids => [...(ids || [])].filter(id => nodeMap[id] && !nodeMap[id].unnamed);
+  const plainName = id => [nodeMap[id].first_name, nodeMap[id].last_name].filter(Boolean).join(' ');
+  const partners = kin(kinGraph.spouses.get(n.id)).filter(plainName);
+  if (partners.length) addParams.set('family', JSON.stringify({ spouses: partners.map(plainName),
+    children: kin(kinGraph.children.get(n.id)).filter(plainName).map(c => {
+      const other = partners.find(p => (kinGraph.parents.get(c) || new Set()).has(p));
+      return [plainName(c), other ? plainName(other) : ''];
+    }) }));
   addBtn.href = `add.html?${addParams.toString()}`;
   addBtn.textContent = n.is_stub
     ? T('+ Fill in details for this person', '+ આ વ્યક્તિની વિગતો ભરો')
@@ -1913,16 +1978,30 @@ function renderPanelFamily(n) {
   const sibs = new Set(real(kinGraph.siblings.get(n.id)));
   [...(kinGraph.parents.get(n.id) || [])].forEach(p => real(kinGraph.children.get(p)).forEach(c => sibs.add(c)));
   const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...children];
+  const half = [...sibs].filter(id => areHalfSiblings(kinGraph, n.id, id)), full = [...sibs].filter(id => !half.includes(id));
+  const before = spouses.filter(id => isPrevious(kinGraph, n.id, id)), now = spouses.filter(id => !before.includes(id));
+  // With more than one husband or wife, whose child each one is
+  const withWhom = new Map();
+  children.forEach(c => {
+    const other = real(kinGraph.parents.get(c)).find(p => p !== n.id) || '';
+    withWhom.set(other, [...(withWhom.get(other) || []), c]);
+  });
+  const split = [...withWhom.keys()].filter(Boolean).length > 1 || (spouses.length > 1 && [...withWhom.keys()].some(Boolean));
+  const childRows = !split ? [[T('Children', 'સંતાન'), children]] : [...withWhom].sort(([a], [b]) => !a - !b).map(([other, ids]) => [
+    other ? T(`Children with ${firstNameOf(nodeMap[other])}`, `${firstNameOf(nodeMap[other])} સાથેનાં સંતાન`) : T('Children (other parent not recorded)', 'સંતાન (બીજા માતા/પિતા નોંધાયા નથી)'), ids]);
+  // How a marriage ended is only there once family details are unlocked
+  const ENDED = { divorced: T('divorced or separated', 'છૂટાછેડા કે અલગ'), widowed: T('until one of them died', 'એકના અવસાન સુધી'), unmarried: T('never married', 'લગ્ન નહોતાં થયાં') };
   const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
-  [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), spouses],
-   [T('Siblings', 'ભાઈ-બહેન'), [...sibs]], [T('Children', 'સંતાન'), children]].forEach(([label, ids]) => {
+  [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), now], [T('Previous spouse', 'પહેલાંના જીવનસાથી'), before],
+   [T('Siblings', 'ભાઈ-બહેન'), full], [T('Half-siblings', 'સાવકાં ભાઈ-બહેન'), half], ...childRows].forEach(([label, ids]) => {
     if (!ids.length) return;
     const row = document.createElement('div'); row.className = 'pf-row';
     const l = document.createElement('span'); l.className = 'pf-label'; l.textContent = label; row.appendChild(l);
     ids.sort(byBirth).forEach(id => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pf-chip' + (nodeMap[id].is_stub ? ' is-stub' : '');
-      b.textContent = nameApart(nodeMap[id], shownHere);
+      const ended = spouses.includes(id) && ENDED[(n.partners || {})[id]];
+      b.textContent = nameApart(nodeMap[id], shownHere) + (ended ? ` · ${ended}` : '');
       b.title = T('Show on the tree', 'વૃક્ષ પર બતાવો');
       b.onclick = () => focusOnNode(id);
       row.appendChild(b);
@@ -2305,6 +2384,7 @@ function personLabel(n) {
 
 function initRelated() {
   kinGraph = buildKinGraph(G.nodes, G.edges);
+  document.getElementById('legPrevious').toggleAttribute('hidden', !kinGraph.previous.size);
   sideMapCache.clear();
   updateViewOptions();
   relLabelToId = {};
@@ -2801,7 +2881,7 @@ function posterSVG(opts, paper) {
     out.push(`<g transform="translate(${M + (W - width * k) / 2},${M + head + (H - height * k) / 3}) scale(${k})">`);
     edgeShapes().forEach(sh => {
       out.push(`<path d="${sh.d}" fill="none" stroke="${PRINT.line}" stroke-width="${sh.cls === 'edge-spouse' ? 4 : 1.2}"/>`);
-      if (sh.cls === 'edge-spouse') out.push(`<path d="${sh.d}" fill="none" stroke="#fff" stroke-width="2"/>`);   // a double line for a marriage
+      if (sh.cls === 'edge-spouse') out.push(`<path d="${sh.d}" fill="none" stroke="#fff" stroke-width="2"/>`);   // a double line for a marriage, with a stroke through it once it has ended
     });
     layoutNodes.forEach(n => {
       const at = dGraph.node(n.id);
@@ -2907,8 +2987,8 @@ function buildExportSVG(opts, forPng) {
     L.push(`<g transform="translate(${ox},${oy})">`);
     edgeShapes().forEach(sh => {
       const isSpouse = sh.cls === 'edge-spouse';
-      const stroke = isSpouse ? C.spouse : C.line;
-      const dash = isSpouse ? ' stroke-dasharray="4,3"' : '';
+      const stroke = isSpouse && !sh.previous ? C.spouse : C.line;
+      const dash = isSpouse ? ` stroke-dasharray="${sh.previous ? '1.5,3' : '4,3'}"` : '';
       const marker = sh.marker ? ' marker-end="url(#arr)"' : '';
       L.push(`<path d="${sh.d}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.6"${dash}${marker}/>`);
     });
@@ -2931,6 +3011,8 @@ function buildExportSVG(opts, forPng) {
         { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.stubBox}" stroke="${C.stubStroke}" stroke-width="0.8" stroke-dasharray="3,2"/>`, label: T('Needs details (only name known)', 'વિગત બાકી (ફક્ત નામ જાણીતું)') },
         { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.line}" stroke-width="1.2"/>`, label: T('Parent–child', 'માતા-પિતા–સંતાન') },
         { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.spouse}" stroke-width="1.2" stroke-dasharray="4,3"/>`, label: T('Spouse', 'જીવનસાથી') },
+        ...(layoutEdges.some(e => (e.type || '').includes('spouse') && isPrevious(kinGraph, e.source || e.from, e.target || e.to)) ? [{ w: 22, label: T('Previous marriage', 'પહેલાંનું લગ્ન'),
+          draw: x => `<path d="M${x},${ky} h22" stroke="${C.line}" stroke-width="1" stroke-dasharray="1.5,3"/><path d="M${x + 8},${ky + 6} l6,-12" stroke="${C.line}" stroke-width="1.4"/>` }] : []),
       ];
       const textW = t => t.length * 6.2;
       const total = items.reduce((a, it) => a + it.w + 6 + textW(it.label), 0) + (items.length - 1) * 22;

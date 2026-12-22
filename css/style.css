@@ -157,6 +157,8 @@ html[lang=gu] .rc-gu{display:none}
 /* Dynamic rows */
 .dyn-row{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem;align-items:end;margin-bottom:.55rem}
 .dyn-row .field-group{margin:0}
+.dyn-row .dyn-more{grid-column:1/-1}
+.dyn-row[hidden],.dyn-more[hidden]{display:none}
 .btn-remove-rel{min-width:40px;min-height:40px;background:none;border:1px solid var(--parchment-d);border-radius:var(--radius);color:var(--rust);cursor:pointer;padding:.44rem .58rem;transition:background var(--t),color var(--t)}
 .btn-remove-rel:hover{background:var(--rust);color:var(--on-secondary);border-color:var(--rust)}
 .btn-add-rel{min-height:36px;background:none;border:1px dashed var(--forest-l);border-radius:var(--radius);color:var(--forest);cursor:pointer;font-size:.82rem;font-weight:500;padding:.4rem .8rem;margin-top:.25rem;transition:background var(--t)}

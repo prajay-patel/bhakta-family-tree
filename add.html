@@ -158,8 +158,8 @@
       <details class="pp-details">
         <summary data-en="Who sees what" data-gu="કોણ શું જુએ છે">Who sees what</summary>
         <ul>
-          <li><strong data-en="Anyone viewing the tree:" data-gu="વૃક્ષ જોનાર કોઈ પણ:">Anyone viewing the tree:</strong> <span data-en="names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, and how people are related." data-gu="નામ અને ઉપનામ, જન્મ અને મૃત્યુનું વર્ષ (પૂરી તારીખ ક્યારેય નહીં), ગામ, ગોત્ર, જે દેશમાં ગયા કે રહે છે તે, અને સંબંધો.">names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, and how people are related.</span></li>
-          <li><strong data-en="Family with the passphrase:" data-gu="પાસફ્રેઝ ધરાવતા કુટુંબીજનો:">Family with the passphrase:</strong> <span data-en="full dates, birthplace, middle and maiden names, the town someone lives in, and notes." data-gu="પૂરી તારીખો, જન્મસ્થળ, વચલું અને પિયરનું નામ, રહેઠાણનું શહેર, અને નોંધ.">full dates, birthplace, middle and maiden names, the town someone lives in, and notes.</span></li>
+          <li><strong data-en="Anyone viewing the tree:" data-gu="વૃક્ષ જોનાર કોઈ પણ:">Anyone viewing the tree:</strong> <span data-en="names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, how people are related, and which marriages are previous ones." data-gu="નામ અને ઉપનામ, જન્મ અને મૃત્યુનું વર્ષ (પૂરી તારીખ ક્યારેય નહીં), ગામ, ગોત્ર, જે દેશમાં ગયા કે રહે છે તે, સંબંધો, અને કયાં લગ્ન પહેલાંનાં છે.">names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, how people are related, and which marriages are previous ones.</span></li>
+          <li><strong data-en="Family with the passphrase:" data-gu="પાસફ્રેઝ ધરાવતા કુટુંબીજનો:">Family with the passphrase:</strong> <span data-en="full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, and notes." data-gu="પૂરી તારીખો, જન્મસ્થળ, વચલું અને પિયરનું નામ, રહેઠાણનું શહેર, લગ્ન કેવી રીતે પૂરું થયું, અને નોંધ.">full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, and notes.</span></li>
           <li><strong data-en="Only the curator:" data-gu="ફક્ત સંચાલક:">Only the curator:</strong> <span data-en="your own name and email." data-gu="તમારું પોતાનું નામ અને ઈ-મેઈલ.">your own name and email.</span></li>
         </ul>
         <p><span data-en="You can ask to see, correct or remove anything at any time." data-gu="તમે ક્યારેય પણ કંઈ પણ જોવા, સુધારવા કે કાઢી નાખવા કહી શકો છો.">You can ask to see, correct or remove anything at any time.</span>
@@ -566,6 +566,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // this on load, so this only matters if that ran before the form existed.
   if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
+  showKnownFamily();
   SiteLang.apply();
 });
 
@@ -587,16 +588,37 @@ function addDynRow(listId, prefix, nameField, dobField) {
 // ── Collect & submit ──────────────────────────────────────────
 function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 
-function collectSpouses() {
-  return Array.from(document.querySelectorAll('[name="addSpouseName[]"]'))
-    .map((el, i) => ({ name: el.value.trim()||null, dob: document.querySelectorAll('[name="addSpouseDOB[]"]')[i]?.value.trim()||null }))
-    .filter(s => s.name || s.dob);
+// People already on the tree are sent again only with something new about them
+function collectKnown(listId) {
+  const rows = [...document.querySelectorAll(`#${listId} .dyn-row`)], all = collectDynRows(listId);
+  const others = [...document.querySelectorAll('#addChildList .dyn-row')].filter(r => isNews(r)).map(r => r.querySelector('select').value);
+  return all.filter(x => {
+    const row = rows.find(r => r.dataset.known && r.querySelector('input').value.trim() === x.name);
+    return !row || isNews(row) || (listId === 'addSpouseList' && others.includes(x.name));
+  });
 }
+const isNews = row => !row.dataset.known || row.querySelector('select').value !== (row.dataset.before || '');
 
-function collectChildren() {
-  return Array.from(document.querySelectorAll('[name="addChildName[]"]'))
-    .map((el, i) => ({ name: el.value.trim()||null, dob: document.querySelectorAll('[name="addChildDOB[]"]')[i]?.value.trim()||null }))
-    .filter(c => c.name || c.dob);
+// Their husbands or wives, and children, as the tree has them: names can't be
+// changed here, but whether a couple is together and whose child is whose can
+function showKnownFamily() {
+  let family = {};
+  try { family = JSON.parse(params.get('family') || '{}') || {}; } catch (e) { /* a cut-off link */ }
+  const text = v => typeof v === 'string' ? v.slice(0, 120) : '';
+  const add = (listId, prefix, field, item) => {
+    addDynRow(listId, prefix, `${field}Name`, `${field}DOB`);
+    const row = document.getElementById(listId).lastElementChild;
+    row.dataset.known = '1';
+    fillDynRow(row, item);
+    row.dataset.before = row.querySelector('select').value;
+    row.querySelectorAll('input')[0].readOnly = true;
+    row.querySelectorAll('.field-group')[1].style.visibility = row.querySelector('button').style.visibility = 'hidden';
+  };
+  (Array.isArray(family.spouses) ? family.spouses : []).map(text).filter(Boolean).forEach(name => add('addSpouseList', 'addSpouse', 'addSpouse', { name }));
+  (Array.isArray(family.children) ? family.children : []).filter(Array.isArray).forEach(([name, parent]) => {
+    if (text(name)) add('addChildList', 'addChild', 'addChild', { name: text(name), parent: text(parent) });
+  });
+  refreshOtherParents();
 }
 
 // Warn before leaving with something typed but not sent
@@ -663,8 +685,8 @@ async function submitUpdate() {
       village:    v('aMotherVillage') || null,
     },
 
-    spouses:  collectSpouses(),
-    children: collectChildren(),
+    spouses:  collectKnown('addSpouseList'),
+    children: collectKnown('addChildList'),
     notes:    v('aNotes') || null,
 
     // Submitter

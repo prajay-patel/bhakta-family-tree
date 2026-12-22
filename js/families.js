@@ -2,7 +2,7 @@
  * families.js — sorts the tree into families. Used by viewer.html for the
  * printed charts. Nothing here touches the page.
  *
- *   familyIndex(ids, kin, { sort }) → { units, unitOf, families, parents, kids, partners }
+ *   familyIndex(ids, kin, { sort }) → { units, unitOf, families, parents, kids, partners, ended }
  *
  * A family is an oldest couple and everyone below them. Everyone has one place
  * of their own: under their parents, or with the partner whose parents are
@@ -19,6 +19,7 @@
  *              kids    = ids of the children listed here; home = the unit above
  *            main is null for brothers and sisters whose parents aren't included
  *   unitOf = Map(id → unit)
+ *   ended(a, b) = that marriage is a previous one
  *   family = { key, unit, size, index }, largest first
  */
 function familyIndex(ids, kin, { sort = x => x } = {}) {
@@ -130,7 +131,59 @@ function familyIndex(ids, kin, { sort = x => x } = {}) {
     // Partners who have a place of their own elsewhere
     u.others = [...new Set(u.members.flatMap(id => [...partners.get(id)]))].filter(id => unitOf.get(id) !== u);
   });
-  return { units, unitOf, families, parents, kids, partners };
+  const ended = (a, b) => !!kin.previous && (kin.previous.get(a) || new Set()).has(b);
+  return { units, unitOf, families, parents, kids, partners, ended };
 }
 
-if (typeof module !== 'undefined') module.exports = { familyIndex };
+// Someone married twice stands between their two husbands or wives, so that
+// each marriage has its own line and its own children under it. With a third
+// marriage, or more, the others go on the outside. `ids` come left to right.
+function besidePartners(ids, couples) {
+  if (ids.length < 3) return ids;
+  const mates = id => ids.filter(x => couples.some(([a, b]) => (a === id && b === x) || (b === id && a === x)));
+  let line = [];
+  const walk = path => {
+    if (path.length > line.length) line = path;
+    mates(path[path.length - 1]).forEach(x => { if (!path.includes(x)) walk([...path, x]); });
+  };
+  ids.forEach(id => walk([id]));
+  if (ids.indexOf(line[0]) > ids.indexOf(line[line.length - 1])) line = line.slice().reverse();
+  let rest = ids.filter(id => !line.includes(id));
+  while (rest.length) {
+    const id = rest.find(x => mates(x).some(m => line.includes(m))) || rest[0];
+    const at = line.findIndex(x => mates(id).includes(x));
+    if (at >= 0 && at < (line.length - 1) / 2) line = [id, ...line]; else line = [...line, id];
+    rest = rest.filter(x => x !== id);
+  }
+  return line;
+}
+
+/**
+ * Lines from parents to their children cross over in a bar, and bars that would
+ * run into each other need lanes, 0 at the top. Sets .lane on each of
+ * bars = [{ left, right, from, kids }]: from = where the line from the parents
+ * comes down (null if it doesn't), kids = where the lines to the children start.
+ *
+ * Two parents right above another family's child get the higher lane, or their
+ * line would seem to run on down to that child.
+ */
+function barLanes(bars) {
+  const NEAR = 10, GAP = 6;
+  const below = b => bars.filter(o => o !== b && b.from !== null && o.kids.some(x => Math.abs(x - b.from) < NEAR));
+  const least = new Map(bars.map(b => [b, 0]));
+  const push = (b, path) => below(b).forEach(o => {
+    if (path.includes(o) || least.get(o) > least.get(b)) return;     // two that each want to be higher: leave it
+    least.set(o, least.get(b) + 1);
+    push(o, [...path, o]);
+  });
+  bars.forEach(b => push(b, [b]));
+  const lanes = [];
+  bars.slice().sort((a, b) => least.get(a) - least.get(b) || a.left - b.left).forEach(b => {
+    b.lane = least.get(b);
+    while ((lanes[b.lane] || []).some(o => b.left - GAP <= o.right && o.left - GAP <= b.right)) b.lane++;
+    (lanes[b.lane] = lanes[b.lane] || []).push(b);
+  });
+  return bars;
+}
+
+if (typeof module !== 'undefined') module.exports = { familyIndex, besidePartners, barLanes };

@@ -29,6 +29,15 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Not a direct aunt or uncle?** — if you call your mother's cousin Masi, describe it in your own words instead (e.g. "Mom's cousin, called Masi"), then add her parents, so she isn't placed as your mother's sister
 - **Confirmation email** — if you give an email address, you'll receive a summary of what you submitted
 
+### Second marriages, half-siblings and step-parents
+
+- **More than one husband or wife** — add a row for each, and choose whether they are still together, if you know: married, until one of them died, divorced or separated, or never married. Parents who never married go here too
+- **Whose child is whose** — once there are two spouses, each child's row asks who their other parent is
+- **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half and step family". For step-children and step-siblings, use your own words ("step-son")
+- **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. The curator checks a change like this before it shows
+
+Anyone viewing the tree sees only "previous marriage". Why it ended is for family with the passphrase.
+
 ### If you already have a family tree
 
 Send it from [the Send a tree page](https://prajay-patel.github.io/bhakta-family-tree/send.html)
@@ -80,6 +89,13 @@ person into the tree. If nobody has named the person in between, a dashed box su
 
 **"Being checked"** means someone with a similar name is already on the tree and the
 curator hasn't yet confirmed whether they are the same person.
+
+**Previous marriages** have a dotted line with a stroke through it, and the couple's
+children hang from that line. This is for couples who divorced, never married, or
+where one of them married again. It doesn't say which. On the printed charts it is
+the double marriage line with a stroke through it. Someone's details list "Previous
+spouse", "Half-siblings", and the children of each marriage separately. **Are we
+related?** says half-brother, step-mother and so on, in both languages.
 
 **Dashed nodes** are people who have been mentioned in someone else's submission
 but haven't submitted their own entry yet. Click them and use the
@@ -160,7 +176,7 @@ Google Sheet and is not included in this repository at any point. The tree
 published here has two tiers: a public file with only what's needed to
 recognise people (first names, surnames and nicknames, birth/death years,
 villages, relationships), and a separate file of family details (full dates,
-middle and maiden names, birthplaces, town-level homes, notes) encrypted with AES-256 and unlocked with a family passphrase. The second
+middle and maiden names, birthplaces, town-level homes, how a marriage ended, notes) encrypted with AES-256 and unlocked with a family passphrase. The second
 file is optional. When it has been published, a **🔒 Details** button appears on
 the tree and map.
 
