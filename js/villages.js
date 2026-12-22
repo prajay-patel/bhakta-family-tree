@@ -347,41 +347,203 @@ function findVillage(input) {
 }
 
 /**
- * Wire autocomplete onto an input element.
- * Creates a <datalist> and attaches it.
- * Also attaches an onblur handler that canonicalises the typed value.
+ * Village picker: a drop-down list with type-to-filter, on any input.
+ * ─────────────────────────────────────────────────────────────
+ * Tapping the field or its ▾ button opens the full list (A–Z, with
+ * district and the Gujarati spelling). Typing narrows it, matching
+ * other spellings too ("Biara" finds Vyara). Picking an entry fills in
+ * the standard spelling, so the same village is always written the same
+ * way. A village that isn't listed can still be typed in.
+ *
+ * Inputs marked data-village are wired automatically on page load;
+ * attachVillageAutocomplete(input) wires one by hand (safe to repeat).
  */
-function attachVillageAutocomplete(inputEl) {
-  // Avoid double-attaching if already wired
-  if (inputEl.dataset.villageWired) return;
-  inputEl.dataset.villageWired = '1';
+const _vt = (en, gu) => (typeof SiteLang !== 'undefined') ? SiteLang.t(en, gu) : en;
+const _vGu = name => (typeof Translit !== 'undefined' && Translit.toGu) ? Translit.toGu(name) : '';
 
-  const listId = 'village-list-' + Math.random().toString(36).slice(2);
-  const dl = document.createElement('datalist');
-  dl.id = listId;
-  VILLAGE_SEARCH_TERMS.forEach(term => {
-    const opt = document.createElement('option');
-    opt.value = term;
-    dl.appendChild(opt);
+// Villages matching `q`, best first: name starts with q, then another
+// spelling starts with q, then q anywhere. Empty q = every village A–Z.
+function searchVillages(q) {
+  q = (q || '').trim().toLowerCase();
+  if (!q) return LEUVA_VILLAGES.map(v => ({ v, via: null }));
+  const out = [];
+  LEUVA_VILLAGES.forEach(v => {
+    const name = v.name.toLowerCase();
+    const alias = v.aliases.find(a => a.toLowerCase().startsWith(q)) || v.aliases.find(a => a.toLowerCase().includes(q));
+    let rank = name.startsWith(q) ? 0 : (alias && alias.toLowerCase().startsWith(q)) ? 1 : name.includes(q) ? 2 : alias ? 3 : -1;
+    if (rank < 0) return;
+    out.push({ v, via: rank === 0 || rank === 2 ? null : alias, rank });
   });
-  document.body.appendChild(dl);
-  inputEl.setAttribute('list', listId);
-  inputEl.setAttribute('autocomplete', 'off');
+  return out.sort((a, b) => a.rank - b.rank || a.v.name.localeCompare(b.v.name));
+}
 
-  // On blur, show district hint using hidden attribute (not style.display)
-  inputEl.addEventListener('blur', function () {
-    const match  = findVillage(this.value);
-    const hintEl = document.getElementById(inputEl.id + '-hint');
-    if (!hintEl) return;
+function attachVillageAutocomplete(inputEl) {
+  if (!inputEl || inputEl.dataset.villageWired) return;
+  inputEl.dataset.villageWired = '1';
+  inputEl.removeAttribute('list');
+  inputEl.setAttribute('autocomplete', 'off');
+  if (!inputEl.placeholder) inputEl.placeholder = 'e.g. Chikhli';
+
+  const uid = 'vc-' + (inputEl.id || Math.random().toString(36).slice(2));
+  const wrap = document.createElement('div');
+  wrap.className = 'vc';
+  inputEl.parentNode.insertBefore(wrap, inputEl);
+  wrap.appendChild(inputEl);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'vc-toggle';
+  btn.tabIndex = -1;
+  btn.textContent = '▾';
+  btn.setAttribute('aria-label', _vt('Show the list of villages', 'ગામોની યાદી બતાવો'));
+  wrap.appendChild(btn);
+
+  const list = document.createElement('ul');
+  list.className = 'vc-list';
+  list.id = uid + '-list';
+  list.setAttribute('role', 'listbox');
+  list.hidden = true;
+  wrap.appendChild(list);
+
+  let hint = inputEl.id && document.getElementById(inputEl.id + '-hint');
+  if (!hint) {
+    hint = document.createElement('span');
+    hint.className = 'village-hint';
+    hint.hidden = true;
+    if (inputEl.id) hint.id = inputEl.id + '-hint';
+    wrap.after(hint);
+  }
+
+  inputEl.setAttribute('role', 'combobox');
+  inputEl.setAttribute('aria-autocomplete', 'list');
+  inputEl.setAttribute('aria-expanded', 'false');
+  inputEl.setAttribute('aria-controls', list.id);
+
+  let items = [], active = -1;
+
+  function render() {
+    const typed = inputEl.value.trim();
+    const hits = searchVillages(typed);
+    items = hits.map(h => ({ value: h.v.name, v: h.v, via: h.via }));
+    const exact = typed && findVillage(typed);
+    if (typed && !exact) items.push({ value: typed, other: true });
+    list.innerHTML = '';
+    if (!typed) {
+      const head = document.createElement('li');
+      head.className = 'vc-head';
+      head.setAttribute('role', 'presentation');
+      head.textContent = _vt(`${LEUVA_VILLAGES.length} villages · type to narrow, or pick one`, `${LEUVA_VILLAGES.length} ગામ · લખીને શોધો અથવા પસંદ કરો`);
+      list.appendChild(head);
+    }
+    items.forEach((it, i) => {
+      const li = document.createElement('li');
+      li.id = `${uid}-opt-${i}`;
+      li.setAttribute('role', 'option');
+      li.className = 'vc-opt' + (it.other ? ' vc-other' : '');
+      if (it.other) {
+        li.textContent = _vt(`Use “${it.value}” — not in the list`, `“${it.value}” વાપરો — યાદીમાં નથી`);
+      } else {
+        const name = document.createElement('span');
+        name.className = 'vc-name';
+        name.textContent = it.v.name;
+        const gu = _vGu(it.v.name);
+        if (gu) { const g = document.createElement('span'); g.className = 'vc-gu'; g.lang = 'gu'; g.textContent = gu; name.appendChild(g); }
+        const meta = document.createElement('span');
+        meta.className = 'vc-meta';
+        meta.textContent = [it.via ? _vt(`also “${it.via}”`, `“${it.via}” પણ`) : '', it.v.district].filter(Boolean).join(' · ');
+        li.append(name, meta);
+      }
+      // mousedown, not click, so the input keeps focus
+      li.addEventListener('mousedown', e => { e.preventDefault(); choose(i); });
+      list.appendChild(li);
+    });
+    if (!items.length) {
+      const none = document.createElement('li');
+      none.className = 'vc-head';
+      none.textContent = _vt('No match — type the village as you know it', 'મળ્યું નહીં — ગામ જેમ ખબર હોય તેમ લખો');
+      list.appendChild(none);
+    }
+    setActive(typed && items.length && !items[0].other ? 0 : -1);
+  }
+  function setActive(i) {
+    active = i;
+    [...list.querySelectorAll('.vc-opt')].forEach((li, k) => li.classList.toggle('active', k === i));
+    const el = i >= 0 && document.getElementById(`${uid}-opt-${i}`);
+    if (el) { inputEl.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
+    else inputEl.removeAttribute('aria-activedescendant');
+  }
+  function open() {
+    if (!list.hidden) return;
+    render();
+    list.hidden = false;
+    wrap.classList.add('open');
+    inputEl.setAttribute('aria-expanded', 'true');
+  }
+  function close() {
+    list.hidden = true;
+    wrap.classList.remove('open');
+    inputEl.setAttribute('aria-expanded', 'false');
+    inputEl.removeAttribute('aria-activedescendant');
+  }
+  function choose(i) {
+    const it = items[i];
+    if (!it) return;
+    inputEl.value = it.value;
+    close();
+    showHint();
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  // District under the field; another spelling is saved as the standard one
+  function showHint() {
+    const typed = inputEl.value.trim();
+    const match = findVillage(typed);
     if (match) {
-      hintEl.textContent = `${match.district} district${match.note ? ' · ' + match.note : ''}`;
-      hintEl.hidden = false;
-    } else if (this.value.trim()) {
-      hintEl.textContent = "Village not in South Gujarat list — that's fine, type whatever you know";
-      hintEl.hidden = false;
+      const respelled = match.name !== typed;
+      if (respelled) inputEl.value = match.name;
+      hint.textContent = respelled
+        ? _vt(`Saved as ${match.name} (${match.district} district) — the usual spelling of “${typed}”`, `${match.name} (${match.district} જિલ્લો) તરીકે — “${typed}”ની સામાન્ય જોડણી`)
+        : _vt(`${match.district} district${match.note ? ' · ' + match.note : ''}`, `${match.district} જિલ્લો${match.note ? ' · ' + match.note : ''}`);
+      hint.hidden = false;
+    } else if (typed) {
+      hint.textContent = _vt("Not in the South Gujarat list — that's fine, it's saved as typed", 'દક્ષિણ ગુજરાતની યાદીમાં નથી — વાંધો નહીં, લખ્યું તેમ સચવાશે');
+      hint.hidden = false;
     } else {
-      hintEl.hidden = true;
+      hint.hidden = true;
+    }
+  }
+
+  inputEl.addEventListener('focus', open);
+  inputEl.addEventListener('click', open);
+  inputEl.addEventListener('input', e => { if (e.isTrusted) { if (list.hidden) open(); else render(); } });
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) { open(); return; }
+      const n = items.length;
+      if (!n) return;
+      setActive(e.key === 'ArrowDown' ? (active + 1) % n : (active - 1 + n) % n);
+    } else if (e.key === 'Enter' && !list.hidden && active >= 0) {
+      e.preventDefault();
+      choose(active);
+    } else if (e.key === 'Escape' && !list.hidden) {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Tab') {
+      close();
     }
   });
+  inputEl.addEventListener('blur', () => { close(); showHint(); });
+  btn.addEventListener('mousedown', e => {
+    e.preventDefault();
+    if (list.hidden) { inputEl.focus(); open(); } else close();
+  });
 }
-// Note: attachment is handled by session.js DOMContentLoaded — no duplicate needed here
+
+function attachAllVillagePickers(root) {
+  (root || document).querySelectorAll('input[data-village]').forEach(attachVillageAutocomplete);
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => attachAllVillagePickers());
+  else attachAllVillagePickers();
+}

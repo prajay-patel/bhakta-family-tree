@@ -197,7 +197,7 @@
             <div class="field-row">
               <div class="field-group">
                 <label data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
-                <input type="text" id="sVillageOrigin" placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+                <input type="text" id="sVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
                 <span id="sVillageOrigin-hint" class="village-hint" hidden></span>
               </div>
               <div class="field-group">
@@ -302,7 +302,7 @@
           </div>
           <div class="field-row">
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sFatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-            <div class="field-group"><label data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label><input type="text" id="sFatherVillage" placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="sFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="sFatherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -315,6 +315,9 @@
           <div class="field-row">
             <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="sMotherMaiden" placeholder="Birth surname"/></div>
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sMotherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+          </div>
+          <div class="field-row">
+            <div class="field-group"><label for="sMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="sMotherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -511,7 +514,7 @@
             <div class="field-row">
               <div class="field-group">
                 <label data-en="Village / ancestral origin" data-gu="ગ્રામ">Village / ancestral origin</label>
-                <input type="text" id="villageOrigin" placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+                <input type="text" id="villageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
                 <span id="villageOrigin-hint" class="village-hint" hidden></span>
               </div>
               <div class="field-group">
@@ -609,7 +612,7 @@
           </div>
           <div class="field-row">
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="fatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-            <div class="field-group"><label data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label><input type="text" id="fatherVillage" placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="fatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="fatherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -622,6 +625,9 @@
           <div class="field-row">
             <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="motherMaiden" placeholder="Birth surname"/></div>
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="motherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+          </div>
+          <div class="field-row">
+            <div class="field-group"><label for="motherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="motherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
