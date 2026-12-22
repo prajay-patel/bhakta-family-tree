@@ -533,7 +533,7 @@ function attachVillageAutocomplete(inputEl) {
       close();
     }
   });
-  inputEl.addEventListener('blur', () => { close(); showHint(); });
+  inputEl.addEventListener('blur', () => { close(); afterPress(showHint); });
   btn.addEventListener('mousedown', e => {
     e.preventDefault();
     if (list.hidden) { inputEl.focus(); open(); } else close();
