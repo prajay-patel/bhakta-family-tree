@@ -69,14 +69,13 @@ Only the tree curator (Prajay Patel) can access the raw submissions.
 The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
-  names and nickname (in English and Gujarati script; middle names are in the
-  published file for searching, though the site doesn't show them), gender,
+  first name, surname and nickname (in English and Gujarati script), gender,
   birth and death **year**, village (gaam), gotra, country emigrated to, and
-  family links. On the family map, birthplaces and
-  homes appear by country only.
+  family links. On the family map, homes appear by country only.
 - **Family details — only with the family passphrase.** This part is optional
   and is only on the site if the curator publishes it. Full dates of birth
-  and death, maiden names, town-level birthplace and current home, and notes.
+  and death, middle and maiden names, birthplace, town-level current home, and
+  notes.
   These are stored in a separate file encrypted with AES-256 (the same
   standard banks use); the key is derived from a passphrase the curator shares
   privately with a few family members. Without the passphrase the file cannot
@@ -91,12 +90,27 @@ this when submitting or contact the curator directly.
 
 ---
 
+## Common security questions
+
+Banks and websites often ask for a full date of birth, a birthplace, a middle
+name or a mother's maiden name. None of these are recorded in the public data,
+and that includes the file behind the pages, not just what the pages show.
+
+A family tree still gives some things away by its nature. If a mother's own
+parents are on the tree, their surname suggests hers before marriage. Birth
+years, home villages and nicknames are also public. Avoid using any of these as
+a security answer, and contact the curator if you would like something about you
+left off.
+
+Versions of the public file published before December 2026 included some middle
+names, and they remain in this website's change history on GitHub.
+
 ## Dates of birth
 
 - **On the public site**, everyone's dates appear as a **year** only. An
   exact date of birth alongside a full name is commonly used to verify
-  identity (banks, government services, etc.), and so is a mother's maiden
-  name — so neither is ever in the public data.
+  identity (banks, government services, etc.), so it is never in the public
+  data.
 - **With the family passphrase**, full dates are shown (for a deceased person
   this is standard genealogical practice; for a living person it is limited
   to the few family members who hold the passphrase).
@@ -106,8 +120,8 @@ this when submitting or contact the curator directly.
 
 ### The family map (`map.html`)
 
-The map shows villages of origin, birthplaces, where people settled, and the
-routes between them. It adds further protections:
+The map shows villages of origin, where people settled, and the routes between
+them. Birthplaces are added only when family details are unlocked. It adds further protections:
 
 - **Living people are never named on the map** — they are only counted.
 - A living person's birthplace or current home is shown at town level only

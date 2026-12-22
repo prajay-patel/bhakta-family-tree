@@ -40,6 +40,7 @@ body{display:flex;flex-direction:column}
 .sec{margin-bottom:1rem}
 .sec-title{font-size:.68rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--forest);margin-bottom:.45rem;padding-bottom:.3rem;border-bottom:.5px solid var(--parchment-d)}
 .layer{display:flex;align-items:center;gap:.55rem;padding:.28rem 0;cursor:pointer;font-size:.82rem;color:var(--ink)}
+.layer[hidden]{display:none}
 .layer input{accent-color:var(--forest)}
 .sw{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:2px solid}
 .sw.village{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 25%,transparent)}
@@ -143,7 +144,7 @@ select.ctl:focus{border-color:var(--forest)}
     <div class="sec">
       <div class="sec-title"><span data-en="Show on map" data-gu="નકશા પર બતાવો">Show on map</span></div>
       <label class="layer"><input type="checkbox" id="lyVillage" checked/><span class="sw village"></span><span data-en="Villages (gaam) of origin" data-gu="મૂળ ગામ">Villages (gaam) of origin</span><small id="cVillage"></small></label>
-      <label class="layer"><input type="checkbox" id="lyBirth" checked/><span class="sw birth"></span><span data-en="Birthplaces" data-gu="જન્મ સ્થળ">Birthplaces</span><small id="cBirth"></small></label>
+      <label class="layer" id="lyBirthRow" hidden><input type="checkbox" id="lyBirth" checked/><span class="sw birth"></span><span data-en="Birthplaces" data-gu="જન્મ સ્થળ">Birthplaces</span><small id="cBirth"></small></label>
       <label class="layer"><input type="checkbox" id="lyHome" checked/><span class="sw home"></span><span data-en="Where they settled or live now" data-gu="ક્યાં વસ્યા / હાલ ક્યાં રહે છે">Where they settled or live now</span><small id="cHome"></small></label>
       <label class="layer"><input type="checkbox" id="lyRoute" checked/><span class="sw route"></span><span data-en="Migration routes" data-gu="સ્થળાંતરના માર્ગો">Migration routes</span><small id="cRoute"></small></label>
       <label class="layer"><input type="checkbox" id="lyArea" checked/><span class="sw area"></span><span data-en="Countries & states where they settled" data-gu="જ્યાં વસ્યા તે દેશ અને રાજ્ય">Countries &amp; states where they settled</span><small id="cArea"></small></label>
@@ -175,12 +176,12 @@ select.ctl:focus{border-color:var(--forest)}
     <div class="sec">
       <div class="privacy"><div class="lang-en">
         <b>Privacy.</b> Places are only ever shown as a village, town or country — never an address — and are worked out on this page without sending them to any outside service.
-        Birthplaces and homes are shown by <b>country only</b> unless you unlock family details with the family passphrase.
+        Homes are shown by <b>country only</b>, and birthplaces aren't shown, unless family details are unlocked with the family passphrase.
         <b>Living relatives are never named on the map</b>; they're only counted. Their birthplace and home appear at town level only when at least 3 relatives share that town; otherwise at state or region level when at least 3 share that; otherwise just the country.
         Villages without a known exact location are shown at their district town and marked approximate.
       </div><div class="lang-gu" hidden>
         <b>ગોપનીયતા.</b> સ્થળો ફક્ત ગામ, શહેર કે દેશ તરીકે જ દેખાય છે — ક્યારેય સરનામું નહીં — અને કોઈ બહારની સેવાને મોકલ્યા વિના આ પાનાં પર જ નક્કી થાય છે.
-        કૌટુંબિક પાસફ્રેઝથી વિગતો ન ખોલો ત્યાં સુધી જન્મ સ્થળ અને ઘર <b>ફક્ત દેશ</b> તરીકે દેખાય છે.
+        કૌટુંબિક પાસફ્રેઝથી વિગતો ન ખોલો ત્યાં સુધી ઘર <b>ફક્ત દેશ</b> તરીકે દેખાય છે અને જન્મ સ્થળ દેખાતું નથી.
         <b>જીવિત સગાંનાં નામ નકશા પર ક્યારેય દેખાતાં નથી</b>; ફક્ત ગણતરી થાય છે. તેમનું જન્મ સ્થળ અને ઘર શહેર સ્તરે ત્યારે જ દેખાય જ્યારે ઓછામાં ઓછા ૩ સગાં ત્યાં હોય; નહીં તો રાજ્ય/પ્રદેશ સ્તરે (૩ કે વધુ હોય તો); નહીં તો ફક્ત દેશ.
         જે ગામનું ચોક્કસ સ્થાન ખબર નથી તે તેના જિલ્લાના મુખ્ય શહેરે અંદાજે બતાવાય છે.
       </div></div>
@@ -250,7 +251,7 @@ function resolvePlace(text, skipVillage) {
 }
 function placesOf(n) {
   const g = n.geo || {};
-  // The public data gives birthplace and home as a country code only
+  // The public data gives the current home as a country code only, and no birthplace
   const fix = p => p && (p.lat == null ? (p.cc ? countryPoint(p.cc) : null) : p);
   const emig = fix(g.emigrated) || (n.country_emigrated ? (p => p && countryPoint(p.cc))(resolvePlace(n.country_emigrated, true)) : null);
   return {
@@ -519,6 +520,7 @@ function draw() {
   });
   setCount('cVillage', groups.village.length);
   setCount('cBirth', groups.birth.length);
+  document.getElementById('lyBirthRow').hidden = !people.some(p => p.stops.some(s => s.kind === 'birth'));   // family details only
   setCount('cHome', groups.home.length);
   setCount('cRoute', routeList.length);
   setText('stPeople', num(list.length));
