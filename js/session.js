@@ -231,6 +231,7 @@ function collectSelfRecord() {
   return {
     firstName:        v('sFirst')          || session.subject.firstName || null,
     alias:            v('sAlias')          || null,
+    showAs:           !v('sAlias') ? null : document.getElementById('sShowAlias').checked ? 'nickname' : 'first name',   // the name on the tree
     middleName:       v('sMiddle')         || null,
     lastName:         v('sLast')           || session.subject.lastName  || null,
     maidenName:       v('sMaiden')         || null,
@@ -384,8 +385,11 @@ function chipRelLabel(p) {
   return p.isStub ? `${label} · ${t('details to come', 'વિગત બાકી')}` : label;
 }
 
+// Some relatives are only known by a home name
+function callName(p) { return p.firstName || p.alias || ''; }
+
 function displayName(p) {
-  return [p.firstName, p.lastName].filter(Boolean).join(' ');
+  return [callName(p), p.lastName].filter(Boolean).join(' ');
 }
 
 // Stub quick-add
@@ -483,7 +487,7 @@ function clearPersonForm() {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
-  ['dobUnknown','dodUnknown'].forEach(id => {
+  ['dobUnknown','dodUnknown','pShowAlias'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.checked = false;
   });
@@ -507,12 +511,12 @@ function showSubSection(n) {
   document.getElementById('progressFill').style.width = `${(n / SUB_TOTAL) * 100}%`;
   if (n === 4) {
     // Make it explicit these are the relative's own parents/spouse/children.
-    const f = v('pFirst');
+    const f = v('pFirst') || v('pAlias');
     L('personFamLabel', f ? `${possessive(f)} immediate family` : 'Their immediate family',
                         f ? `${f} નું તાત્કાલિક કુટુંબ` : 'તેઓનું કુટુંબ');
     L('personFamHint',
-      `${f ? possessive(f) : 'This person’s'} own parents, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches.`,
-      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો.`);
+      `${f ? possessive(f) : 'This person’s'} own parents, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches. Home names are fine too.`,
+      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો. ઘરનું નામ પણ ચાલે.`);
   }
   if (n === SUB_TOTAL) buildPersonSummary();
   FormSteps.changed();
@@ -527,9 +531,9 @@ function prevSub(n) { showSubSection(n - 1); }
 
 function validateIdentity() {
   const el = document.getElementById('pFirst');
-  if (!el.value.trim()) {
+  if (!v('pFirst') && !v('pAlias')) {
     el.classList.add('invalid');
-    err('pFirstErr', 'First name is required', 'નામ જરૂરી છે');
+    err('pFirstErr', 'Give a first name or a home name', 'નામ અથવા ઘરનું નામ લખો');
     el.focus();
     return false;
   }
@@ -698,8 +702,8 @@ function buildPersonSummary() {
   const checked = id => document.getElementById(id).checked;
   const born = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
 
-  add('Name', 'નામ', [v('pFirst'), v('pMiddle'), v('pLast')].filter(Boolean).join(' '));
-  add('Also known as', 'ઘરનું નામ', v('pAlias'));
+  add('Name', 'નામ', [v('pFirst') || v('pAlias'), v('pMiddle'), v('pLast')].filter(Boolean).join(' '));
+  add('Also known as', 'ઘરનું નામ', v('pFirst') && v('pAlias') && v('pAlias') + (checked('pShowAlias') ? t(' (shown on the tree)', ' (વૃક્ષ પર દેખાશે)') : ''));
   add('Maiden name', 'જન્મ અટક', v('pMaiden'));
   add('Relationship', 'સંબંધ', selectedRelKey ? relTerm(RELATION_MAP[selectedRelKey]) : v('customRelation'));
   if (checked('dobUnknown')) add('Born', 'જન્મ', t('unknown', 'ખબર નથી'));
@@ -727,6 +731,7 @@ function collectPerson() {
   const rel = RELATION_MAP[selectedRelKey];
   return {
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
+    showAs:           v('pAlias') && document.getElementById('pShowAlias').checked ? 'nickname' : null,   // the name on the tree
     middleName:       v('pMiddle')||null, lastName: v('pLast')||null,
     maidenName:       v('pMaiden')||null, gotra: v('pGotra')||null,
     nameGu:           NameGuField.get('p'),
@@ -754,6 +759,7 @@ function prefillPersonForm(p) {
   const set = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
   set('pFirst', p.firstName); set('pAlias',  p.alias);   set('pMiddle', p.middleName);
   set('pLast',  p.lastName);  set('pMaiden', p.maidenName); set('pGotra', p.gotra);
+  document.getElementById('pShowAlias').checked = p.showAs === 'nickname';
   NameGuField.set('p', p.nameGu || '');
   set('pGender', p.gender);   set('approxAge', p.approxAge);
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
@@ -818,7 +824,7 @@ function shiftAnchor() {
     card.addEventListener('click', () => {
       document.querySelectorAll('.shift-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
-      document.getElementById('shiftFirst').value = p.firstName || '';
+      document.getElementById('shiftFirst').value = callName(p);
       document.getElementById('shiftLast').value  = p.lastName  || '';
     });
     list.appendChild(card);

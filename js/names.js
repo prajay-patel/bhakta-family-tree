@@ -1,11 +1,17 @@
 /**
  * names.js — how a person's name is shown on the tree and the map.
  * ─────────────────────────────────────────────────────────────
- * Shown as "First Last": the home name (alias) replaces the first name when
- * there is one, and middle names are left out. Full names stay in the data
- * for searching and for telling people apart.
+ * Shown as "First Last", without middle names. The home name (alias) takes the
+ * first name's place for people who chose that on the form (show_as is
+ * "nickname"), and for everyone who has one while Tools → Show all nicknames is
+ * on. That switch is off to begin with and remembered on this device; the map
+ * follows it. The public data has no middle or maiden
+ * names (they are common security answers); family details add them.
  *
  *   PersonName.en(n) / .gu(n)    → name to show, in English letters / Gujarati
+ *   PersonName.nicknames()       → true while everyone's home name is shown
+ *   PersonName.setNicknames(on)  → switch them; call index() again afterwards
+ *   PersonName.other(n)          → the first name or home name that isn't shown, or ''
  *   PersonName.searchable(n)     → every form of the name a search may match
  *   PersonName.index(nodes, edges)  call once after loading the tree, so that…
  *   PersonName.tag(n)            → …people shown under the same name get a
@@ -20,7 +26,15 @@ const PersonName = (() => {
   const same = (a, b) => latin(a).toLowerCase() === latin(b).toLowerCase();
   const NOT_A_NAME = /^(none|no|nil|null|n\/?a|same|unknown|-+|\?+)$/i;
 
-  // The home name to show, or ''. The form's box can hold several ("Kantu,
+  const KEY = 'bft-nicknames';
+  let allHome = false;
+  try { allHome = localStorage.getItem(KEY) === 'on'; } catch (e) { /* storage blocked */ }
+  function setNicknames(on) {
+    allHome = !!on;
+    try { localStorage.setItem(KEY, allHome ? 'on' : 'off'); } catch (e) { /* ignore */ }
+  }
+
+  // The home name, or ''. The form's box can hold several ("Kantu,
   // Bobby": the first is used) or a whole name ("Muks Patel": the surname and
   // any middle name are taken off, as they are added or left out separately).
   function homeName(n) {
@@ -33,7 +47,15 @@ const PersonName = (() => {
   }
 
   const join = (...parts) => parts.filter(Boolean).join(' ');
-  const shown = n => join(homeName(n) || n.first_name, n.last_name) || n.display_name || '';
+  // The home name when it takes the first name's place: chosen for this person,
+  // switched on for everyone, or the only name known
+  const homeShown = n => (allHome || n.show_as === 'nickname' || !n.first_name) ? homeName(n) : '';
+  const shown = n => join(homeShown(n) || n.first_name, n.last_name) || n.display_name || '';
+  function other(n) {
+    const home = homeName(n);
+    if (!home || !n.first_name || same(home, n.first_name)) return '';
+    return homeShown(n) ? n.first_name : home;
+  }
   const en = n => latin(shown(n));
 
   // Someone nobody has named yet, known by their place: "Asha's mother"
@@ -48,7 +70,7 @@ const PersonName = (() => {
   // many first and last words as the English name has.
   function gu(n) {
     if (n.unnamed) return placeGu(n);
-    const given = words(n.name_gu), home = homeName(n);
+    const given = words(n.name_gu), home = homeShown(n);
     if (!given.length) return Translit.toGu(shown(n));
     if (home) return join(Translit.toGu(home), n.last_name && given.slice(-words(n.last_name).length).join(' '));
     const f = words(n.first_name).length || 1, l = words(n.last_name).length || 1;
@@ -57,8 +79,8 @@ const PersonName = (() => {
 
   // Everything the person may be looked up by, middle name included
   function searchable(n) {
-    const forms = [en(n), latin(n.display_name), latin(join(n.first_name, n.last_name)), latin(n.alias), latin(n.maiden_name),
-                   gu(n), n.name_gu, Translit.toGu(n.display_name), Translit.toGu(join(n.first_name, n.last_name)),
+    const forms = [en(n), latin(n.display_name), latin(join(n.first_name, n.last_name)), latin(join(homeName(n), n.last_name)), latin(n.alias), latin(n.maiden_name),
+                   gu(n), n.name_gu, Translit.toGu(n.display_name), Translit.toGu(join(n.first_name, n.last_name)), Translit.toGu(join(homeName(n), n.last_name)),
                    Translit.toGu(n.alias), Translit.toGu(n.maiden_name)];
     return [...new Set(forms.filter(Boolean).map(s => s.toLowerCase()))];
   }
@@ -110,6 +132,6 @@ const PersonName = (() => {
     return mine.find((t, i) => t && others.every(o => o[i] !== t)) || mine.filter(Boolean).join(', ');
   }
 
-  return { en, gu, homeName, searchable, index, tag };
+  return { en, gu, nicknames: () => allHome, setNicknames, other, searchable, index, tag };
 })();
 if (typeof module !== 'undefined') module.exports = PersonName;
