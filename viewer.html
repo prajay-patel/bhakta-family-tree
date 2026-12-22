@@ -352,7 +352,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
     <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
       <div class="mi-gen">
-        <span data-en="Generations around the selected person" data-gu="પસંદ કરેલ વ્યક્તિની આસપાસની પેઢીઓ">Generations around the selected person</span>
+        <span data-en="Generations above and below the selected person" data-gu="પસંદ કરેલ વ્યક્તિની ઉપર અને નીચેની પેઢીઓ">Generations above and below the selected person</span>
         <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
       </div>
       <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
@@ -892,15 +892,32 @@ let frameX = 0;              // on-screen x + frameX = the x that is saved
 
 function buildLayout() {
   // Filter nodes by branch and generation depth
-  computeLayout(getVisibleIds(), true);
+  const ids = getVisibleIds();
+  computeLayout(ids, true, false, generationsLimited() ? offScreenParents(ids) : []);
   render();
   updateArrangeUi();
+}
+
+// Brothers and sisters on screen whose parents aren't: [[id…]…]. Showing ±1
+// generation leaves out the grandparents who link aunts, uncles and cousins,
+// so each such family still gets the line its parents would have had.
+function offScreenParents(ids) {
+  const families = new Map();   // hidden parents → their children on screen
+  for (const id of ids) {
+    const parents = [...(kinGraph.parents.get(id) || [])].filter(p => nodeMap[p]);
+    if (!parents.length || parents.some(p => ids.has(p))) continue;
+    const known = [...families.keys()].find(ps => parents.some(p => ps.has(p)));
+    if (known) { parents.forEach(p => known.add(p)); families.get(known).push(id); }
+    else families.set(new Set(parents), [id]);
+  }
+  return [...families.values()].filter(children => children.length > 1);
 }
 
 // Lay out the given people into the layout globals (layoutNodes,
 // layoutEdges, dGraph, layoutGroups, groupOf) without drawing. Exports
 // call this for a different set of people, then restore the globals.
-function computeLayout(visibleIds, keepView, automatic) {
+// joined = brothers and sisters to link although their parents aren't shown.
+function computeLayout(visibleIds, keepView, automatic, joined = []) {
   layoutNodes = G.nodes.filter(n => visibleIds.has(n.id));
   layoutEdges = dedupeReciprocal(G.edges.filter(e => {
     const src = e.source || e.from;
@@ -924,6 +941,14 @@ function computeLayout(visibleIds, keepView, automatic) {
     byKey[grp.key] = grp;
     grp.row = rowsShown.indexOf(generationOf[grp.members[0]]);
     grp.w = groupWidth(grp.members.length);
+  });
+  // Parents who aren't shown hold an empty place above their children
+  joined.forEach((children, i) => {
+    const id = `~hidden~${i}`;
+    const row = Math.min(...children.map(c => byKey[groupOf[c]].row)) - 1;
+    groupOf[id] = id;
+    layoutGroups.push(byKey[id] = { key: id, members: [id], row, w: 1, hidden: true });
+    children.forEach(c => layoutEdges.push({ source: id, target: c, type: 'parent_of' }));
   });
 
   // Dagre works out the left-to-right order. minlen holds each couple to
@@ -1019,6 +1044,8 @@ const PAGE_ASPECT = 4 / 3;              // a landscape page inside its margins
 const GROUP_GAP  = 28;                  // smallest gap between neighbours who aren't partners
 let layoutGroups = [], groupOf = {};
 
+const isHiddenParent = id => !!(layoutGroups.find(g => g.key === id) || {}).hidden;
+
 function groupWidth(n) { return n * NODE_W + (n - 1) * COUPLE_GAP; }
 
 function buildSpouseGroups() {
@@ -1080,6 +1107,7 @@ function normaliseBounds(keepView) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   dGraph.nodes().forEach(id => {
     const d = dGraph.node(id);
+    if (isHiddenParent(id)) { minY = Math.min(minY, d.y + NODE_H / 2); return; }   // only the line below them shows
     minX = Math.min(minX, d.x - NODE_W / 2); maxX = Math.max(maxX, d.x + NODE_W / 2);
     minY = Math.min(minY, d.y - NODE_H / 2); maxY = Math.max(maxY, d.y + NODE_H / 2);
   });
@@ -1304,6 +1332,10 @@ function redrawMoved(grp) {
   edgeGroup.selectAll('*').remove();
   drawEdges(edgeGroup, getFocusNeighbours(focusNodeId));
 }
+// Whether the generations slider is narrowing the tree. Everyone left on
+// screen is then who was asked for, so nobody is faded.
+const generationsLimited = () => !!(focusNodeId && currentGenDepth < 6 && !relPathIds);
+
 function getVisibleIds() {
   // "Are we related?" path mode: just the people on the path
   if (relPathIds) { matchIds = new Set([relSel.a, relSel.b]); return new Set(relPathIds); }
@@ -1336,30 +1368,14 @@ function getVisibleIds() {
     }
   }
 
-  // Generation depth from focused node
-  if (focusNodeId && currentGenDepth < 6) {
-    const reachable = getGenerationReachable(focusNodeId, currentGenDepth);
-    candidates = candidates.filter(n => reachable.has(n.id));
+  // Generations above and below the selected person (js/kinship.js)
+  if (generationsLimited()) {
+    const near = generationsAround(kinGraph, focusNodeId, currentGenDepth);
+    candidates = candidates.filter(n => near.has(n.id));
   }
 
   candidates.forEach(n => ids.add(n.id));
   return ids;
-}
-
-function getGenerationReachable(centerId, depth) {
-  const visited = new Set([centerId]);
-  const queue = [[centerId, 0]];
-  while (queue.length) {
-    const [id, d] = queue.shift();
-    if (d >= depth) continue;
-    G.edges.forEach(e => {
-      const src = e.source || e.from, tgt = e.target || e.to;
-      const type = e.type || '';
-      if (src === id && !visited.has(tgt)) { visited.add(tgt); queue.push([tgt, d+1]); }
-      if (tgt === id && !visited.has(src) && type !== 'parent_of') { visited.add(src); queue.push([src, d+1]); }
-    });
-  }
-  return visited;
 }
 
 function shouldShowEdge(e) {
@@ -1560,8 +1576,8 @@ function edgeShapes() {
       return;
     }
     const across = b => `M${b.left},${b.busY} H${b.right}`;
-    shapes.push({ cls: 'edge-parent', marker: false, ids: f.parents.concat(f.children),
-      d: `M${f.x},${f.startY} V${f.top.busY} ${across(f.top)}` });
+    const drop = isHiddenParent(f.parents[0]) ? '' : `M${f.x},${f.startY} V${f.top.busY} `;
+    shapes.push({ cls: 'edge-parent', marker: false, ids: f.parents.concat(f.children), d: drop + across(f.top) });
     f.lowerBars.forEach((b, i) => shapes.push({ cls: 'edge-parent', marker: false, ids: f.parents.concat(b.kids.map(k => k.id)),
       d: `M${f.trunkX},${(f.lowerBars[i - 1] || f.top).busY} V${b.busY} ${across(b)}` }));
     [f.top, ...f.lowerBars].forEach(b => b.kids.forEach(k => shapes.push({ cls: 'edge-parent', marker: true, ids: f.parents.concat(k.id),
@@ -1572,7 +1588,7 @@ function edgeShapes() {
 
 function drawEdges(edgeGroup, focusedNeighbours) {
   edgeShapes().forEach(sh => {
-    const isDim = focusNodeId && !sh.ids.some(id => focusedNeighbours.has(id));
+    const isDim = focusNodeId && !generationsLimited() && !sh.ids.some(id => focusedNeighbours.has(id));
     edgeGroup.append('path').attr('class', `edge ${sh.cls}${isDim ? ' dimmed' : ''}`)
       .attr('d', sh.d)
       .attr('marker-end', sh.marker ? 'url(#arr)' : null);
@@ -1627,7 +1643,7 @@ function render() {
     const { x, y } = dn;
     const isStub    = n.is_stub || false;
     const isFocused = n.id === focusNodeId;
-    const isDimmed  = focusNodeId && !focusedNeighbours.has(n.id);
+    const isDimmed  = focusNodeId && !generationsLimited() && !focusedNeighbours.has(n.id);
 
     const isMatch   = matchIds && matchIds.has(n.id);
     const isContext = matchIds && !relPathIds && !isMatch && !isDimmed && !isFocused;
@@ -1974,7 +1990,14 @@ function onGenSlider(v) {
   currentGenDepth = parseInt(v);
   document.getElementById('genVal').textContent = v >= 6 ? SiteLang.t('All', 'બધી') : `±${v}`;
   updateToolsDot();
+  if (focusNodeId) needsCenter = true;   // fit who's shown now…
   buildLayout();
+  const at = focusNodeId && dGraph.node(focusNodeId);
+  if (!at) return;
+  const svgEl = document.getElementById('tree'), panel = document.getElementById('panel');   // …and keep the selected person in sight
+  const right = panel.classList.contains('hidden') ? svgEl.clientWidth : panel.getBoundingClientRect().left;
+  const [x, y] = transform.apply([at.x, at.y]), mx = NODE_W / 2 * transform.k, my = NODE_H / 2 * transform.k;
+  if (isPhone() || x < mx || y < my || x > right - mx || y > svgEl.clientHeight - my) panToNode(focusNodeId);
 }
 
 // ── Top-bar drop-down menus (Tools, ☰) ────────────────────────
