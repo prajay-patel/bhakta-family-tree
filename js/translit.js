@@ -22,7 +22,7 @@ const Translit = (() => {
     modi: 'મોદી', prajapati: 'પ્રજાપતિ', thakor: 'ઠાકોર', solanki: 'સોલંકી', chauhan: 'ચૌહાણ',
     parmar: 'પરમાર', rathod: 'રાઠોડ', joshi: 'જોશી', trivedi: 'ત્રિવેદી', pandya: 'પંડ્યા',
     bhai: 'ભાઈ', ben: 'બેન', bhen: 'બહેન', behn: 'બહેન', ji: 'જી', ba: 'બા', bapu: 'બાપુ',
-    krishna: 'કૃષ્ણ', shri: 'શ્રી', shree: 'શ્રી', prakash: 'પ્રકાશ', kanti: 'કાંતિ', shanti: 'શાંતિ',
+    muks: 'મુક્સ', krishna: 'કૃષ્ણ', shri: 'શ્રી', shree: 'શ્રી', prakash: 'પ્રકાશ', kanti: 'કાંતિ', shanti: 'શાંતિ',
     lakshmi: 'લક્ષ્મી', laxmi: 'લક્ષ્મી', ganesh: 'ગણેશ', ramesh: 'રમેશ', dinesh: 'દિનેશ', mahesh: 'મહેશ',
     suresh: 'સુરેશ', naresh: 'નરેશ', kishor: 'કિશોર', kishore: 'કિશોર', jayesh: 'જયેશ', hitesh: 'હિતેશ',
     nikki: 'નિક્કી', jay: 'જય', ram: 'રામ', jim: 'જીમ', lal: 'લાલ', bhanu: 'ભાનુ', bhanumati: 'ભાનુમતી',

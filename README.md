@@ -44,6 +44,7 @@ The interactive tree is at:
 
 In the viewer you can:
 - Search by name — suggestions pop up as you type; pick one to jump straight to that person
+- People are shown as first name and surname, with their home name (alias) in place of the first name when one is given. Middle names aren't shown, but searching by a first or middle name still finds the person. Two people shown under the same name get a note, such as a birth year or "child of …"
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.

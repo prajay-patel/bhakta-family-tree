@@ -60,7 +60,8 @@ Only the tree curator (Prajay Patel) can access the raw submissions.
 The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
-  names and nickname (in English and Gujarati script), gender, birth and death **year**, village (gaam), gotra,
+  names and nickname (in English and Gujarati script; middle names are in the
+  published file for searching, though the site doesn't show them), gender, birth and death **year**, village (gaam), gotra,
   country emigrated to, and family links. On the family map, birthplaces and
   homes appear by country only.
 - **Family details — only with the family passphrase.** Full dates of birth
