@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <script src="js/theme.js"></script>
+  <title>Bhakta Family Tree — Send a tree you already have</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="tree-glyph" aria-hidden="true">❧</div>
+    <div class="header-text">
+      <h1 data-en="Bhakta Family Tree" data-gu="ભક્ત કુટુંબ વૃક્ષ">Bhakta Family Tree</h1>
+      <p class="header-sub" data-en="Send a family tree you already have" data-gu="તમારી પાસેનું વંશવૃક્ષ મોકલો">Send a family tree you already have</p>
+    </div>
+    <span data-theme-slot></span>
+    <button class="btn-lang" id="langToggle" aria-label="Switch language">ગુ / EN</button>
+    <a class="btn-history" href="index.html" data-en="Fill in the form" data-gu="ફોર્મ ભરો">Fill in the form</a>
+  </div>
+</header>
+
+<main>
+<div class="form-shell">
+
+  <div id="sendForm" class="phase active">
+    <div class="phase-header">
+      <h2 class="phase-title" data-en="Already have a family tree?" data-gu="વંશવૃક્ષ પહેલેથી છે?">Already have a family tree?</h2>
+      <p class="phase-desc" data-en="Send it here and the curator will add it for you. Nothing goes on the tree until the curator has checked it." data-gu="અહીં મોકલો, સંચાલક તે તમારા માટે ઉમેરશે. સંચાલક તપાસે તે પહેલાં કંઈ વૃક્ષ પર મુકાતું નથી.">Send it here and the curator will add it for you. Nothing goes on the tree until the curator has checked it.</p>
+    </div>
+
+    <aside class="privacy-promise">
+      <p><strong data-en="GEDCOM file (.ged)" data-gu="GEDCOM ફાઇલ (.ged)">GEDCOM file (.ged)</strong> <span data-en="is best. Ancestry, MyHeritage and most family tree programs can make one: look for “Export” in the tree's settings." data-gu="સૌથી સારી. Ancestry, MyHeritage અને મોટા ભાગના વંશવૃક્ષ પ્રોગ્રામ તે બનાવી શકે છે: વૃક્ષના સેટિંગ્સમાં “Export” શોધો.">is best. Ancestry, MyHeritage and most family tree programs can make one: look for “Export” in the tree's settings.</span></p>
+      <p><strong>PDF</strong> <span data-en="works for a chart or a scan. Clear lines between parents and children help most." data-gu="ચાર્ટ કે સ્કેન માટે ચાલે. માતા-પિતા અને સંતાન વચ્ચેની સ્પષ્ટ રેખાઓ સૌથી ઉપયોગી છે.">works for a chart or a scan. Clear lines between parents and children help most.</span></p>
+      <p data-en="The file is emailed privately to the curator. Once added, names, birth years, villages and family links are public, so please check that the people in it are happy to be included." data-gu="ફાઇલ ખાનગી રીતે સંચાલકને ઈ-મેઈલ થાય છે. ઉમેર્યા પછી નામ, જન્મનું વર્ષ, ગામ અને સંબંધો જાહેર થાય છે, તેથી તેમાંના લોકોની સંમતિ છે તે તપાસી લો.">The file is emailed privately to the curator. Once added, names, birth years, villages and family links are public, so please check that the people in it are happy to be included.</p>
+      <p><a href="PRIVACY.md" target="_blank" rel="noopener" data-en="Read the privacy notice" data-gu="ગોપનીયતા નોંધ વાંચો">Read the privacy notice</a></p>
+    </aside>
+
+    <p id="byEmail" class="phase-desc" hidden><span data-en="Sending from this page isn't available right now. Please email the file to" data-gu="હાલ આ પાનાથી મોકલી શકાતું નથી. કૃપા કરી ફાઇલ અહીં ઈ-મેઈલ કરો:">Sending from this page isn't available right now. Please email the file to</span>
+      <a href="mailto:bhakta.family.tree@gmail.com?subject=Family%20tree%20file">bhakta.family.tree@gmail.com</a></p>
+
+    <form id="fileForm" novalidate>
+      <div class="field-group">
+        <label for="treeFile"><span data-en="Your file" data-gu="તમારી ફાઇલ">Your file</span> <span class="req">*</span> <span class="hint-label" data-en="(PDF or .ged, up to 10 MB)" data-gu="(PDF કે .ged, 10 MB સુધી)">(PDF or .ged, up to 10 MB)</span></label>
+        <!-- No accept filter: phones grey out .ged files, which they don't know -->
+        <input type="file" id="treeFile" aria-describedby="fileInfo treeFileErr"/>
+        <span class="field-hint" id="fileInfo" role="status"></span>
+        <span class="field-error" id="treeFileErr" role="alert"></span>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="senderName"><span data-en="Your name" data-gu="તમારું નામ">Your name</span> <span class="req">*</span></label>
+          <input type="text" id="senderName" autocomplete="name" maxlength="100" aria-describedby="senderNameErr"/>
+          <span class="field-error" id="senderNameErr" role="alert"></span>
+        </div>
+        <div class="field-group">
+          <label for="senderEmail"><span data-en="Your email" data-gu="તમારો ઈ-મેઈલ">Your email</span> <span class="req">*</span></label>
+          <input type="email" id="senderEmail" autocomplete="email" maxlength="200" aria-describedby="senderEmailErr"/>
+          <span class="field-error" id="senderEmailErr" role="alert"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="fileNotes"><span data-en="Whose family is it?" data-gu="આ કોનો પરિવાર છે?">Whose family is it?</span> <span class="hint-label" data-en="(optional)" data-gu="(વૈકલ્પિક)">(optional)</span></label>
+        <textarea id="fileNotes" maxlength="2000" placeholder="e.g. My mother's side. Village: Bardoli" data-en-ph="e.g. My mother's side. Village: Bardoli" data-gu-ph="દા.ત. મારા મોસાળનો પરિવાર. ગામ: બારડોલી"></textarea>
+      </div>
+      <p class="field-error" id="sendErr" role="alert"></p>
+      <div class="phase-nav">
+        <div></div>
+        <button type="submit" class="btn-primary" id="sendBtn"></button>
+      </div>
+    </form>
+  </div>
+
+  <div id="sendDone" class="phase" hidden>
+    <div class="success-panel">
+      <div class="success-glyph">✦</div>
+      <h2 tabindex="-1" id="doneTitle" data-en="Your file was sent" data-gu="તમારી ફાઇલ મોકલાઈ ગઈ">Your file was sent</h2>
+      <p data-en="Thank you. The curator will check it and may email you with questions before adding anyone." data-gu="આભાર. સંચાલક તે તપાસશે અને કોઈને ઉમેરતા પહેલાં પ્રશ્નો માટે તમને ઈ-મેઈલ કરી શકે છે.">Thank you. The curator will check it and may email you with questions before adding anyone.</p>
+      <a class="btn-primary" href="viewer.html" data-en="View the tree" data-gu="વંશવૃક્ષ જુઓ">View the tree</a>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script src="js/lang.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/sendfile.js"></script>
+</body>
+</html>

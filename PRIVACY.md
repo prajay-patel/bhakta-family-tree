@@ -47,6 +47,13 @@ Until you submit, an unfinished form is kept only in the browser on the device
 you are using, so that you can carry on later. It is removed when you submit,
 when you choose "Delete it", or after two weeks.
 
+If you send a family tree file (PDF or GEDCOM), it is emailed to the curator with
+the name, email address and note you give. It may name many people and include
+full dates and birthplaces. Nothing in it is published until the curator has
+checked it and added it to the Google Sheet. From then on it is treated like any
+other submission. A PDF may be read with an AI assistant (Claude) to turn the
+chart into entries. You can ask for the file to be deleted at any time.
+
 The same Google Sheet also holds a combined list with one row per person, made
 from the submissions. It leaves out submitters' names and email addresses.
 

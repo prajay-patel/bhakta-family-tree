@@ -36,7 +36,9 @@ main{max-width:720px;margin:1.5rem auto 4rem;padding:0 1rem}
 .phase-eyebrow{font-size:.75rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--forest);margin-bottom:.3rem}
 .phase-title{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:600;color:var(--ink);margin-bottom:.45rem}
 .phase-desc{font-size:.86rem;color:var(--ink-soft);margin-bottom:1.4rem}
+.phase-desc a{color:var(--forest)}
 .phase-header{margin-bottom:1.3rem}
+a.btn-primary{display:inline-block;text-decoration:none}
 .phase-nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.6rem;padding-top:.9rem;border-top:.5px solid var(--parchment-d)}
 
 /* Fields */
@@ -47,7 +49,7 @@ label{font-size:.76rem;font-weight:500;color:var(--ink-soft);letter-spacing:.025
 .hint-label{text-transform:none;font-weight:400;font-size:.75rem;color:var(--ink-soft)}
 .req{color:var(--rust)}
 .field-hint{font-size:.75rem;color:var(--ink-soft);margin-top:.1rem;font-style:italic}
-input[type=text],input[type=email],input[type=number],select,textarea{
+input[type=text],input[type=email],input[type=number],input[type=file],select,textarea{
   padding:.5rem .75rem;border:1px solid var(--parchment-d);border-radius:var(--radius);
   font-family:'Inter',sans-serif;font-size:.92rem;color:var(--ink);background:var(--parchment);
   transition:border-color var(--t),box-shadow var(--t);width:100%}

@@ -29,6 +29,13 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Not a direct aunt or uncle?** — if you call your mother's cousin Masi, describe it in your own words instead (e.g. "Mom's cousin, called Masi"), then add her parents, so she isn't placed as your mother's sister
 - **Confirmation email** — if you give an email address, you'll receive a summary of what you submitted
 
+### If you already have a family tree
+
+Send it from [the Send a tree page](https://prajay-patel.github.io/bhakta-family-tree/send.html)
+instead of typing everyone in. It takes a GEDCOM file (`.ged`), which Ancestry,
+MyHeritage and most family tree programs can export, or a PDF of a chart, up to
+10 MB. The curator checks it before anyone is added.
+
 ### What happens to your submission
 
 Your entry goes directly to a private Google Sheet that only the tree curator
