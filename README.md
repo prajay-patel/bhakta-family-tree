@@ -65,7 +65,11 @@ In the viewer you can:
 - **Tools → Generations** — how many generations to show above and below the selected person. ±1 is their own generation with brothers, sisters and first cousins, their parents, aunts and uncles, and all of those people's children; ±2 reaches second cousins, and so on. Their spouse's family is counted the same way. Where the grandparents who link them are left out, a line still joins the brothers and sisters
 - **Tools** menu: Generations, Show all nicknames, Arrange (drag people), and Download or print
 - **Arrange** — with everyone showing, drag people left or right along their generation's row (couples move together, and neighbours make room). Once the tree is wide enough to fill several rows, dragging someone beside a brother or sister changes their order instead, and their family moves with them. Your arrangement is remembered on your device only; **Reset layout** undoes it
-- **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme
+- **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme. For paper there are also two **traditional charts**, in plain black lines:
+  - *A page for each branch*: parents on top, children below, with page numbers pointing to where each branch carries on. Letter, 11 × 17, A4 or A3
+  - *Poster*: everyone on one sheet, best at 24 × 18 inches or A2 and larger, from a print shop
+
+  Both open in a new tab, where you can print them or save them as a PDF. Brothers and sisters keep the order you gave them with Arrange
 - Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first
 
 ### What the boxes mean
