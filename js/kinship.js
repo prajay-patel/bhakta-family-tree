@@ -384,8 +384,10 @@ function familySides(kg, nodeMap, rootId) {
  *
  * Goes up n + 1 generations and follows every line down from there, so ±1
  * reaches first cousins (through the grandparents), ±2 second cousins, and so
- * on. The ancestors in that last generation are only passed through. The
- * person's spouse's family counts the same way, and everyone's spouse comes too.
+ * on. The ancestors in that last generation are included only where they connect
+ * brothers and sisters: at ±1 the grandparents show if a parent has a brother or
+ * sister, but nobody else of the grandparents' generation. The person's
+ * spouse's family counts the same way, and everyone's spouse comes too.
  */
 function generationsAround(kg, rootId, n) {
   const out = new Set([rootId]);
@@ -393,6 +395,8 @@ function generationsAround(kg, rootId, n) {
   [rootId, ...partners(rootId)].forEach(start => {
     ancestorsOf(kg, start).forEach(({ depth }, ancestor) => {
       if (depth > n + 1) return;
+      const connects = (kg.children.get(ancestor) || new Set()).size > 1;
+      if (depth === n + 1 && connects && !isVirtual(ancestor)) out.add(ancestor);
       const seen = new Set([ancestor]);
       let line = [ancestor];
       for (let gen = -depth; gen <= n && line.length; gen++) {
