@@ -246,7 +246,7 @@
         <div class="field-row">
           <div class="field-group">
             <label for="aVillageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
-            <input type="text" id="aVillageOrigin" placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+            <input type="text" id="aVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
             <span id="aVillageOrigin-hint" class="village-hint" hidden></span>
           </div>
           <div class="field-group">
@@ -336,7 +336,7 @@
         </div>
         <div class="field-row">
           <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aFatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-          <div class="field-group"><label data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label><input type="text" id="aFatherVillage" autocomplete="off"/></div>
+          <div class="field-group"><label for="aFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="aFatherVillage" data-village placeholder="e.g. Chikhli"/></div>
         </div>
       </fieldset>
       <fieldset class="rel-fieldset">
@@ -348,6 +348,9 @@
         <div class="field-row">
           <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="aMotherMaiden" autocomplete="off"/></div>
           <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aMotherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+        </div>
+        <div class="field-row">
+          <div class="field-group"><label for="aMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="aMotherVillage" data-village placeholder="e.g. Chikhli"/></div>
         </div>
       </fieldset>
 
@@ -374,20 +377,20 @@
       <!-- ── Submitter ── -->
       <div class="submitter-section">
         <div class="section-divider" style="margin-top:0" data-en="About you — the person submitting this" data-gu="તમારા વિશે — જે આ મોકલે છે">About you — the person submitting this</div>
-        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Your own name and email, so we can follow up if needed. They aren't added to the tree.</p>
+        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Optional. Your own name and email, so we can follow up if needed. They aren't added to the tree. Leave both blank to send this anonymously.</p>
         <div class="field-row">
           <div class="field-group">
-            <label for="aSubmitterName"><span data-en="Your name" data-gu="તમારું નામ">Your name</span> <span class="req">*</span></label>
+            <label for="aSubmitterName"><span data-en="Your name" data-gu="તમારું નામ">Your name</span> <span class="hint-label" data-en="(optional)" data-gu="(વૈકલ્પિક)">(optional)</span></label>
             <input type="text" id="aSubmitterName" autocomplete="name"/>
-            <span class="field-error" id="aSubmitterNameErr"></span>
           </div>
           <div class="field-group">
-            <label for="aSubmitterEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(for confirmation)" data-gu="(પુષ્ટિ માટે)">(for confirmation)</span></label>
+            <label for="aSubmitterEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(optional, for a confirmation)" data-gu="(વૈકલ્પિક, પુષ્ટિ માટે)">(optional, for a confirmation)</span></label>
             <input type="email" id="aSubmitterEmail" autocomplete="email"/>
           </div>
         </div>
       </div>
 
+      <p class="send-error" id="sendError" role="alert" hidden></p>
       <div class="phase-nav" style="margin-top:1.2rem">
         <a class="btn-ghost" href="viewer.html" data-en="← Cancel" data-gu="← રદ">← Cancel</a>
         <button type="button" class="btn-primary" onclick="submitUpdate()" data-en="Submit update →" data-gu="સુધારો મોકલો →">Submit update →</button>
@@ -441,13 +444,15 @@
 // ── Parse URL params ──────────────────────────────────────────
 const params = new URLSearchParams(window.location.search);
 const NODE_ID   = params.get('node')   || '';
-const NODE_NAME = params.get('name')   || '';
+const NODE_NAME = params.get('name')   || '';   // full name, to match the update to the person
+const NODE_SHOW = params.get('show')   || NODE_NAME;   // the name to show: home name, no middle name
 const NODE_DOB  = params.get('dob')    || '';
 const NODE_VILLAGE = params.get('village') || '';
 const NODE_BRANCH  = params.get('branch')  || '';
 const NODE_REL     = params.get('rel')     || '';
 const NODE_GEN     = params.get('gen')     || '';
 const IS_STUB   = params.get('stub')   === '1';
+const UNNAMED   = params.get('unnamed') === '1';   // NODE_SHOW then says who they are to someone
 
 // ── Phase helpers ─────────────────────────────────────────────
 function showPhase(id) {
@@ -471,11 +476,14 @@ window.addEventListener('DOMContentLoaded', () => {
   const THIS_YEAR = String(new Date().getFullYear());
   document.querySelectorAll('input[type=number][max="2025"]').forEach(el => { el.max = THIS_YEAR; });
 
+  // A place in the family nobody has named yet (“Asha's mother”)
+  if (UNNAMED) document.getElementById('mergeTargetName').value = '';
+
   // Opened without a person (typed URL, old bookmark): explain how to pick one
   if (!NODE_ID && !NODE_NAME) { showPhase('phase-pick'); return; }
 
   // Node card
-  document.getElementById('nodeName').textContent = NODE_NAME;
+  document.getElementById('nodeName').textContent = NODE_SHOW;
   const badge = document.getElementById('nodeBadge');
   if (IS_STUB) {
     L(badge, 'Needs details — only the name is known', 'વિગત બાકી — ફક્ત નામ ખબર છે');
@@ -505,15 +513,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Name the person in every section heading so it's clear the fields are
   // about them, not about the submitter.
-  const who = (NODE_NAME || '').trim().split(/\s+/)[0] || 'them';
+  const who = (UNNAMED ? '' : NODE_SHOW || '').trim().split(/\s+/)[0] || 'them';
   const pos = /s$/i.test(who) ? `${who}'` : `${who}'s`;
   const whoGu = (typeof Translit !== 'undefined' && who !== 'them') ? Translit.toGu(who) : who;   // name in Gujarati script for the Gujarati text
   const heads = { name: [`${pos} name`, `${whoGu} નું નામ`], dates: [`${pos} dates & places`, `${whoGu} ની તારીખ અને સ્થળ`],
                   parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} spouse(s) & children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
   document.querySelectorAll('.section-divider[data-who]').forEach(el => L(el, ...heads[el.dataset.who]));
   L('aNotesLabel', `Anything else about ${who} — stories, occupation, nicknames…`, `${whoGu} વિશે બીજું કંઈ — વાતો, વ્યવસાય, ઉપનામ…`);
-  L('submitterIntro', `Your own name and email — not ${pos} — so we can follow up if needed. They aren't added to the tree.`,
-                      `તમારું પોતાનું નામ અને ઈ-મેઈલ — ${whoGu} નું નહીં — જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી.`);
+  L('submitterIntro', `Optional. Your own name and email — not ${pos} — so we can follow up if needed. They aren't added to the tree. Leave both blank to send this anonymously.`,
+                      `વૈકલ્પિક. તમારું પોતાનું નામ અને ઈ-મેઈલ — ${whoGu} નું નહીં — જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી. નામ વગર મોકલવું હોય તો બંને ખાલી રાખો.`);
 
   // Intro text
   L('formIntro', IS_STUB
@@ -524,7 +532,7 @@ window.addEventListener('DOMContentLoaded', () => {
     : `${whoGu} વિશે જે ઉમેરવું કે સુધારવું હોય તે જ ભરો. ખાલી ખાનાં વૃક્ષની હાલની માહિતી બદલશે નહીં.`);
 
   // Pre-fill name from URL
-  if (NODE_NAME) {
+  if (NODE_NAME && !UNNAMED) {
     const parts = NODE_NAME.trim().split(' ');
     if (parts.length >= 2) {
       document.getElementById('aFirst').value = parts[0];
@@ -535,11 +543,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Village autocomplete
-  const vEl = document.getElementById('aVillageOrigin');
-  if (vEl && typeof attachVillageAutocomplete === 'function') {
-    attachVillageAutocomplete(vEl);
-  }
+  // Village pickers (every input[data-village]); js/villages.js also does
+  // this on load, so this only matters if that ran before the form existed.
+  if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   PhotoField.attach('aPhotoField', 'a');
   NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
   SiteLang.apply();
@@ -592,15 +598,15 @@ function collectChildren() {
     .filter(c => c.name || c.dob);
 }
 
+// Warn before leaving with something typed but not sent
+let unsent = false;
+document.getElementById('addForm').addEventListener('input', () => { unsent = true; });
+window.addEventListener('beforeunload', e => { if (unsent) e.preventDefault(); });
+
+let sending = null;   // one update keeps its time, so trying again can't add it twice
 async function submitUpdate() {
-  const submitterName = v('aSubmitterName');
-  if (!submitterName) {
-    document.getElementById('aSubmitterNameErr').textContent = SiteLang.t('Please add your name', 'કૃપા કરી તમારું નામ લખો');
-    document.getElementById('aSubmitterName').classList.add('invalid');
-    return;
-  }
-  document.getElementById('aSubmitterNameErr').textContent = '';
-  document.getElementById('aSubmitterName').classList.remove('invalid');
+  // Name and email are optional: both blank sends the update anonymously
+  const submitterName = v('aSubmitterName') || null;
   if (PhotoField.check('a')) { document.getElementById('aPhotoField').scrollIntoView({ block: 'center' }); return; }
 
   showPhase('phase-submitting');
@@ -653,6 +659,7 @@ async function submitUpdate() {
       lastName:   v('aMotherLast')   || null,
       maidenName: v('aMotherMaiden') || null,
       dob:        v('aMotherDOB')    || null,
+      village:    v('aMotherVillage') || null,
     },
 
     spouses:  collectSpouses(),
@@ -662,7 +669,7 @@ async function submitUpdate() {
     // Submitter
     submitterName:  submitterName,
     submitterEmail: v('aSubmitterEmail') || null,
-    submittedAt:    new Date().toISOString(),
+    submittedAt:    '',   // set below
     isStub:         false,
 
     // Anchor = the node being updated
@@ -670,15 +677,26 @@ async function submitUpdate() {
     anchorLastName:  document.getElementById('mergeTargetName').value.split(' ').slice(-1)[0] || '',
   };
 
+  const typed = JSON.stringify(data);
+  if (!sending || sending.typed !== typed) sending = { typed, at: new Date().toISOString() };
+  data.submittedAt = sending.at;
+  document.getElementById('sendError').hidden = true;
+
   try {
     await submitToSheets(data);
+    unsent = false;
     document.getElementById('successMsg').textContent = SiteLang.t(
       `Thank you — your update for ${data.merge_target_name || 'this person'} was received. It will appear on the tree after the curator's next update.`,
       `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. ક્યુરેટરના આગામી અપડેટ પછી વૃક્ષ પર દેખાશે.`);
     showPhase('phase-success');
   } catch(e) {
-    alert(SiteLang.t('Something went wrong — please try again.', 'કંઈક ખોટું થયું — ફરી પ્રયત્ન કરો.') + '\n\n' + e.message);
+    console.warn('Not confirmed:', e.message);
+    L('sendError', 'We couldn’t confirm that your update was received. What you typed is still here. Check your internet connection and press “Submit update” again. Sending twice does no harm.',
+      'તમારો સુધારો મળ્યો કે નહીં તેની ખાતરી થઈ નથી. તમે લખેલું અહીં જ છે. ઇન્ટરનેટ તપાસો અને ફરી “સુધારો મોકલો” દબાવો. બે વાર મોકલવાથી વાંધો નથી.');
     showPhase('phase-form');
+    const box = document.getElementById('sendError');
+    box.hidden = false;
+    box.scrollIntoView({ block: 'center' });
   }
 }
 

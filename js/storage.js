@@ -24,6 +24,7 @@ function flattenForSheet(full) {
     father_dob:   data.father?.dob||'',       father_village: data.father?.village||'',
     mother_first: data.mother?.firstName||'', mother_last: data.mother?.lastName||'',
     mother_maiden: data.mother?.maidenName||'', mother_dob: data.mother?.dob||'',
+    mother_village: data.mother?.village||'',
     parent1_name: data.parent1?.name||'', parent1_dob: data.parent1?.dob||'',
     parent2_name: data.parent2?.name||'', parent2_dob: data.parent2?.dob||'',
     spouses_json: JSON.stringify(data.spouses||[]),
@@ -43,5 +44,17 @@ async function submitToSheets(data) {
   }
   const body = new URLSearchParams();
   Object.entries(flattenForSheet(data)).forEach(([k,v]) => body.append(k,v));
-  await fetch(SHEET_ENDPOINT, { method:'POST', body, headers:{'Content-Type':'application/x-www-form-urlencoded'}, mode:'no-cors' });
+  // The script answers {"status":"ok"} once the row is in the Sheet. Anything
+  // else (no connection, an error page, no answer) is a failure: never tell
+  // someone their entry was saved without that answer. Sending an entry again
+  // is safe, because the sync takes each one only once.
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
+  let reply;
+  try {
+    const res = await fetch(SHEET_ENDPOINT, { method: 'POST', body, signal: stop.signal });
+    reply = JSON.parse(await res.text());
+  } catch (e) {
+    throw new Error('No confirmation: ' + e.message);
+  } finally { clearTimeout(timer); }
+  if (!reply || reply.status !== 'ok') throw new Error('Not saved: ' + ((reply && reply.msg) || 'unknown error'));
 }

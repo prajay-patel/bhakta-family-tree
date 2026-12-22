@@ -26,6 +26,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page.
 - **Photo (optional)** — add a photo of the person and crop it to a square in the built-in cropper (drag, zoom, rotate); it's saved as 1200×1200 px under 600 KB on your phone before sending, files up to 15 MB. The curator approves it and keeps it in the private family photo archive; photos are not shown on the site
 - **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
+- **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received
 - **Confirmation email** — you'll receive a summary of what you submitted
 
 ### What happens to your submission
@@ -45,16 +46,24 @@ The interactive tree is at:
 
 In the viewer you can:
 - Search by name — suggestions pop up as you type; pick one to jump straight to that person
+- People are shown as first name and surname, with their home name (alias) in place of the first name when one is given. Middle names aren't shown, but searching by a first or middle name still finds the person. Two people shown under the same name get a note, such as a birth year or "child of …"
 - Pick a village (gaam) from the drop-down to see everyone from that village
 - Use **Advanced** search to filter by current location, country emigrated to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected.
 - Choose a **View** — everyone, paternal side, maternal side or in-laws
 - Switch between English and Gujarati (ગુ / EN) on the tree, the map and the form — remembered on your device. In Gujarati, names, villages, countries and years are shown in Gujarati script, and you can search in either script
 - **Tools** menu: how many generations to show around a person, Arrange (drag people), and Download or print
-- **Arrange** — drag people (couples move together; they snap to their generation row). Your arrangement is remembered on your device only; **Reset layout** undoes it
+- **Arrange** — with everyone showing, drag people left or right along their generation's row (couples move together, and neighbours make room). Your arrangement is remembered on your device only; **Reset layout** undoes it
 - **Download or print** — a picture (PNG) or a printable file (SVG) of what's on screen, the whole tree, or the selected person's branch (their parents and grandparents, children and grandchildren, and spouses), with an optional title, date, key and your own colour scheme
 - Click any person to see their details and add more information
 - Lock or unlock panning and zooming (locked by default)
+
+**Relationships connect people.** Choosing "Masi" or "Dada" on the form links the
+person into the tree. If nobody has named the person in between, a dashed box such as
+"Asha's mother" holds their place until someone fills it in.
+
+**"Being checked"** means someone with a similar name is already on the tree and the
+curator hasn't yet confirmed whether they are the same person.
 
 **Dashed nodes** are people who have been mentioned in someone else's submission
 but haven't submitted their own entry yet. Click them and use the
@@ -67,8 +76,13 @@ in `data/layout.json`. To change it: open the viewer with **View: Everyone** and
 no search, turn on **Tools → Arrange**, drag people into place, then choose
 **Tools → Save as everyone's layout**. That downloads `layout.json` — commit it to
 this repository as `data/layout.json`. The file holds only person ids and
-position shifts, no names or details. Visitors' own arrangements still apply on
+positions, no names or details. Visitors' own arrangements still apply on
 top of it, on their own devices.
+
+You don't need to save it again after each sync. Rows always come from the
+relationships (spouses, brothers and sisters share a row), people the file
+doesn't know are fitted in beside their family, and nobody is drawn on top of
+anyone else.
 
 ---
 

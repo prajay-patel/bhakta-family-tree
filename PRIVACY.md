@@ -44,6 +44,10 @@ Your submission travels directly from your browser to a private Google Sheet
 using an encrypted (HTTPS) connection. It does not pass through or touch this
 GitHub repository at any point.
 
+Until you submit, an unfinished form is kept only in the browser on the device
+you are using, so that you can carry on later. It is removed when you submit,
+when you choose "Delete it", or after two weeks.
+
 The Google Sheet is:
 - Stored in the curator's personal Google Drive
 - Not shared with anyone else
@@ -63,10 +67,11 @@ Only the tree curator (Prajay Patel) can access the raw submissions.
 The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
-  names and nickname (in English and Gujarati script), gender, birth and death **year**, village (gaam), gotra,
+  names and nickname (in English and Gujarati script; middle names are in the
+  published file for searching, though the site doesn't show them), gender, birth and death **year**, village (gaam), gotra,
   country emigrated to, and family links. On the family map, birthplaces and
   homes appear by country only.
-- **Family details — only with the family passphrase.** Photos, full dates of
+- **Family details — only with the family passphrase.** Full dates of
   birth and death, maiden names, town-level birthplace and current home, and notes.
   These are stored in a separate file encrypted with AES-256 (the same
   standard banks use); the key is derived from a passphrase the curator shares

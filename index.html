@@ -47,6 +47,14 @@
       <p class="phase-desc" data-en="First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like." data-gu="પ્રથમ જણાવો કે આ કોણ ભરે છે. પછી એક વ્યક્તિ — તમે કે બીજું કોઈ — ની વિગત ભરો, અને તેમના ઘણા સ્વજન ઉમેરો.">First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like.</p>
     </div>
 
+    <div class="draft-offer" id="draftOffer" role="status" hidden>
+      <p id="draftOfferText"></p>
+      <div class="draft-actions">
+        <button type="button" class="btn-primary" id="draftResume" data-en="Carry on with it" data-gu="આગળ ભરો">Carry on with it</button>
+        <button type="button" class="btn-secondary" id="draftDiscard" data-en="Delete it" data-gu="કાઢી નાખો">Delete it</button>
+      </div>
+    </div>
+
     <div class="anchor-card">
       <div class="anchor-section-label" data-en="About you — the person filling this in" data-gu="તમારા વિશે — જે આ ભરે છે">About you — the person filling this in</div>
       <div class="field-row">
@@ -198,7 +206,7 @@
             <div class="field-row">
               <div class="field-group">
                 <label data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
-                <input type="text" id="sVillageOrigin" placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+                <input type="text" id="sVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
                 <span id="sVillageOrigin-hint" class="village-hint" hidden></span>
               </div>
               <div class="field-group">
@@ -303,7 +311,7 @@
           </div>
           <div class="field-row">
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sFatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-            <div class="field-group"><label data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label><input type="text" id="sFatherVillage" placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="sFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="sFatherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -316,6 +324,9 @@
           <div class="field-row">
             <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="sMotherMaiden" placeholder="Birth surname"/></div>
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="sMotherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+          </div>
+          <div class="field-row">
+            <div class="field-group"><label for="sMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="sMotherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -394,6 +405,7 @@
       </button>
     </div>
 
+    <p class="send-error" id="sendError" role="alert" hidden></p>
     <div class="phase-nav">
       <button class="btn-ghost" id="editSelfBtn" onclick="showSelfSub(1); showPhase('phase-self')" data-en="← Edit my details" data-gu="← મારી વિગત સુધારો">← Edit my details</button>
       <button class="btn-primary" id="finishBtn" onclick="finishSession()" disabled>
@@ -513,7 +525,7 @@
             <div class="field-row">
               <div class="field-group">
                 <label data-en="Village / ancestral origin" data-gu="ગ્રામ">Village / ancestral origin</label>
-                <input type="text" id="villageOrigin" placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+                <input type="text" id="villageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
                 <span id="villageOrigin-hint" class="village-hint" hidden></span>
               </div>
               <div class="field-group">
@@ -611,7 +623,7 @@
           </div>
           <div class="field-row">
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="fatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-            <div class="field-group"><label data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label><input type="text" id="fatherVillage" placeholder="e.g. Chikhli"/></div>
+            <div class="field-group"><label for="fatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="fatherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -624,6 +636,9 @@
           <div class="field-row">
             <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="motherMaiden" placeholder="Birth surname"/></div>
             <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="motherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+          </div>
+          <div class="field-row">
+            <div class="field-group"><label for="motherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="motherVillage" data-village placeholder="e.g. Chikhli"/></div>
           </div>
         </fieldset>
 
@@ -730,5 +745,6 @@
 <script src="js/cropper.js"></script>
 <script src="js/photo.js"></script>
 <script src="js/session.js"></script>
+<script src="js/draft.js"></script>
 </body>
 </html>
