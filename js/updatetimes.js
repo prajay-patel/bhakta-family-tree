@@ -1,21 +1,21 @@
 /**
- * updatetimes.js — when the tree was last updated and when it will be next,
- * in Central, Eastern, Pacific and UTC.
+ * updatetimes.js — one small line saying when the tree is updated each day:
+ * "Updated daily at 10 PM CST (11 PM EST / 8 PM PST / 4 AM UTC)".
+ * The visitor's own time zone comes first and the others follow.
  *
- *   UpdateTimes.show(detailsEl, generated, daily)
- *     generated   ISO time the tree was built
- *     daily       { at: '22:00', zone: 'America/Chicago' } when updates are
- *                 scheduled, otherwise missing and only the last update is shown
+ *   UpdateTimes.show(el, daily)
+ *     daily   { at: '22:00', zone: 'America/Chicago' } when updates are
+ *             scheduled. Without it the line stays hidden.
  */
 const UpdateTimes = (() => {
   const ZONES = ['America/Chicago', 'America/New_York', 'America/Los_Angeles', 'UTC'];
 
-  // en-US gives CST or CDT, whichever applies on that day
-  const part = (date, zone, options, type) =>
-    new Intl.DateTimeFormat('en-US', { timeZone: zone, ...options }).formatToParts(date).find(p => p.type === type).value;
-  const zoneName = (date, zone) => part(date, zone, { timeZoneName: 'short' }, 'timeZoneName');
-  const clock = (date, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(date);
-  const day = (date, zone) => new Intl.DateTimeFormat(SiteLang.t('en-US', 'gu-IN-u-nu-gujr'), { timeZone: zone, month: 'short', day: 'numeric' }).format(date);
+  // en-US gives CST or CDT, whichever applies on that day. It has no short name
+  // for most places outside North America, only "GMT+5:30".
+  const zoneName = (date, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'short' })
+    .formatToParts(date).find(p => p.type === 'timeZoneName').value;
+  const clock = (date, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' })
+    .format(date).replace(':00', '');
 
   // How far the zone's clock is ahead of UTC at that moment, in ms
   function offset(date, zone) {
@@ -36,27 +36,19 @@ const UpdateTimes = (() => {
     }
   }
 
-  function show(el, generated, daily) {
-    const last = new Date(generated || NaN);
-    if (isNaN(last)) { el.hidden = true; return; }
-    const upcoming = daily ? next(daily) : null;
-    const main = daily ? daily.zone : ZONES[0];
-    const cell = (tag, text) => { const c = document.createElement(tag); c.textContent = text; return c; };
-    const row = cells => { const r = document.createElement('tr'); r.append(...cells); return r; };
-
-    el.querySelector('summary').textContent = upcoming
-      ? SiteLang.t(`Updated daily at ${clock(upcoming, main)} ${zoneName(upcoming, main)}`, `દરરોજ ${clock(upcoming, main)} ${zoneName(upcoming, main)} વાગ્યે અપડેટ થાય છે`)
-      : SiteLang.t(`Last updated ${day(last, main)}, ${clock(last, main)} ${zoneName(last, main)}`, `છેલ્લું અપડેટ ${day(last, main)}, ${clock(last, main)} ${zoneName(last, main)}`);
-    const head = [cell('td', ''), cell('th', SiteLang.t('Last update', 'છેલ્લું અપડેટ'))];
-    if (upcoming) head.push(cell('th', SiteLang.t('Next update', 'હવે પછીનું અપડેટ')));
-    el.querySelector('table').replaceChildren(row(head), ...ZONES.map(z => {
-      const cells = [cell('th', zoneName(upcoming || last, z)), cell('td', `${day(last, z)}, ${clock(last, z)}`)];
-      if (upcoming) cells.push(cell('td', `${day(upcoming, z)}, ${clock(upcoming, z)}`));
-      return row(cells);
-    }));
-    el.hidden = false;
+  function line(daily, own = Intl.DateTimeFormat().resolvedOptions().timeZone || daily.zone, now = new Date()) {
+    const t = next(daily, now);
+    const name = zoneName(t, own);
+    const first = `${clock(t, own)} ${/^GMT./.test(name) ? SiteLang.t('your time', '(તમારો સમય)') : name}`;
+    const others = ZONES.filter(z => zoneName(t, z) !== name).map(z => `${clock(t, z)} ${zoneName(t, z)}`).join(' / ');
+    return SiteLang.t(`Updated daily at ${first} (${others})`, `દરરોજ અપડેટ: ${first} (${others})`);
   }
 
-  return { show, next };
+  function show(el, daily) {
+    el.hidden = !daily;
+    if (daily) el.textContent = line(daily);
+  }
+
+  return { show, line, next };
 })();
 if (typeof module !== 'undefined') module.exports = UpdateTimes;
