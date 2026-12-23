@@ -85,6 +85,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .node-g.match rect{stroke:var(--gold);stroke-width:1.8}
 .node-g.context{opacity:.55}
 #canvas.arranging .node-g{cursor:move}
+.arranging .box-g[data-branch] .card-g{cursor:move}
+.moving-branch .tie{opacity:0}
+#tree path.moving{stroke:var(--gold);stroke-width:3}
+.box-g.moving>rect,.box-g.swap>rect{stroke:var(--gold)!important;stroke-width:3!important}
 .node-g.dragging rect{stroke:var(--gold);stroke-width:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
 .tb-btn[hidden]{display:none}
 .node-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-weight:500;fill:var(--ink);pointer-events:none}
@@ -129,9 +133,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .style-seg button{font:inherit;font-size:.78rem;border:none;background:none;color:var(--ink-soft);padding:.36rem .7rem;cursor:pointer;white-space:nowrap}
 .style-seg button+button{border-left:1px solid var(--parchment-d)}
 .style-seg button[aria-pressed=true]{background:var(--forest-bg);color:var(--on-primary);font-weight:600}
-#familyPick,#btnFamilyMap,#btnEveryone{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
-#btnFamilyMap[aria-pressed=true],#btnEveryone[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
-#familyPick[hidden],#btnFamilyMap[hidden],#btnEveryone[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
+#familyPick,#btnFamilyMap,#btnMoveBranches,#btnEveryone{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
+#btnFamilyMap[aria-pressed=true],#btnMoveBranches[aria-pressed=true],#btnEveryone[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
+#familyPick[hidden],#btnFamilyMap[hidden],#btnMoveBranches[hidden],#btnEveryone[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
 #styleNote{font-size:.76rem;color:var(--ink-soft);background:color-mix(in srgb,var(--parchment) 85%,transparent);padding:.2rem .4rem;border-radius:var(--radius)}
 
 /* Detail panel */
@@ -442,6 +446,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     </div>
     <select id="familyPick" onchange="showFamily(this.value)" aria-label="Which family to show" data-en-label="Which family to show" data-gu-label="કયો પરિવાર બતાવવો" hidden></select>
     <button type="button" id="btnFamilyMap" onclick="toggleFamilyMap()" aria-pressed="false" data-en="Map of families" data-gu="પરિવારોનો નકશો" hidden>Map of families</button>
+    <button type="button" id="btnMoveBranches" onclick="toggleArrange()" aria-pressed="false" data-en="Move branches" data-gu="શાખાઓ ખસેડો" hidden>Move branches</button>
     <button type="button" id="btnEveryone" onclick="toggleEveryone()" aria-pressed="false" data-en="See everyone" data-gu="બધાને જુઓ" hidden>See everyone</button>
     <span id="styleNote" hidden></span>
   </div>
@@ -708,6 +713,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/treezoom.js"></script>
 <script src="js/knownfields.js"></script>
 <script src="js/families.js"></script>
+<script src="js/untangle.js"></script>
 <script src="js/familyview.js"></script>
 <script src="js/printcharts.js"></script>
 <script>
@@ -1220,6 +1226,12 @@ function sortByMarriage(parentsOf) {
   });
 }
 
+// Who in a couple is a child of the couple they're drawn under
+function bloodOf(grp) {
+  const home = layoutGroups.find(g => g.key === grp.home);
+  return home ? grp.members.filter(id => [...(kinGraph.parents.get(id) || [])].some(p => home.members.includes(p))) : [];
+}
+
 // Where in a row of husbands and wives a child's own parents stand: the
 // children of each marriage stay together, under that marriage.
 function marriageOf(grp, home = grp.home && layoutGroups.find(g => g.key === grp.home)) {
@@ -1231,8 +1243,10 @@ function marriageOf(grp, home = grp.home && layoutGroups.find(g => g.key === grp
 // Brothers and sisters, left to right: as arranged, else as saved when each
 // generation was one row, then anyone new. Birth order when that's all there is.
 function siblingOrder(list, order, saved) {
+  // A partner's number is their place in their own parents' family
+  const ofHome = grp => { const own = grp.home ? bloodOf(grp) : []; return own.length ? own : grp.members; };
   const mean = (grp, from) => {
-    const xs = grp.members.map(id => from[id]).filter(Number.isFinite);
+    const xs = (from === order ? ofHome(grp) : grp.members).map(id => from[id]).filter(Number.isFinite);
     return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   };
   const from = list.some(g => mean(g, order) !== null) ? order : saved;
@@ -1322,11 +1336,14 @@ async function loadSharedLayout() {
 }
 
 // Download what's on screen now as data/layout.json. Only from the whole
-// tree, so that it has a place for everyone.
+// tree, so that it has a place for everyone, or the order of branches from
+// Family view, which leaves the places in the whole tree alone.
 function saveSharedLayout() {
-  if (!layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
+  const branches = movingBranches();
+  if (!branches && !layoutArranged) { toast(showEveryoneFirst(), 6000); return; }
   let { positions, order } = sharedLayout;
-  if (layoutStacked) {
+  if (branches) order = { ...order, ...loadManualOrder() };
+  else if (layoutStacked) {
     order = {};
     layoutGroups.slice().sort((a, b) => a.y - b.y || a.x - b.x)
       .forEach((grp, i) => grp.members.forEach(id => { order[id] = i; }));
@@ -1399,7 +1416,9 @@ function useOldArrangement() {
 
 function toggleArrange() {
   arrangeMode = !arrangeMode;
-  if (arrangeMode) toast(layoutArranged
+  if (arrangeMode) toast(movingBranches()
+    ? T('Drag a branch to a new place among its brothers and sisters, or drop it on one of them to swap', 'શાખાને તેનાં ભાઈ-બહેનો વચ્ચે નવી જગ્યાએ ખેંચો, અથવા અદલાબદલી કરવા કોઈ એક પર મૂકો')
+    : layoutArranged
     ? layoutStacked
     ? T('Drag someone beside a brother or sister to change their order — their family moves too', 'ક્રમ બદલવા કોઈને તેમના ભાઈ કે બહેનની બાજુમાં ખેંચો — તેમનો પરિવાર પણ સાથે ખસે છે')
     : T('Drag people left or right — couples move together', 'લોકોને ડાબે કે જમણે ખેંચો — યુગલ સાથે ખસે છે')
@@ -1409,6 +1428,14 @@ function toggleArrange() {
 }
 
 function resetArrangement() {
+  if (drawing) {   // only the order of branches shows here
+    saveManualOrder({});
+    branchHues.clear();
+    needsCenter = true;
+    buildLayout();
+    toast(T('Branches are back in their usual order', 'શાખાઓ પહેલાંના ક્રમમાં પાછી આવી'));
+    return;
+  }
   saveManualLayout({});
   saveManualOrder({});
   buildLayout();
@@ -1421,12 +1448,15 @@ function updateArrangeUi() {
   const btn = document.getElementById('btnArrange');
   const reset = document.getElementById('btnResetLayout');
   if (btn) { btn.classList.toggle('active', arrangeMode); btn.hidden = !!drawing; }
-  const changed = Object.keys({ ...loadManualLayout(), ...loadManualOrder() }).length > 0;
+  const move = document.getElementById('btnMoveBranches');
+  move.hidden = styleShown() !== 'family' || mapShown;
+  move.setAttribute('aria-pressed', String(movingBranches()));
+  const changed = Object.keys({ ...(drawing ? {} : loadManualLayout()), ...loadManualOrder() }).length > 0;
   if (reset) reset.hidden = !changed;
   const old = document.getElementById('btnOldLayout');
   if (old) old.hidden = changed || !!drawing || !hasOldArrangement();
   const share = document.getElementById('btnSaveShared');
-  if (share) share.hidden = !arrangeMode || !!drawing;
+  if (share) share.hidden = !arrangeMode;
   const canvas = document.getElementById('canvas');
   if (canvas) canvas.classList.toggle('arranging', arrangeMode);
   updateToolsDot();
@@ -1476,7 +1506,7 @@ function dropAmongSiblings(grp) {
   const near = others.reduce((a, b) => (far(b) < far(a) ? b : a));
   others.splice(others.indexOf(near) + (grp.x > near.x ? 1 : 0), 0, grp);
   const own = loadManualOrder();
-  others.forEach((g, i) => g.members.forEach(id => { own[id] = i; }));
+  others.forEach((g, i) => (bloodOf(g).length ? bloodOf(g) : g.members).forEach(id => { own[id] = i; }));
   saveManualOrder(own);
 }
 
@@ -1987,6 +2017,7 @@ document.getElementById('tree').addEventListener('keydown', e => {
     closePanel();
   } else if (ARROWS[e.key]) {
     e.preventDefault();
+    if (e.shiftKey && movingBranches()) { moveBranchBy(box.dataset.id, e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1); return; }
     const next = boxTowards(box.dataset.id, ARROWS[e.key]);
     if (!next) return;
     box.setAttribute('tabindex', -1);
@@ -2889,8 +2920,16 @@ function makeDrawing(visible) {
       needsCenter = true;
     }
   }
-  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText }));
+  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, hues: branchHues }));
 }
+
+// Whether someone has put these brothers and sisters in order. If not, Family
+// view may, to keep the lines between branches short (js/untangle.js).
+function orderChosen(ids) {
+  const chosen = [sharedLayout.order, loadManualOrder(), loadManualLayout()];
+  return ids.some(id => chosen.some(from => Number.isFinite(from[id])));
+}
+const branchHues = new Map();   // a branch keeps its colour when it's moved
 
 function sideFamily(side, id) {
   const real = set => [...(set || [])].filter(x => nodeMap[x]);
@@ -3008,8 +3047,117 @@ function renderDrawing() {
     g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); go(); } });
   });
   d3.select(svgEl).on('click', () => { if (focusNodeId) closePanel(); });
+  if (movingBranches()) attachBranchDrag();
   centerGraph();
   if (hadKeyboard) nodeBox(tabStop)?.focus({ preventScroll: true });
+}
+
+// ── Moving branches in Family view ──
+// A branch is dragged to another place among its brothers and sisters, or onto
+// one of them to swap the two. The order is kept with the one from Arrange, so
+// the whole tree and the printed charts follow it too.
+const movingBranches = () => arrangeMode && !mapShown && styleShown() === 'family';
+const branchOf = box => box.trail[box.trail.length - 1];
+const siblingBoxes = box => drawing.boxes.filter(b => b.trail.length === box.trail.length && b.trail[b.trail.length - 2] === box.trail[box.trail.length - 2]);
+
+function attachBranchDrag() {
+  const boxes = new Map(drawing.boxes.filter(b => b.trail.length).map(b => [branchOf(b), b]));
+  const parentOf = box => drawing.boxes.find(b => b.trail.length === box.trail.length - 1 && (!b.trail.length || branchOf(b) === box.trail[box.trail.length - 2]));
+  let box, parent, brothers, parts, limb, dx, dy, onto;
+  d3.selectAll('#tree .box-g[data-branch]').call(d3.drag()
+    .clickDistance(4)
+    .on('start', function () {
+      box = boxes.get(this.dataset.branch);
+      parent = parentOf(box);
+      brothers = siblingBoxes(box);
+      dx = dy = 0;
+      onto = null;
+      const all = [...document.querySelectorAll('#tree [data-branch]')];
+      const theirs = new Set([...boxes].filter(([, b]) => b.trail.includes(branchOf(box))).map(([id]) => id));
+      parts = all.filter(el => theirs.has(el.dataset.branch));
+      limb = parts.find(el => el.tagName === 'path' && el.dataset.branch === branchOf(box));
+      parts = parts.filter(el => el !== limb);
+    })
+    .on('drag', function (ev) {
+      if (!dx && !dy) {   // only now is it more than a click
+        document.getElementById('tree').classList.add('moving-branch');
+        parts.concat(limb).forEach(el => el.classList.add('moving'));
+      }
+      dx += ev.dx; dy += ev.dy;
+      parts.forEach(el => el.setAttribute('transform', `translate(${dx},${dy})`));
+      limb.setAttribute('d', `M${parent.x},${parent.y}L${box.x + dx},${box.y + dy}`);
+      const x = box.x + dx, y = box.y + dy;
+      const now = brothers.find(b => b !== box && Math.abs(b.x - x) < b.w / 2 + 10 && Math.abs(b.y - y) < b.h / 2 + 10) || null;
+      if (now === onto) return;
+      onto = now;
+      document.querySelectorAll('#tree .box-g.swap').forEach(el => el.classList.remove('swap'));
+      if (onto) document.querySelector(`#tree .box-g[data-branch="${CSS.escape(branchOf(onto))}"]`).classList.add('swap');
+    })
+    .on('end', function () {
+      document.getElementById('tree').classList.remove('moving-branch');
+      if (!dx && !dy) return;
+      const list = brothers.slice(), at = list.indexOf(box);
+      if (onto) { const to = list.indexOf(onto); list[at] = onto; list[to] = box; }
+      else {
+        // Directions are measured from the way the parents' own branch grows
+        const before = parentOf(parent.trail.length ? parent : box);
+        const ahead = parent.trail.length ? Math.atan2(parent.y - before.y, parent.x - before.x) : 0;
+        const turn = (x, y) => { const a = Math.atan2(y - parent.y, x - parent.x) - ahead; return Math.atan2(Math.sin(a), Math.cos(a)); };
+        const mine = turn(box.x + dx, box.y + dy);
+        const past = b => { const a = mine - turn(b.x, b.y); return parent.trail.length ? a : Math.atan2(Math.sin(a), Math.cos(a)); };
+        list.splice(at, 1);
+        const near = list.length && list.reduce((a, b) => (Math.abs(past(b)) < Math.abs(past(a)) ? b : a));
+        // Back where it was, if that's between the same two
+        list.splice(near ? list.indexOf(near) + (past(near) > 0 ? 1 : 0) : 0, 0, box);
+      }
+      placeBranches(list, brothers);
+    }));
+}
+
+// Give brothers and sisters a new order. The rest of the family stays as it is
+// on screen, so that nothing else moves to make the lines shorter.
+function placeBranches(list, before) {
+  const together = list.every((b, i) => !i || (b.place || 0) >= (list[i - 1].place || 0));
+  // In the circle round the middle, only who is next to whom counts
+  const turned = list[0].trail.length === 1 ? before.indexOf(list[0]) : 0;
+  const same = list.every((b, i) => b === before[(i + turned) % list.length]);
+  if (same || !together) {
+    if (list.length < 2) toast(T('No brothers or sisters to move past', 'ક્રમ બદલવા માટે કોઈ ભાઈ-બહેન નથી'));
+    else if (!together) toast(T('Children of the same marriage stay side by side', 'એક જ લગ્નનાં સંતાનો સાથે રહે છે'));
+    render();
+    return false;
+  }
+  const own = loadManualOrder(), sets = new Map();
+  drawing.boxes.filter(b => b.trail.length).forEach(b => {
+    const key = `${b.trail.length}|${b.trail[b.trail.length - 2] || ''}`;
+    sets.set(key, [...(sets.get(key) || []), b]);
+  });
+  sets.forEach(set => (set.includes(list[0]) ? list : set).forEach((b, i, all) => { if (all.length > 1) own[branchOf(b)] = i; }));
+  saveManualOrder(own);
+  redrawInPlace();
+  return true;
+}
+
+// Draw again with the couple in the middle where they were on the screen
+function redrawInPlace() {
+  const { left, top } = drawing;
+  buildLayout();
+  transform = transform.translate(drawing.left - left, drawing.top - top);
+  d3.select('#tree').call(zoom.transform, transform);
+}
+
+// The same with the keyboard: Shift and an arrow moves the branch past the next one
+function moveBranchBy(id, step) {
+  const box = drawing.boxes.find(b => b.trail.length && b.rows.some(r => r.id === id && r.own));
+  if (!box) return;
+  const before = siblingBoxes(box), list = before.slice(), at = list.indexOf(box);
+  let to = at + step;
+  if (box.trail.length === 1 && list.length > 2) to = to < 0 ? list.length - 2 : to >= list.length ? 1 : to;   // round the circle
+  if (to < 0 || to >= list.length) return;
+  list.splice(at, 1);
+  list.splice(to, 0, box);
+  placeBranches(list, before);
+  nodeBox(id)?.focus({ preventScroll: true });
 }
 
 function followLink({ family, person }) {
@@ -3055,6 +3203,7 @@ function showFamily(key) {
 
 function toggleFamilyMap() {
   mapShown = !mapShown;
+  arrangeMode = false;
   focusNodeId = null;
   document.getElementById('panel').classList.add('hidden');
   needsCenter = true;
