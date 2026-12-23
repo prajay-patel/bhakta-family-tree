@@ -95,6 +95,9 @@ select.ctl:focus{border-color:var(--forest)}
 @keyframes flow{to{stroke-dashoffset:-16}}
 @media (prefers-reduced-motion:reduce){.route-flow{animation:none}}
 
+.dest.path{justify-content:space-between;text-align:left}
+.dest.path[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+
 @media(max-width:760px){
   .layout{flex-direction:column}
   #map{flex:1 1 55%;min-height:260px}
@@ -128,7 +131,7 @@ select.ctl:focus{border-color:var(--forest)}
 
   <aside class="side" aria-label="Map controls and details">
     <h2><span data-en="Where we come from, where we went" data-gu="આપણે ક્યાંથી આવ્યા, ક્યાં ગયા">Where we come from, where we went</span></h2>
-    <p class="lede" data-en="Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them." data-gu="દક્ષિણ ગુજરાતનાં મૂળ ગામ, સગાંઓનાં જન્મ સ્થળ અને તેઓ ક્યાં વસ્યા — અને વચ્ચેના સ્થળાંતરના માર્ગો.">Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes the family travelled between them.</p>
+    <p class="lede" data-en="Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes families took between countries." data-gu="દક્ષિણ ગુજરાતનાં મૂળ ગામ, સગાંઓનાં જન્મ સ્થળ અને તેઓ ક્યાં વસ્યા — અને વચ્ચેના સ્થળાંતરના માર્ગો.">Villages (gaam) of origin in South Gujarat, where relatives were born, and where they settled — with the routes families took between countries.</p>
 
     <div class="sec" id="detailSec" hidden>
       <div class="sec-title sel-title"><span data-en="Selected on the map" data-gu="નકશા પર પસંદ કરેલ">Selected on the map</span>
@@ -147,7 +150,7 @@ select.ctl:focus{border-color:var(--forest)}
       <label class="layer"><input type="checkbox" id="lyVillage" checked/><span class="sw village"></span><span data-en="Villages (gaam) of origin" data-gu="મૂળ ગામ">Villages (gaam) of origin</span><small id="cVillage"></small></label>
       <label class="layer" id="lyBirthRow" hidden><input type="checkbox" id="lyBirth" checked/><span class="sw birth"></span><span data-en="Birthplaces" data-gu="જન્મ સ્થળ">Birthplaces</span><small id="cBirth"></small></label>
       <label class="layer"><input type="checkbox" id="lyHome" checked/><span class="sw home"></span><span data-en="Where they settled or live now" data-gu="ક્યાં વસ્યા / હાલ ક્યાં રહે છે">Where they settled or live now</span><small id="cHome"></small></label>
-      <label class="layer"><input type="checkbox" id="lyRoute" checked/><span class="sw route"></span><span data-en="Migration routes" data-gu="સ્થળાંતરના માર્ગો">Migration routes</span><small id="cRoute"></small></label>
+      <label class="layer"><input type="checkbox" id="lyRoute" checked/><span class="sw route"></span><span data-en="Family routes" data-gu="કુટુંબના માર્ગો">Family routes</span><small id="cRoute"></small></label>
       <label class="layer"><input type="checkbox" id="lyArea" checked/><span class="sw area"></span><span data-en="Countries & states where they settled" data-gu="જ્યાં વસ્યા તે દેશ અને રાજ્ય">Countries &amp; states where they settled</span><small id="cArea"></small></label>
       <div class="layer sub"><span class="sw past"></span><span data-en="Countries they lived in before moving on" data-gu="આગળ જતાં પહેલાં જ્યાં રહ્યા તે દેશ">Countries they lived in before moving on</span><small id="cPast"></small></div>
       <label class="layer"><input type="checkbox" id="lyDistrict" checked/><span class="sw district"></span><span data-en="Gujarat districts of origin" data-gu="મૂળ ગુજરાતના જિલ્લા">Gujarat districts of origin</span><small id="cDistrict"></small></label>
@@ -170,6 +173,12 @@ select.ctl:focus{border-color:var(--forest)}
     </div>
 
     <div class="sec">
+      <div class="sec-title"><span data-en="Paths the family took" data-gu="કુટુંબે લીધેલા માર્ગ">Paths the family took</span></div>
+      <div id="pathList"></div>
+      <p class="hint" data-en="General trends, joining parents to their children: a family that settled in one country, and whose children settled in the next. Not everyone made every move." data-gu="સામાન્ય વલણ, માતા-પિતાથી સંતાન સુધી: કુટુંબ એક દેશમાં વસ્યું અને તેમનાં સંતાનો પછીના દેશમાં. દરેકે દરેક સ્થળાંતર કર્યું હોય એવું નથી.">General trends, joining parents to their children: a family that settled in one country, and whose children settled in the next. Not everyone made every move.</p>
+    </div>
+
+    <div class="sec">
       <div class="sec-title"><span data-en="Where the family settled" data-gu="કુટુંબ ક્યાં વસ્યું">Where the family settled</span></div>
       <div id="destList"></div>
     </div>
@@ -179,11 +188,13 @@ select.ctl:focus{border-color:var(--forest)}
         <b>Privacy.</b> Places are only ever shown as a village, town or country — never an address — and are worked out on this page without sending them to any outside service.
         Homes are shown by <b>country only</b>, and birthplaces aren't shown, unless family details are unlocked with the family passphrase.
         <b>Living relatives are never named on the map</b>; they're only counted. Their birthplace and home appear at town level only when at least 3 relatives share that town; otherwise at state or region level when at least 3 share that; otherwise just the country.
+        <b>Family routes</b> are combined between countries, with no names or years, and a route shared by fewer than 3 relatives isn't given a number.
         Villages without a known exact location are shown at their district town and marked approximate.
       </div><div class="lang-gu" hidden>
         <b>ગોપનીયતા.</b> સ્થળો ફક્ત ગામ, શહેર કે દેશ તરીકે જ દેખાય છે — ક્યારેય સરનામું નહીં — અને કોઈ બહારની સેવાને મોકલ્યા વિના આ પાનાં પર જ નક્કી થાય છે.
         કૌટુંબિક પાસફ્રેઝથી વિગતો ન ખોલો ત્યાં સુધી ઘર <b>ફક્ત દેશ</b> તરીકે દેખાય છે અને જન્મ સ્થળ દેખાતું નથી.
         <b>જીવિત સગાંનાં નામ નકશા પર ક્યારેય દેખાતાં નથી</b>; ફક્ત ગણતરી થાય છે. તેમનું જન્મ સ્થળ અને ઘર શહેર સ્તરે ત્યારે જ દેખાય જ્યારે ઓછામાં ઓછા ૩ સગાં ત્યાં હોય; નહીં તો રાજ્ય/પ્રદેશ સ્તરે (૩ કે વધુ હોય તો); નહીં તો ફક્ત દેશ.
+        <b>કુટુંબના માર્ગો</b> દેશો વચ્ચે ભેગા કરીને, નામ કે વર્ષ વિના બતાવાય છે; ૩થી ઓછાં સગાંના માર્ગ પર સંખ્યા અપાતી નથી.
         જે ગામનું ચોક્કસ સ્થાન ખબર નથી તે તેના જિલ્લાના મુખ્ય શહેરે અંદાજે બતાવાય છે.
       </div></div>
       <p class="hint" id="unmapped"></p>
@@ -194,6 +205,8 @@ select.ctl:focus{border-color:var(--forest)}
 <script src="js/villages.js"></script>
 <script src="js/places.js"></script>
 <script src="js/lang.js"></script>
+<script src="js/placehistory.js"></script>
+<script src="js/ancestry.js"></script>
 <script src="js/translit.js"></script>
 <script src="js/names.js"></script>
 <script src="js/treelayout.js"></script>
@@ -202,6 +215,8 @@ select.ctl:focus{border-color:var(--forest)}
 <script>
 // ── Settings ─────────────────────────────────────────────────
 const MIN_LIVING_PER_TOWN = 3;   // living people's town- and region-level points need this many to show
+const MIN_ON_ROUTE = 3;          // routes with fewer relatives than this aren't given a number
+const GUJARAT = { lat: 21.0, lng: 73.0 };   // where routes from India start: around the villages
 const REGION_ZOOM = 4;           // zoom level at which states / provinces are shaded
 // Exact points for villages that GeoNames doesn't know — add 'Name': [lat, lng]
 const VILLAGE_EXTRA_POINTS = {};
@@ -363,7 +378,7 @@ const placeLabel = p => !isGu() ? p.label : (p.precision === 'country' ? Transli
 const areaName = name => isGu() ? Translit.country(name) : name;
 const villageLabel = v => isGu() ? Translit.toGu(v) : v;
 
-let people = [];   // { id, name, living, born, village, stops:[{kind, p}] }
+let people = [];   // { path: country codes, parents first (js/ancestry.js); id, name, living, born, village, stops:[{kind, p}] }
 
 function buildPeople(raw) {
   // Living people's birthplaces and homes: town level when enough living
@@ -388,6 +403,17 @@ function buildPeople(raw) {
     if (rk && regions[rk] >= MIN_LIVING_PER_TOWN) return regionPoint(p) || countryPoint(p.cc);
     return countryPoint(p.cc);
   };
+  // Each family's path from country to country, parents to children
+  const nodeMap = Object.fromEntries(raw.map(({ n }) => [n.id, n])), parents = {};
+  raw.forEach(({ n, pl }) => {
+    const cc = p => p ? p.cc : null;
+    n.places = { from: cc(pl.village), born: cc(pl.birth), moved: cc(pl.emigrated), home: cc(pl.current) };
+  });
+  EDGES.forEach(e => {
+    const [child, parent] = e.type === 'child_of' ? [e.source, e.target] : e.type === 'parent_of' ? [e.target, e.source] : [];
+    if (child) (parents[child] = parents[child] || new Set()).add(parent);
+  });
+  const family = Ancestry(nodeMap, id => [...(parents[id] || [])]);
   people = raw.map(({ n, pl }) => {
     const birth = coarsen(n, pl.birth), current = coarsen(n, pl.current);
     // Journey: village of origin → birthplace → country emigrated to → home now.
@@ -396,6 +422,7 @@ function buildPeople(raw) {
       .filter(([, p]) => p).map(([kind, p]) => ({ kind, p }));
     stops = stops.filter(s => s.kind !== 'emigrated' || !stops.some(o => o !== s && o.p.cc === s.p.cc && o.kind !== 'village'));
     return { id: n.id, node: n, name: nameOf(n), living: !isDeceased(n), stub: !!n.is_stub, born: birthYear(n),
+             path: stops.some(s => s.kind !== 'village') ? family.path(n.id) : [],   // those with only a village haven't a route of their own
              village: pl.village ? pl.village.label : '', district: districtOf(pl.village), stops };
   });
 }
@@ -416,7 +443,7 @@ const layers = { base: L.layerGroup().addTo(map), area: L.layerGroup().addTo(map
                  birth: L.layerGroup().addTo(map), home: L.layerGroup().addTo(map) };
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
-const state = { village: '', year: null, selected: null };
+const state = { village: '', year: null, selected: null, path: null };
 
 function visiblePeople() {
   return people.filter(p => p.stops.length
@@ -468,26 +495,27 @@ function draw() {
   const list = visiblePeople();
   const C = { village: css('--gold'), birth: css('--forest'), home: css('--rust'), route: css('--gold'), surface: css('--surface') };
 
-  // Routes: consecutive stops of each person, merged by origin/destination
+  // Routes: from country to country along each family's path, everyone's together
   const routes = {};
-  list.forEach(person => {
-    for (let i = 1; i < person.stops.length; i++) {
-      const a = person.stops[i - 1].p, b = person.stops[i].p;
-      const k = keyOf(a) + '>' + keyOf(b);
-      if (keyOf(a) === keyOf(b)) continue;
-      (routes[k] = routes[k] || { a, b, people: new Set() }).people.add(person);
-    }
-  });
-  const routeList = Object.values(routes);
+  list.forEach(person => person.path.forEach((cc, i) => {
+    if (!i) return;
+    const from = person.path[i - 1], k = `${from}>${cc}`;
+    (routes[k] = routes[k] || { key: k, from, to: cc, people: new Set() }).people.add(person);
+  }));
+  const routeList = Object.values(routes).filter(r => routePoint(r.from) && routePoint(r.to));
+  if (state.path && !list.some(p => p.path.join('>') === state.path)) state.path = null;
+  const lit = state.path && state.path.split('>');
   routeList.forEach(r => {
-    const n = r.people.size, w = 1.4 + 1.6 * Math.sqrt(n);
-    const pts = curve(r.a, r.b);
-    L.polyline(pts, { color: C.route, weight: w + 4, opacity: 0.001, interactive: true })   // wide invisible hit area
-      .on('click', () => select({ type: 'route', r }))
-      .bindTooltip(`${esc(placeLabel(r.a))} → ${esc(placeLabel(r.b))} · ${num(n)} ${T(n === 1 ? 'person' : 'people', 'લોકો')}`, { className: 'place-tip', sticky: true })
+    const on = !lit || lit.some((cc, i) => i && cc === r.to && lit[i - 1] === r.from);
+    const w = 1.4 + 1.6 * Math.sqrt(Math.max(r.people.size, MIN_ON_ROUTE));
+    const pts = curve(routePoint(r.from), routePoint(r.to));
+    L.polyline(pts, { color: C.route, weight: w + 8, opacity: 0.001, interactive: true })   // wide invisible hit area
+      .on('click', () => select({ type: 'route', key: r.key }))
+      .bindTooltip(`${esc(routeName([r.from, r.to]))} · ${routeCount(r.people.size)}`, { className: 'place-tip', sticky: true })
       .addTo(layers.route);
-    L.polyline(pts, { color: C.route, weight: w, opacity: 0.75, className: 'route-flow', interactive: false }).addTo(layers.route);
+    L.polyline(pts, { color: C.route, weight: w, opacity: on ? 0.75 : 0.15, className: 'route-flow', interactive: false }).addTo(layers.route);
   });
+  drawPaths(list);
 
   const groups = {
     village: groupPlaces(list, ['village']),
@@ -596,6 +624,29 @@ function drawAreas(list, homes) {
   setCount('cDistrict', nd);
 }
 
+// ── Family paths ─────────────────────────────────────────────
+const routePoint = cc => cc === 'IN' ? GUJARAT : countryPoint(cc);
+const routeName = ccs => ccs.map(cc => areaName((COUNTRY_POINTS[cc] || [cc])[0])).join(' → ');
+const routeCount = n => n < MIN_ON_ROUTE ? T('a few relatives', 'થોડાં સગાં') : T(`${n} relatives`, `${num(n)} સગાં`);
+
+// The whole paths, most common first. Choosing one picks it out on the map.
+function drawPaths(list) {
+  const by = {};
+  list.forEach(p => { if (p.path.length > 1) { const k = p.path.join('>'); by[k] = (by[k] || 0) + 1; } });
+  const box = document.getElementById('pathList');
+  box.innerHTML = '';
+  // One that stops partway along a longer path isn't listed again
+  const rows = Object.entries(by).filter(([k]) => !Object.keys(by).some(o => o.startsWith(k + '>'))).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (!rows.length) { box.innerHTML = `<p class="hint">${T('No one shown yet.', 'હજુ કોઈ નથી.')}</p>`; return; }
+  rows.forEach(([k, n]) => {
+    const b = document.createElement('button'); b.className = 'dest path'; b.type = 'button';
+    b.setAttribute('aria-pressed', state.path === k);
+    b.innerHTML = `<span>${esc(routeName(k.split('>')))}</span><span class="n">${routeCount(n)}</span>`;
+    b.addEventListener('click', () => { state.path = state.path === k ? null : k; draw(); });
+    box.appendChild(b);
+  });
+}
+
 function drawDestinations(list) {
   const by = {};
   list.forEach(p => { const last = p.stops[p.stops.length - 1].p; (by[last.cc] = by[last.cc] || []).push(p); });
@@ -638,18 +689,21 @@ function nameList(ps) {
   return `<ul>${items.join('')}</ul>`;
 }
 
+// "Northern Rhodesia until October 1964"
+const formerName = cc => { const f = PlaceHistory.former(cc); return f ? `<div class="prec">${esc(f)}</div>` : ''; };
+
 function renderDetail(sel, list) {
   const box = document.getElementById('detail');
   document.getElementById('detailSec').hidden = false;
   if (sel.type === 'area') {
     const ps = (sel.counts[sel.key] || []).filter(p => list.includes(p));
-    box.innerHTML = `<h3>${esc(sel.title)}</h3><div class="prec">${num(ps.length)} ${esc(sel.sub)}</div>${ps.length ? nameList(ps) : ''}`;
+    box.innerHTML = `<h3>${esc(sel.title)}</h3><div class="prec">${num(ps.length)} ${esc(sel.sub)}</div>${formerName(sel.key)}${ps.length ? nameList(ps) : ''}`;
     return;
   }
-  if (sel.type === 'route') {
-    const ps = list.filter(p => sel.r.people.has(p));
-    box.innerHTML = `<h3>${esc(placeLabel(sel.r.a))} → ${esc(placeLabel(sel.r.b))}</h3>
-      <div class="prec">${isGu() ? `${num(ps.length)} લોકોએ આ સ્થળાંતર કર્યું` : `${ps.length} ${ps.length === 1 ? 'person' : 'people'} made this move`}</div>${nameList(ps)}`;
+  if (sel.type === 'route') {   // no names: only how many
+    const n = list.filter(p => p.path.some((cc, i) => i && `${p.path[i - 1]}>${cc}` === sel.key)).length;
+    box.innerHTML = `<h3>${esc(routeName(sel.key.split('>')))}</h3>
+      <div class="prec">${T(`On the family path of ${routeCount(n)}`, `${routeCount(n)}ના કુટુંબનો માર્ગ`)}</div>`;
     return;
   }
   const k = keyOf(sel.p);
@@ -661,7 +715,7 @@ function renderDetail(sel, list) {
                  country: T('Country (no town given)', 'દેશ (શહેર આપ્યું નથી)') }[sel.p.precision] || '';
   const body = grp(T('Village of origin', 'મૂળ ગામ'), at(['village'])) + grp(T('Born here', 'અહીં જન્મ'), at(['birth']))
              + grp(T('Live or lived here', 'અહીં રહે છે / રહ્યા'), at(['current'])) + grp(T('Emigrated here', 'અહીં સ્થળાંતર કર્યું'), at(['emigrated']));
-  box.innerHTML = `<h3>${esc(placeLabel(sel.p))}</h3><div class="prec">${prec}</div>${body || `<p class="hint">${T('Nobody here with the current filters.', 'આ ફિલ્ટર સાથે અહીં કોઈ નથી.')}</p>`}`;
+  box.innerHTML = `<h3>${esc(placeLabel(sel.p))}</h3><div class="prec">${prec}</div>${sel.p.precision === 'country' ? formerName(sel.p.cc) : ''}${body || `<p class="hint">${T('Nobody here with the current filters.', 'આ ફિલ્ટર સાથે અહીં કોઈ નથી.')}</p>`}`;
 }
 
 // ── Controls ─────────────────────────────────────────────────
@@ -716,7 +770,7 @@ function setText(id, t) { const el = document.getElementById(id); if (el) el.tex
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // ── Init ─────────────────────────────────────────────────────
-let NODES = [];
+let NODES = [], EDGES = [];
 // (Re)build everything from the loaded people — again after unlocking
 async function prepare() {
   const raw = NODES.map(n => ({ n, pl: placesOf(n) }));
@@ -766,7 +820,7 @@ SiteLang.onChange(() => {
   const [{ nodes, edges }, countries, districts] = await Promise.all([
     loadTreeData(), fetchFeatures('data/geo/countries.json'), fetchFeatures('data/geo/districts_south_gujarat.json')]);
   GEO.countries = countries; GEO.districts = districts;
-  NODES = nodes;
+  NODES = nodes; EDGES = edges;
   PersonName.index(nodes, edges, treeGenerations(nodes.map(n => n.id), familyLinks(edges)));
   await prepare();
   fitTo(people.filter(p => p.stops.length));

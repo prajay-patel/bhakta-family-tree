@@ -147,6 +147,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .pd-row[hidden]{display:none}
 .pd-label{color:var(--ink-soft);white-space:nowrap}
 .pd-val{color:var(--ink);font-weight:500;text-align:right}
+.pd-then{margin:4px 0 2px;padding:4px 8px;font-size:12px;line-height:1.45;background:var(--parchment);border-left:3px solid var(--gold);border-radius:0 var(--radius) var(--radius) 0}
+.pd-then[hidden]{display:none}
+.pd-then b{color:var(--ink);font-weight:600}
+#pdAncestral span{display:block}
 .pd-badge{font-size:12px;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
 .pd-stub{background:var(--parchment-d);color:var(--ink-soft)}
 .pd-deceased{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
@@ -493,9 +497,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="pd-row" id="pdBornRow"><span class="pd-label" data-en="Born" data-gu="જન્મ">Born</span><span class="pd-val" id="pdBorn">—</span></div>
     <div class="pd-row" id="pdDiedRow"><span class="pd-label" data-en="Died" data-gu="અવસાન">Died</span><span class="pd-val" id="pdDied">—</span></div>
     <div class="pd-row" id="pdVillageRow"><span class="pd-label" data-en="Village" data-gu="ગામ">Village</span><span class="pd-val" id="pdVillage">—</span></div>
+    <div class="pd-then" id="pdVillageThen" hidden></div>
+    <div class="pd-row" id="pdAncestralRow" hidden><span class="pd-label" data-en="Ancestral villages" data-gu="મૂળ ગામ">Ancestral villages</span><span class="pd-val" id="pdAncestral"></span></div>
     <div class="pd-row" id="pdCountryRow"><span class="pd-label" data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
     <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
     <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
+    <div class="pd-then" id="pdBirthThen" hidden></div>
     <div class="pd-row" id="pdMaidenRow" hidden><span class="pd-label" data-en="Maiden name" data-gu="પિયરની અટક">Maiden name</span><span class="pd-val" id="pdMaiden">—</span></div>
     <div class="pd-row" id="pdSideRow" hidden><span class="pd-label" data-en="Family side" data-gu="પક્ષ">Family side</span><span class="pd-val" id="pdSide">—</span></div>
     <div class="pd-row" id="pdGotraRow"><span class="pd-label" data-en="Gotra" data-gu="ગોત્ર">Gotra</span><span class="pd-val" id="pdGotra">—</span></div>
@@ -800,6 +807,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/familyview.js"></script>
 <script src="js/printcharts.js"></script>
 <script src="js/villages.js"></script>
+<script src="js/placehistory.js"></script>
+<script src="js/ancestry.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/multiedit.js"></script>
 <script>
@@ -2224,6 +2233,7 @@ function openPanel(n) {
   document.getElementById('pdLocationRow').hidden = !n.current_location;
   set('pdBirthPlace', n.birth_place);
   document.getElementById('pdBirthPlaceRow').hidden = !n.birth_place;
+  renderOrigins(n);
   set('pdMaiden', n.maiden_name);
   document.getElementById('pdMaidenRow').hidden = !n.maiden_name;
   const notes = document.getElementById('pdNotes');
@@ -2250,6 +2260,37 @@ function openPanel(n) {
     ? T('+ Fill in details for this person', '+ આ વ્યક્તિની વિગતો ભરો')
     : T('+ Add / update info for this person', '+ આ વ્યક્તિની માહિતી ઉમેરો / સુધારો');
   document.getElementById('panel').classList.remove('hidden');
+}
+
+// Where the family comes from: what the village was part of when this person was
+// born (js/placehistory.js), and the village on each parent's side, for people
+// born far from it (js/ancestry.js)
+function renderOrigins(n) {
+  const family = Ancestry(nodeMap, id => kinGraph ? [...(kinGraph.parents.get(id) || [])] : []);
+  const range = n.dob_unknown && !n.birth_year ? family.birthRange(n.id) : (y => y ? [y, y] : family.birthRange(n.id))(birthYearOf(n));
+  const guessed = range && range[0] !== range[1];
+  const year = !range ? '' : guessed ? T(`by about ${range[1]}, going by their children`, `સંતાનો પરથી, આશરે ${num(range[1])} સુધીમાં`) : num(range[0]);
+  const show = (id, label, was, today) => {
+    const box = document.getElementById(id);
+    box.hidden = !was;
+    box.innerHTML = was ? `<b>${label} (${esc(year)}):</b> ${esc(was)}${today ? `<br><b>${T('Today', 'આજે')}:</b> ${esc(today)}` : ''}` : '';
+  };
+  const own = n.village_origin || n.village_of_origin;
+  const village = PlaceHistory.village(own, range);
+  show('pdVillageThen', T('Village when they were born', 'જન્મ સમયે ગામ'), village?.then, village?.today);
+  const born = n.birth_place && (PlaceHistory.village(n.birth_place, range)?.then || PlaceHistory.country(n.birth_place, range));
+  show('pdBirthThen', T('At the time', 'તે સમયે'), born && born !== village?.then ? born : null);
+
+  // Left out when it would only repeat this person's own village
+  const rows = family.villages(n.id);
+  const row = document.getElementById('pdAncestralRow'), mine = own && (findVillage(own.split(',')[0])?.name || own.split(',')[0].trim());
+  row.hidden = !rows.some(r => r.village !== mine);
+  document.getElementById('pdAncestral').innerHTML = rows.map(r => {
+    const g = nodeMap[r.parent].gender;
+    const side = g === 'male' ? T('father’s side', 'પિતા તરફ') : g === 'female' ? T('mother’s side', 'માતા તરફ')
+      : T(`${firstNameOf(nodeMap[r.parent])}’s side`, `${firstNameOf(nodeMap[r.parent])} તરફ`);
+    return `<span>${esc(placeGu(r.village))} (${esc(side)})</span>`;
+  }).join('');
 }
 
 // Parents, spouse(s), siblings and children as links, so people can walk the

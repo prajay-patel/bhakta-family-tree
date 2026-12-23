@@ -140,9 +140,12 @@ names, and they remain in this website's change history on GitHub.
 
 ### The family map (`map.html`)
 
-The map shows villages of origin, where people settled, and the routes between
-them. Birthplaces are added only when family details are unlocked. It adds further protections:
+The map shows villages of origin, where people settled, and the routes families
+took between countries. Birthplaces are added only when family details are unlocked. It adds further protections:
 
+- **Family routes are combined**, country to country, worked out from where
+  parents and their children settled. They carry no names or years, and a route
+  shared by fewer than 3 relatives isn't given a number.
 - **Living people are never named on the map** — they are only counted.
 - A living person's birthplace or current home is shown at town level only
   when **at least 3 living relatives** share that town; otherwise at state or
