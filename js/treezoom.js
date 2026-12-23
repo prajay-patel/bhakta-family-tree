@@ -45,16 +45,37 @@ function openingSpots(ids, kin, degree, { most = 5, enough = 3 } = {}) {
 }
 
 /**
+ * The oldest couple of each family and their children, who head its branches:
+ * the names to show when there's only room for a few. Someone who married in
+ * doesn't start a family, even if their own parents aren't recorded.
+ * Returns Map(id → how many descendants they have).
+ */
+function branchHeads(ids, kin) {
+  const inside = new Set(ids);
+  const near = (map, id) => [...(map.get(id) || [])].filter(x => inside.has(x));
+  const below = id => {
+    const seen = new Set(), todo = [id];
+    while (todo.length) near(kin.children, todo.pop()).forEach(c => { if (!seen.has(c)) { seen.add(c); todo.push(c); } });
+    return seen.size;
+  };
+  const heads = new Map();
+  ids.filter(id => near(kin.children, id).length && ![id, ...near(kin.spouses, id)].some(p => near(kin.parents, p).length))
+    .forEach(id => [id, ...near(kin.children, id)].forEach(h => { if (!heads.has(h)) heads.set(h, below(h)); }));
+  return heads;
+}
+
+/**
  * Names beside the dots, most important first, leaving out any that would
  * cover a dot or another name.
  *   people = [{ id, x, y, text, rank }], in the tree's own measure
  *   k = zoom; size = height of the text on the screen; width(text, size)
  *   named(person) = whether to look for room for their name at all
  *   right = the tree's right edge; names stay between it and 0
+ *   above = keep names away from the people below, where a lone name could be taken for theirs
  * Returns Map(id → { x, y, anchor }).
  */
-function dotLabels(people, k, size, width, { named = () => true, right = Infinity } = {}) {
-  const r = dotRadius(k), high = size * 1.15 / k, gap = 3 / k, cell = 200;
+function dotLabels(people, k, size, width, { named = () => true, right = Infinity, above = false } = {}) {
+  const r = dotRadius(k), high = size * 1.05 / k, gap = 3 / k, cell = 200;
   const taken = new Map();
   const cells = b => {
     const out = [];
@@ -73,7 +94,10 @@ function dotLabels(people, k, size, width, { named = () => true, right = Infinit
       { x: p.x, y: up, anchor: 'middle', l: p.x - w / 2 },
       { x: p.x + r + gap, y: p.y, anchor: 'start', l: p.x + r + gap },
       { x: p.x - r - gap, y: p.y, anchor: 'end', l: p.x - r - gap - w },
+      { x: p.x - r, y: up, anchor: 'start', l: p.x - r },
+      { x: p.x + r, y: up, anchor: 'end', l: p.x + r - w },
     ];
+    if (above) tries.push(tries.shift());
     for (const { l, ...at } of tries) {
       const box = { l, r: l + w, t: at.y - high / 2, b: at.y + high / 2 };
       if (box.l < -12 / k || box.r > right + 12 / k || !free(box)) continue;
@@ -85,4 +109,4 @@ function dotLabels(people, k, size, width, { named = () => true, right = Infinit
   return placed;
 }
 
-if (typeof module !== 'undefined') module.exports = { zoomLevel, dotRadius, openingSpots, dotLabels, ZOOM_FULL, ZOOM_NAMES };
+if (typeof module !== 'undefined') module.exports = { zoomLevel, dotRadius, openingSpots, branchHeads, dotLabels, ZOOM_FULL, ZOOM_NAMES };

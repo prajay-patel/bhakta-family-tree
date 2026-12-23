@@ -1574,13 +1574,14 @@ function showZoomLevel(redrawn) {
 
 function placeDots() {
   const k = dotsDrawnAt = transform.k, size = 12.5;
-  const rank = n => (n.id === focusNodeId ? 1e4 : 0) + (matchIds && matchIds.has(n.id) ? 1e3 : 0)
-    + (openingAt && openingAt.includes(n.id) ? 100 : 0) + (nodeDegree[n.id] || 0) - (n.is_stub ? 5 : 0);
+  const rank = n => (n.id === focusNodeId ? 1e4 : 0) + (matchIds && matchIds.has(n.id) ? 1e3 : 0) + (nodeDegree[n.id] || 0) - (n.is_stub ? 5 : 0);
   const people = layoutNodes.filter(n => dGraph.node(n.id))
     .map(n => ({ id: n.id, x: dGraph.node(n.id).x, y: dGraph.node(n.id).y, text: firstNameOf(n), rank: rank(n) }));
-  // Very far out, only the people others are found by
-  const named = k < 0.25 ? p => p.rank >= HUB_MIN_DEGREE : () => true;
-  const names = dotLabels(people, k, size, (text, px) => drawingText.width(text, px, true), { named, right: dGraph.graph().width });
+  // Very far out, only whoever heads each branch, and anyone selected or searched for
+  const heads = k < 0.25 ? branchHeads(layoutNodes.map(n => n.id), kinGraph) : null;
+  if (heads) people.forEach(p => { if (p.rank < 1e3) p.rank = heads.get(p.id) || 0; });
+  const named = heads ? p => heads.has(p.id) || p.rank >= 1e3 : () => true;
+  const names = dotLabels(people, k, size, (text, px) => drawingText.width(text, px, true), { named, right: dGraph.graph().width, above: !!heads });
   document.querySelectorAll('#tree .node-g').forEach(g => {
     const id = g.dataset.id, at = names.get(id), dn = dGraph.node(id);
     g.querySelector('.node-dot').setAttribute('r', dotRadius(k));
