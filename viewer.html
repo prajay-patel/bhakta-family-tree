@@ -1605,8 +1605,8 @@ function toggleEveryone() {
 // Everything on the screen at once
 function wholeFit() {
   const { W, H } = clearArea(), { width, height } = dGraph.graph();
-  const top = document.getElementById('styleBar').offsetHeight + 24;   // clear of the buttons
-  const scale = Math.min((W - 40) / (width || 800), (H - top - 24) / (height || 600), readingZoom());
+  const top = document.getElementById('styleBar').offsetHeight + 24;   // clear of the buttons, with room for the last names above the update times
+  const scale = Math.min((W - 40) / (width || 800), (H - top - 44) / (height || 600), readingZoom());
   zoom.scaleExtent([Math.min(0.1, scale * 0.8), 4]);   // a very large tree can still be seen whole
   // Clear of the key in the corner too, when there's room beside it
   const spare = W - width * scale, key = drawing ? 0 : document.querySelector('.legend').offsetWidth;
