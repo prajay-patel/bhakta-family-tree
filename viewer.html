@@ -2971,18 +2971,13 @@ const drawingWords = {
 
 const drawingText = {
   name: id => firstNameOf(nodeMap[id]) || '?',
-  // Someone further along a chain of marriages isn't the first person's partner, so say whose
+  // Partners are all shown the same way. Only someone further along a chain of
+  // marriages, who isn't the first person's partner, needs to say whose.
   partner: (id, ids) => {
-    const of = [...(kinGraph.spouses.get(id) || [])], lead = ids[0];
-    const whose = of.includes(lead) ? null : ids.find(p => of.includes(p) && !isPrevious(kinGraph, id, p)) || ids.find(p => of.includes(p));
-    const name = whose && firstNameOf(nodeMap[whose]), before = isPrevious(kinGraph, id, whose || lead);
-    return name ? (before ? T(` (previously with ${name})`, ` (પહેલાં ${name} સાથે)`) : T(` (with ${name})`, ` (${name} સાથે)`)) : before ? T(' (previous)', ' (પહેલાં)') : '';
+    const of = kinGraph.spouses.get(id) || new Set(), whose = !of.has(ids[0]) && ids.find(p => of.has(p));
+    const name = whose && firstNameOf(nodeMap[whose]);
+    return name ? T(` (with ${name})`, ` (${name} સાથે)`) : '';
   },
-  childOf: ids => {
-    const names = ids.map(id => firstNameOf(nodeMap[id])).join(' & ');
-    return T(` (${names}’s)`, ` (${names}નું સંતાન)`);
-  },
-  sibling: (id, of) => (areHalfSiblings(kinGraph, id, of) ? T(' (half)', ' (સાવકાં)') : ''),
   width: (() => {
     const pen = document.createElement('canvas').getContext('2d');
     return (text, size, bold) => { pen.font = `${bold ? 600 : 400} ${size}px Inter, "Noto Sans Gujarati", sans-serif`; return pen.measureText(text).width; };

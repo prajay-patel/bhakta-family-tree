@@ -97,9 +97,8 @@ children hang from that line. This is for couples who divorced, never married, o
 where one of them married again. It doesn't say which. On the printed charts it is
 the double marriage line with a stroke through it. Someone's details list "Previous
 spouse", "Half-siblings", and the children of each marriage separately. **Are we
-related?** says half-brother, step-mother and so on, in both languages. In the
-Family and Person views, "(previous)" follows the partner's name, "(Rupa's)" says whose
-child someone is, and "(half)" marks half-brothers and half-sisters.
+related?** says half-brother, step-mother and so on, in both languages. The
+Family and Person views don't mark any of this.
 
 **Dashed nodes** are people who have been mentioned in someone else's submission
 but haven't submitted their own entry yet. Click them and use the
