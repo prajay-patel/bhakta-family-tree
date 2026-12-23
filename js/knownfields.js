@@ -129,7 +129,8 @@ const KnownFields = (() => {
     set('aVillageOrigin', n.village_origin);
     $('aVillageOrigin').dispatchEvent(new Event('blur'));      // its district
     set('aCountryEmigrated', n.country_emigrated);
-    set('aCurrentLocation', home);
+    const dead = died || n.dod_unknown || n.is_living === false;
+    if (!dead) set('aCurrentLocation', home);   // not asked for someone who has died
     set('aGotra', n.gotra);
     set('aDodYear', died);
     if (!died && (n.dod_unknown || n.is_living === false)) dateUnknown('aDodUnknown', 'aDodFields');
@@ -138,9 +139,14 @@ const KnownFields = (() => {
     const hidden = (el, en, gu) => noteAfter(el, make('span', 'not-shown', en, gu));
     const may = ['Not shown here for privacy. It may already be recorded.', 'ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય.'];
     for (const id of ['aMiddle', 'aMaiden', 'aBirthPlace', 'aNotes']) hidden($(id), ...may);
-    if (home) hidden($('aCurrentLocation-on-tree'), 'Only the country is shown here. The town may already be recorded.', 'અહીં ફક્ત દેશ બતાવ્યો છે. શહેર કદાચ પહેલેથી નોંધાયેલું હોય.');
-    else hidden($('aCurrentLocation'), ...may);
-    for (const [year, has] of [['aDobYear', born], ['aDodYear', died]])
+    if (home && !dead) hidden($('aCurrentLocation-on-tree'), 'Only the country is shown here. The town may already be recorded.', 'અહીં ફક્ત દેશ બતાવ્યો છે. શહેર કદાચ પહેલેથી નોંધાયેલું હોય.');
+    else if (!dead) hidden($('aCurrentLocation'), ...may);
+    // dob_full says whether the day and month of birth are recorded, never what
+    // they are. Files from before it was added don't have it.
+    const bornRow = $('aDobYear').closest('.field-row');
+    if (n.dob_full) hidden(bornRow, '✓ Full birthday already on file (kept private). Fill in the day, month and year only to correct it.', '✓ પૂરી જન્મ તારીખ પહેલેથી નોંધાયેલી છે (ખાનગી રાખી છે). સુધારવી હોય તો જ દિવસ, મહિનો અને વર્ષ ભરો.');
+    else if (born && n.dob_full === false) hidden(bornRow, 'Only the year is on file. Add the day and month if you know them. They are kept private.', 'ફક્ત વર્ષ નોંધાયેલું છે. દિવસ અને મહિનો ખબર હોય તો ઉમેરો. તે ખાનગી રહેશે.');
+    for (const [year, has] of [['aDobYear', born && n.dob_full === undefined], ['aDodYear', died]])
       if (has) hidden($(year).closest('.field-row'), 'Only the year is shown here. The day and month may already be recorded.', 'અહીં ફક્ત વર્ષ બતાવ્યું છે. દિવસ અને મહિનો કદાચ પહેલેથી નોંધાયેલા હોય.');
   }
 
@@ -204,7 +210,7 @@ const KnownFields = (() => {
     $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);
   }
 
-  function fill(k) { fillPerson(k.node); fillFamily(k); }
+  function fill(k) { fillPerson(k.node); fillFamily(k); refreshLivesIn(); }
 
   return { load, fill, news, value };
 })();

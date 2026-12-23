@@ -89,6 +89,36 @@ document.addEventListener('input', e => {
   row.querySelectorAll('input.invalid').forEach(checkNumber);
 });
 
+// ── Where someone lives now ──
+// Not asked for once a death is filled in: the box is grayed out and emptied.
+// What was typed comes back if the death is taken away again. Call this after
+// filling in or clearing a form from code, which forgets what was typed.
+const LIVES_IN = { currentLocation: 'dod', sCurrentLocation: 'sDod', aCurrentLocation: 'aDod' };
+function refreshLivesIn(typing = false) {
+  Object.entries(LIVES_IN).forEach(([id, prefix]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!typing) delete el.dataset.typed;
+    const died = document.getElementById(prefix + 'Unknown').checked
+      || ['Day', 'Month', 'Year'].some(part => document.getElementById(prefix + part).value);
+    const group = el.closest('.field-group');
+    if (died && el.value) { el.dataset.typed = el.value; el.value = ''; }
+    if (!died && el.dataset.typed) { el.value = el.dataset.typed; delete el.dataset.typed; }
+    el.disabled = died;
+    group.classList.toggle('not-asked', died);
+    let hint = group.querySelector('.not-asked-hint');
+    if (died && !hint) {
+      hint = document.createElement('span');
+      hint.className = 'field-hint not-asked-hint';
+      hint.id = id + '-not-asked';
+      L(hint, 'Not needed, because a death is filled in below', 'જરૂર નથી, કારણ કે નીચે અવસાન ભરેલું છે');
+      el.after(hint);
+      el.setAttribute('aria-describedby', hint.id);
+    } else if (!died && hint) { hint.remove(); el.removeAttribute('aria-describedby'); }
+  });
+}
+document.addEventListener('input', e => { if (/^[as]?dod/i.test(e.target.id || '')) refreshLivesIn(true); });
+
 // ── Shared by both forms ──
 function buildDate(day, month, year) {
   if (!year) return '';

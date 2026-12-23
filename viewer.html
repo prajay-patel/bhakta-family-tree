@@ -2212,9 +2212,8 @@ function relateTo(id) {
   panel.classList.remove('hidden');
   closeConnectors(); closeAdvanced();
   if (isPhone()) document.getElementById('panel').classList.add('hidden');
-  const lb = personLabel(nodeMap[id]);
-  document.getElementById('relB').value = lb; relLabelToId[lb] = id; relSel.b = id;
-  if (relSel.a === id) { relSel.a = null; document.getElementById('relA').value = ''; }
+  setRelPerson('b', id);
+  if (relSel.a === id) { relSel.a = null; relBox('a').value = ''; showChoices('a'); }
   document.getElementById('relResult').hidden = true;
   setTimeout(() => document.getElementById('relA').focus(), 260);
 }
@@ -2326,11 +2325,7 @@ function refreshNames() {
   buildLayout();
   if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
   // People already picked in "Are we related?", unless something else has been typed since
-  ['relA', 'relB'].forEach((id, i) => {
-    const input = document.getElementById(id), pid = i ? relSel.b : relSel.a;
-    if (!pid || relLabelToId[input.value] !== pid) return;
-    input.value = personLabel(nodeMap[pid]); relLabelToId[input.value] = pid;
-  });
+  ['a', 'b'].forEach(slot => { if (relPicked(slot)) setRelPerson(slot, relSel[slot]); });
   if (lastRelResult && !document.getElementById('relResult').hidden) {
     renderRelated(lastRelResult);
     if (relPathIds) showRelPath(lastRelResult);
@@ -2563,11 +2558,22 @@ function closeAdvanced() { document.getElementById('searchPanel').classList.add(
 // ── Are we related? ──────────────────────────────────────────
 // Logic lives in js/kinship.js; this wires it to the panel and the tree.
 const relSel = { a: null, b: null };
+const relText = { a: '', b: '' };   // what was put in each box when someone was picked
+const relBox = slot => document.getElementById(slot === 'a' ? 'relA' : 'relB');
+// Two people can have the same label, so the box alone doesn't say who was picked
+const relPicked = slot => !!nodeMap[relSel[slot]] && relBox(slot).value === relText[slot];
+function setRelPerson(slot, id) {
+  relSel[slot] = id;
+  relBox(slot).value = relText[slot] = personLabel(nodeMap[id]);
+  showChoices(slot);
+}
 function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-let relLabelToId = {};
 
-// The same-name note, when it isn't the birth year or village already shown beside the name
+// For people shown under the same name: whose child they are, or failing that who
+// they married or whose parent they are. Otherwise the same-name note, when it isn't the birth year or village already shown beside the name
 function relativeTag(n) {
+  const family = PersonName.family(n);
+  if (family) return family;
   const tag = PersonName.tag(n), by = displayBirthInfo(n), v = placeGu(villageOf(n));
   return (by && tag.includes(num(String(by).slice(-4)))) || (v && tag && v.includes(tag)) ? '' : tag;
 }
@@ -2575,7 +2581,7 @@ function relativeTag(n) {
 function personLabel(n) {
   const name = nameOf(n);
   const by = displayBirthInfo(n);
-  const extra = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, placeGu(villageOf(n)), relativeTag(n)].filter(Boolean).join(', ');
+  const extra = [PersonName.family(n), by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, placeGu(villageOf(n)), !PersonName.family(n) && relativeTag(n)].filter(Boolean).join(', ');
   return extra ? `${name} (${extra})` : name;
 }
 
@@ -2583,20 +2589,11 @@ function initRelated() {
   kinGraph = buildKinGraph(G.nodes, G.edges);
   sideMapCache.clear();
   updateViewOptions();
-  relLabelToId = {};
-  const counts = {};
-  const labels = G.nodes.map(n => { const l = personLabel(n); counts[l] = (counts[l] || 0) + 1; return [n, l]; });
-  labels.forEach(([n, l]) => {
-    const label = counts[l] > 1 ? `${l} #${n.id.slice(0, 4)}` : l;   // keep identical labels apart
-    relLabelToId[label] = n.id;
-  });
-  [['relA', 'a'], ['relB', 'b']].forEach(([id, slot]) => {
-    const input = document.getElementById(id);
+  ['a', 'b'].forEach(slot => {
+    const input = relBox(slot);
     attachTypeahead(input, n => {
-      const label = personLabel(n);
-      input.value = label; relLabelToId[label] = n.id; relSel[slot] = n.id;
-      document.getElementById(slot === 'a' ? 'relAChoices' : 'relBChoices').innerHTML = '';
-      const other = document.getElementById(slot === 'a' ? 'relB' : 'relA');
+      setRelPerson(slot, n.id);
+      const other = relBox(slot === 'a' ? 'b' : 'a');
       if (other.value.trim()) checkRelated(); else other.focus();
     });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') checkRelated(); });
@@ -2651,9 +2648,10 @@ function attachTypeahead(input, onPick) {
       const by = displayBirthInfo(n);
       const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
                     PersonName.other(n) && `“${Translit.hasGu(q) || isGu() ? Translit.toGu(PersonName.other(n)) : Translit.toLatin(PersonName.other(n))}”`,   // first name when the nickname is shown, and the other way round
-                    relativeTag(n), n.is_stub && T('stub', 'અધૂરી માહિતી')]
+                    !PersonName.family(n) && relativeTag(n), n.is_stub && T('stub', 'અધૂરી માહિતી')]
         .filter(Boolean).join(' · ');
-      li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ''}`;
+      li.innerHTML = `<div class="n">${highlightMatch(name, q)}</div>` +
+        [PersonName.family(n), meta].filter(Boolean).map(line => `<div class="m">${esc(line)}</div>`).join('');
       li.addEventListener('mousedown', e => { e.preventDefault(); pick(i); });   // before the box loses focus
       list.appendChild(li);
     });
@@ -2689,7 +2687,9 @@ function suggestPeople(q, limit = 8) {
     if (score !== null) scored.push({ n, score, name });
   });
   scored.sort((a, b) => a.score - b.score || (n => n.is_stub ? 1 : 0)(a.n) - (n => n.is_stub ? 1 : 0)(b.n) || a.name.localeCompare(b.name));
-  return scored.slice(0, limit).map(x => x.n);
+  // Nobody is left out while someone shown under the same name is on the list
+  const top = new Set(scored.slice(0, limit).map(x => x.name));
+  return scored.filter((x, i) => i < limit || top.has(x.name)).map(x => x.n);
 }
 
 // Bold the typed text inside a name (each typed word at the start of a name word)
@@ -2702,14 +2702,15 @@ function highlightMatch(name, q) {
 }
 
 // Typed text → one person's id, or a list of people to choose between
-function resolvePerson(text) {
-  const t = (text || '').trim();
+function resolvePerson(slot) {
+  const t = relBox(slot).value.trim();
   if (!t) return { error: 'empty' };
-  if (relLabelToId[t]) return { id: relLabelToId[t] };
+  if (relPicked(slot)) return { id: relSel[slot] };
   const hits = G.nodes.filter(n => nameMatches(n, t));
   if (hits.length === 1) return { id: hits[0].id };
   if (!hits.length) return { error: T(`Nobody called “${t}” is in the tree yet.`, `“${t}” નામનું કોઈ હજુ વૃક્ષમાં નથી.`) };
-  return { choices: hits.slice(0, 12) };
+  const exact = n => nameOf(n).toLowerCase() === t.toLowerCase();
+  return { choices: [...hits.filter(exact), ...hits.filter(n => !exact(n))].slice(0, Math.max(12, hits.filter(exact).length)) };
 }
 
 function showChoices(slot, people) {
@@ -2720,11 +2721,8 @@ function showChoices(slot, people) {
     b.type = 'button';
     b.textContent = personLabel(n);
     b.addEventListener('click', () => {
-      relSel[slot] = n.id;
-      document.getElementById(slot === 'a' ? 'relA' : 'relB').value = b.textContent;
-      relLabelToId[b.textContent] = n.id;
-      box.innerHTML = '';
-      if (relSel.a && relSel.b) checkRelated();
+      setRelPerson(slot, n.id);
+      if (relBox('a').value.trim() && relBox('b').value.trim()) checkRelated();
     });
     box.appendChild(b);
   });
@@ -2733,23 +2731,24 @@ function showChoices(slot, people) {
 function checkRelated() {
   const err = document.getElementById('relErr');
   err.textContent = '';
-  const ra = resolvePerson(document.getElementById('relA').value);
-  const rb = resolvePerson(document.getElementById('relB').value);
+  const ra = resolvePerson('a'), rb = resolvePerson('b');
   showChoices('a', ra.choices); showChoices('b', rb.choices);
-  if (ra.error === 'empty' || rb.error === 'empty') { err.textContent = 'Choose two people.'; return; }
+  if (ra.error === 'empty' || rb.error === 'empty') { err.textContent = T('Choose two people.', 'બે વ્યક્તિ પસંદ કરો.'); return; }
   if (ra.error || rb.error) { err.textContent = ra.error || rb.error; return; }
-  if (ra.choices || rb.choices) { err.textContent = 'More than one person matches — pick one below the name.'; return; }
+  if (ra.choices || rb.choices) { err.textContent = T('More than one person matches. Pick the right one below the name.', 'એકથી વધુ વ્યક્તિ મળી. નામની નીચેથી સાચી વ્યક્તિ પસંદ કરો.'); return; }
   relSel.a = ra.id; relSel.b = rb.id;
   renderRelated(findRelationship(kinGraph, nodeMap, ra.id, rb.id));
 }
 
 function swapRelated() {
-  const a = document.getElementById('relA'), b = document.getElementById('relB');
+  const a = relBox('a'), b = relBox('b');
   [a.value, b.value] = [b.value, a.value];
+  [relSel.a, relSel.b] = [relSel.b, relSel.a];
+  [relText.a, relText.b] = [relText.b, relText.a];
   if (a.value && b.value) checkRelated();
 }
 
-const relName = id => nameApart(nodeMap[id]);
+const relName = id => { const n = nodeMap[id], family = PersonName.family(n); return family ? `${nameOf(n)} (${family})` : nameOf(n); };
 // First names read best, unless the two people being compared share one
 const relFirst = id => {
   const a = nodeMap[relSel.a], b = nodeMap[relSel.b];
@@ -2836,10 +2835,7 @@ function copyRelLink() {
 function openRelated(a, b, showPath) {
   document.getElementById('relPanel').classList.remove('hidden');
   closeConnectors(); closeAdvanced();
-  document.getElementById('relA').value = personLabel(nodeMap[a]);
-  document.getElementById('relB').value = personLabel(nodeMap[b]);
-  relLabelToId[personLabel(nodeMap[a])] = a; relLabelToId[personLabel(nodeMap[b])] = b;
-  relSel.a = a; relSel.b = b;
+  setRelPerson('a', a); setRelPerson('b', b);
   const r = findRelationship(kinGraph, nodeMap, a, b);
   renderRelated(r);
   if (showPath && r.chain.length > 1) showRelPath(r);

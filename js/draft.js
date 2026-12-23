@@ -56,6 +56,7 @@ const Draft = (() => {
     controls().forEach(el => { if (el.id in d.fields) { if (el.type === 'checkbox') el.checked = true; else el.value = d.fields[el.id]; } });
     [['sDobUnknown', 'sDobFields'], ['sDodUnknown', 'sDodFields'], ['dobUnknown', 'dobFields'], ['dodUnknown', 'dodFields']]
       .forEach(([box, part]) => toggleHide(part, document.getElementById(box).checked));
+    refreshLivesIn();
     Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(values => {
       add();
       const [name, dob, more] = values;
