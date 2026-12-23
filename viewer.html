@@ -87,9 +87,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 #canvas.arranging .node-g{cursor:move}
 .node-g.dragging rect{stroke:var(--gold);stroke-width:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
 .tb-btn[hidden]{display:none}
-.node-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:11.5px;font-weight:500;fill:var(--ink);pointer-events:none}
-.node-sub{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:9.5px;fill:var(--ink-soft);pointer-events:none}
-.node-stub-label{font-size:9px;fill:var(--ink-soft);font-style:italic;pointer-events:none}
+.node-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-weight:500;fill:var(--ink);pointer-events:none}
+.node-sub{font-family:'Inter','Noto Sans Gujarati',sans-serif;fill:var(--ink-soft);pointer-events:none}
+.node-stub-label{fill:var(--ink-soft);font-style:italic;pointer-events:none}
 .stub-cta{font-size:8.5px;fill:var(--forest);text-decoration:underline;cursor:pointer}
 
 /* Edges */
@@ -99,6 +99,24 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .edge-ended{stroke:var(--ink-soft);stroke-width:1.4;fill:none}
 .edge-sibling{stroke:var(--mist);stroke-width:.7;fill:none;stroke-dasharray:2 2;opacity:.5}
 .edge.dimmed{opacity:.06}
+
+/* The whole tree zoomed out: first names only, then dots (js/treezoom.js) */
+.node-first,.dot-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-weight:600;fill:var(--ink);pointer-events:none;display:none}
+.node-dot{display:none;fill:var(--forest);stroke:var(--parchment);stroke-width:4}
+.stub .node-dot{fill:var(--parchment);stroke:var(--ink-soft);stroke-dasharray:12 8}
+.edge.dots-only{display:none}
+#canvas:is(.zoom-names,.zoom-dots) :is(.node-name,.node-sub,.node-stub-label){display:none}
+#canvas.zoom-names .node-first{display:block}
+#canvas:is(.zoom-names,.zoom-dots) .edge{vector-effect:non-scaling-stroke;marker-end:none}
+#canvas.zoom-dots :is(.node-g rect,.hub-badge){display:none}
+#canvas.zoom-dots :is(.node-dot,.dot-name.placed){display:block}
+#canvas.zoom-dots .edge.dots-only{display:inline}
+.dot-name{stroke:var(--parchment);stroke-width:.3em;stroke-linejoin:round;paint-order:stroke}
+.node-g:focus-visible .node-dot{stroke:var(--rust);stroke-width:8}
+.node-g.focused .node-dot,.node-g.match .node-dot{fill:var(--gold);stroke:var(--ink)}
+#canvas.zoom-dots .leg-swatch.person{width:11px;height:11px;margin:0 4px 0 3px;border-radius:50%}
+#canvas.zoom-dots .leg-swatch.known{background:var(--forest)!important}
+#canvas.zoom-dots .leg-row.hubs{display:none}
 
 /* Family view and Person view */
 .card-g,.fam-link{cursor:pointer;outline:none}
@@ -111,9 +129,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .style-seg button{font:inherit;font-size:.78rem;border:none;background:none;color:var(--ink-soft);padding:.36rem .7rem;cursor:pointer;white-space:nowrap}
 .style-seg button+button{border-left:1px solid var(--parchment-d)}
 .style-seg button[aria-pressed=true]{background:var(--forest-bg);color:var(--on-primary);font-weight:600}
-#familyPick,#btnFamilyMap{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
-#btnFamilyMap[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
-#familyPick[hidden],#btnFamilyMap[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
+#familyPick,#btnFamilyMap,#btnEveryone{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
+#btnFamilyMap[aria-pressed=true],#btnEveryone[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
+#familyPick[hidden],#btnFamilyMap[hidden],#btnEveryone[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
 #styleNote{font-size:.76rem;color:var(--ink-soft);background:color-mix(in srgb,var(--parchment) 85%,transparent);padding:.2rem .4rem;border-radius:var(--radius)}
 
 /* Detail panel */
@@ -142,6 +160,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .pf-chip:hover{border-color:var(--forest);color:var(--forest)}
 .pf-chip.is-stub{border-style:dashed;color:var(--ink-soft)}
 .pd-rel-btn{display:block;width:100%;margin-top:10px;font:inherit;font-size:12px;background:none;border:1px solid var(--parchment-d);border-radius:var(--radius);padding:4px;color:var(--ink-soft);cursor:pointer}
+.pd-views{display:flex;gap:6px}
+.pd-views .pd-rel-btn[hidden]{display:none}
 .pd-rel-btn:hover{border-color:var(--gold);color:var(--ink)}
 .pd-add-btn:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
 
@@ -414,6 +434,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     </div>
     <select id="familyPick" onchange="showFamily(this.value)" aria-label="Which family to show" data-en-label="Which family to show" data-gu-label="કયો પરિવાર બતાવવો" hidden></select>
     <button type="button" id="btnFamilyMap" onclick="toggleFamilyMap()" aria-pressed="false" data-en="Map of families" data-gu="પરિવારોનો નકશો" hidden>Map of families</button>
+    <button type="button" id="btnEveryone" onclick="toggleEveryone()" aria-pressed="false" data-en="See everyone" data-gu="બધાને જુઓ" hidden>See everyone</button>
     <span id="styleNote" hidden></span>
   </div>
   <svg id="tree" role="group" aria-label="Family tree" data-en-label="Family tree. Use the arrow keys to move and Enter to open a person." data-gu-label="વંશવૃક્ષ. ખસવા માટે તીર કી અને વ્યક્તિ ખોલવા Enter દબાવો."><g id="root"></g></svg>
@@ -421,6 +442,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <button id="panelClose" onclick="closePanel()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     <h3 id="pdName"></h3>
     <div id="pdBadge"></div>
+    <div class="pd-views">
+      <button type="button" class="pd-rel-btn" id="pdFamilyView" onclick="setTreeStyle('family')" data-en="Family view" data-gu="પરિવાર દૃશ્ય">Family view</button>
+      <button type="button" class="pd-rel-btn" id="pdPersonView" onclick="setTreeStyle('person')" data-en="Person view" data-gu="વ્યક્તિ દૃશ્ય">Person view</button>
+    </div>
     <div class="pd-stub-note" id="pdStubNote" hidden></div>
     <div class="pd-row" id="pdBornRow"><span class="pd-label" data-en="Born" data-gu="જન્મ">Born</span><span class="pd-val" id="pdBorn">—</span></div>
     <div class="pd-row" id="pdDiedRow"><span class="pd-label" data-en="Died" data-gu="અવસાન">Died</span><span class="pd-val" id="pdDied">—</span></div>
@@ -641,17 +666,17 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   <div class="zoom-btns">
     <button class="zoom-btn" onclick="zoomBy(1.25)" title="Zoom in" data-en-title="Zoom in" data-gu-title="મોટું કરો">+</button>
     <button class="zoom-btn" onclick="zoomBy(0.8)"  title="Zoom out" data-en-title="Zoom out" data-gu-title="નાનું કરો">−</button>
-    <button class="zoom-btn" onclick="resetView()"  title="Reset" data-en-title="Reset" data-gu-title="ફરી ગોઠવો">⌖</button>
+    <button class="zoom-btn" onclick="resetView()"  title="Back to where it opened" data-en-title="Back to where it opened" data-gu-title="શરૂઆતના દૃશ્ય પર પાછા">⌖</button>
   </div>
   <div class="legend">
-    <div class="leg-row" data-for="people"><div class="leg-swatch" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
-    <div class="leg-row" data-for="people"><div class="leg-swatch" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
+    <div class="leg-row" data-for="people"><div class="leg-swatch person known" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
+    <div class="leg-row" data-for="people"><div class="leg-swatch person" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
     <div class="leg-row" data-for="people"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
     <div class="leg-row" data-for="tree"><div class="leg-line" style="border-color:var(--gold);border-bottom-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
     <div class="leg-row" data-for="tree" id="legPrevious" hidden><svg width="22" height="12" aria-hidden="true"><path class="edge-spouse previous" d="M0,6 H22"/><path class="edge-ended" d="M8,12 l6,-12"/></svg><span data-en="Previous marriage" data-gu="પહેલાંનું લગ્ન">Previous marriage</span></div>
     <div class="leg-row" data-for="drawing"><div class="leg-swatch" style="background:color-mix(in srgb,var(--gold) 34%,var(--parchment));border-radius:5px"></div><span data-en="Go to another family" data-gu="બીજા પરિવાર પર જાઓ">Go to another family</span></div>
     <div class="leg-row" data-for="drawing"><div class="leg-line" style="border-color:var(--gold);border-bottom-style:dotted"></div><span data-en="Connected again" data-gu="ફરીથી જોડાયેલા">Connected again</span></div>
-    <div class="leg-row" data-for="tree"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
+    <div class="leg-row hubs" data-for="tree"><div class="leg-swatch" style="background:var(--gold);border-radius:50%;width:12px;height:12px"></div><span data-en="# = connections" data-gu="# = જોડાણો"># = connections</span></div>
   </div>
   <div class="update-times" id="updateTimes" hidden></div>
   <div id="emptyState">
@@ -671,6 +696,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/kinterms.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/treelayout.js"></script>
+<script src="js/treezoom.js"></script>
 <script src="js/knownfields.js"></script>
 <script src="js/families.js"></script>
 <script src="js/familyview.js"></script>
@@ -928,18 +954,25 @@ function focusOnNode(id) {
   panToNode(id);
 }
 
+// Bring someone to the middle, close enough to read their box
 function panToNode(id) {
   const dn = dGraph && dGraph.node(id);
   if (!dn) return;
-  const svgEl = document.getElementById('tree');
-  const W = svgEl.clientWidth  || 800;
-  const H = svgEl.clientHeight || 600;
-  const k = transform.k || 1;
+  const { W, H } = clearArea();
+  const k = transform.k < (drawing ? DRAWING_LEAST : ZOOM_FULL) ? readingZoom() : transform.k;
   const tx = W / 2 - dn.x * k;
-  const ty = (isPhone() ? H * 0.25 : H / 2) - dn.y * k;   // phone: above the bottom-sheet panel
+  const ty = H / 2 - dn.y * k;
   const t  = d3.zoomIdentity.translate(tx, ty).scale(k);
-  transform = t;
   d3.select('#tree').transition().duration(400).call(zoom.transform, t);
+}
+
+// The part of the screen the tree has to itself: an open details panel covers
+// the right side or, on a phone, the bottom
+function clearArea() {
+  const svgEl = document.getElementById('tree'), panel = document.getElementById('panel');
+  const open = !panel.classList.contains('hidden');
+  return { W: (svgEl.clientWidth || window.innerWidth || 800) - (open && !isPhone() ? panel.offsetWidth + 16 : 0),
+           H: (svgEl.clientHeight || window.innerHeight || 600) - (open && isPhone() ? panel.offsetHeight : 0) };
 }
 
 // ── Layout ──────────────────────────────────────────────
@@ -1517,8 +1550,67 @@ function initZoom() {
     .on('zoom', e => {
       transform = e.transform;
       d3.select('#root').attr('transform', e.transform.toString());
+      showZoomLevel();
     });
   d3.select('#tree').call(zoom);
+}
+
+// ── Boxes, first names or dots, depending on the zoom (js/treezoom.js) ──
+let levelShown = null;    // 'full' | 'names' | 'dots'
+let dotsDrawnAt = 0;      // the zoom the dots and their names were last placed for
+
+function showZoomLevel(redrawn) {
+  const level = drawing ? 'full' : zoomLevel(transform.k);
+  if (redrawn) dotsDrawnAt = 0;
+  if (level !== levelShown) {
+    levelShown = level;
+    const canvas = document.getElementById('canvas');
+    canvas.classList.toggle('zoom-names', level === 'names');
+    canvas.classList.toggle('zoom-dots', level === 'dots');
+    updateStyleBar();
+  }
+  if (level === 'dots' && Math.abs(transform.k / (dotsDrawnAt || 1e-9) - 1) > 0.03) placeDots();
+}
+
+function placeDots() {
+  const k = dotsDrawnAt = transform.k, size = 12.5;
+  const rank = n => (n.id === focusNodeId ? 1e4 : 0) + (matchIds && matchIds.has(n.id) ? 1e3 : 0)
+    + (openingAt && openingAt.includes(n.id) ? 100 : 0) + (nodeDegree[n.id] || 0) - (n.is_stub ? 5 : 0);
+  const people = layoutNodes.filter(n => dGraph.node(n.id))
+    .map(n => ({ id: n.id, x: dGraph.node(n.id).x, y: dGraph.node(n.id).y, text: firstNameOf(n), rank: rank(n) }));
+  // Very far out, only the people others are found by
+  const named = k < 0.25 ? p => p.rank >= HUB_MIN_DEGREE : () => true;
+  const names = dotLabels(people, k, size, (text, px) => drawingText.width(text, px, true), { named, right: dGraph.graph().width });
+  document.querySelectorAll('#tree .node-g').forEach(g => {
+    const id = g.dataset.id, at = names.get(id), dn = dGraph.node(id);
+    g.querySelector('.node-dot').setAttribute('r', dotRadius(k));
+    const label = g.querySelector('.dot-name');
+    label.classList.toggle('placed', !!at);
+    if (!at) return;
+    label.setAttribute('x', at.x - dn.x + NODE_W / 2);
+    label.setAttribute('y', at.y - dn.y + NODE_H / 2);
+    label.setAttribute('text-anchor', at.anchor);
+    label.style.fontSize = `${size / k}px`;
+  });
+}
+
+// Zoom out to everyone, or back in to where the tree opened
+function toggleEveryone() {
+  if (levelShown === 'dots' || transform.k <= wholeFit().scale * 1.05) { resetView(); return; }
+  if (focusNodeId && isPhone()) closePanel();   // it would cover half of the tree
+  const { scale, x, y } = wholeFit();
+  d3.select('#tree').transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(x, y).scale(scale));
+}
+
+// Everything on the screen at once
+function wholeFit() {
+  const { W, H } = clearArea(), { width, height } = dGraph.graph();
+  const top = document.getElementById('styleBar').offsetHeight + 24;   // clear of the buttons
+  const scale = Math.min((W - 40) / (width || 800), (H - top - 24) / (height || 600), readingZoom());
+  zoom.scaleExtent([Math.min(0.1, scale * 0.8), 4]);   // a very large tree can still be seen whole
+  // Clear of the key in the corner too, when there's room beside it
+  const spare = W - width * scale, key = drawing ? 0 : document.querySelector('.legend').offsetWidth;
+  return { scale, top, x: Math.max(spare / 2, key ? Math.min(key + 32, spare - 20) : 0), y: Math.max(top, (H - height * scale) / 2) };
 }
 
 // ── Edge path routing ─────────────────────────────────────────
@@ -1604,7 +1696,7 @@ function edgeShapes() {
       d = `M${inner.x + side * NODE_W * .25},${top} V${up} H${outer.x} V${top}`;
       at = [(inner.x + outer.x) / 2, up];
     }
-    shapes.push({ cls: 'edge-spouse', previous, d, ids: [src, tgt], marker: false });
+    shapes.push({ cls: 'edge-spouse', previous, d, ids: [src, tgt], marker: false, between: besides(sn, tn) && `M${sn.x},${sn.y} L${tn.x},${tn.y}` });
     if (previous) shapes.push({ cls: 'edge-ended', d: `M${at[0] - 3},${at[1] + 6} l6,-12`, ids: [src, tgt], marker: false });
   });
 
@@ -1709,6 +1801,8 @@ function drawEdges(edgeGroup, focusedNeighbours) {
     edgeGroup.append('path').attr('class', `edge ${sh.cls}${sh.previous ? ' previous' : ''}${isDim ? ' dimmed' : ''}`)
       .attr('d', sh.d)
       .attr('marker-end', sh.marker ? 'url(#arr)' : null);
+    // Dots are smaller than boxes, so a couple's line has further to go
+    if (sh.between) edgeGroup.append('path').attr('class', `edge ${sh.cls} dots-only${sh.previous ? ' previous' : ''}${isDim ? ' dimmed' : ''}`).attr('d', sh.between);
   });
 }
 
@@ -1720,9 +1814,15 @@ function nodeTextLines(n, stubText) {
   const sub = subLabel(n);
   if (sub) out.push({ cls: 'node-sub', text: sub });
   if (n.is_stub) out.push({ cls: 'node-stub-label', text: stubText });
-  const ys = { 1: [NODE_H/2], 2: [NODE_H/2 - 7, NODE_H/2 + 8], 3: [12, 25, 37] }[out.length];
-  out.forEach((l, i) => { l.y = ys[i]; });
+  const ys = { 1: [NODE_H/2], 2: [NODE_H/2 - 8, NODE_H/2 + 10], 3: [11, 25, 37.5] }[out.length];
+  const sizes = { 'node-name': 14, 'node-sub': 11, 'node-stub-label': 10 };
+  out.forEach((l, i) => { l.y = ys[i]; l.size = sizeToFit(l.text, sizes[l.cls], l.cls === 'node-name'); });
   return out;
+}
+
+// As large as asked for, or whatever fits across a box
+function sizeToFit(text, size, bold) {
+  return Math.round(Math.min(size, size * (NODE_W - 12) / drawingText.width(text, size, bold)) * 10) / 10;
 }
 
 function render() {
@@ -1781,8 +1881,14 @@ function render() {
 
     nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => {
       g.append('text').attr('class', l.cls).attr('x', NODE_W/2).attr('y', l.y)
-        .attr('text-anchor','middle').attr('dominant-baseline','central').text(l.text);
+        .attr('text-anchor','middle').attr('dominant-baseline','central').style('font-size', `${l.size}px`).text(l.text);
     });
+    // What's shown instead when zoomed out
+    const first = firstNameOf(n);
+    g.append('text').attr('class', 'node-first').attr('x', NODE_W/2).attr('y', NODE_H/2)
+      .attr('text-anchor','middle').attr('dominant-baseline','central').style('font-size', `${sizeToFit(first, 27, true)}px`).text(first);
+    g.append('circle').attr('class', 'node-dot').attr('cx', NODE_W/2).attr('cy', NODE_H/2);
+    g.append('text').attr('class', 'dot-name').attr('dominant-baseline','central').text(first);
 
     // Hub badge — a small gold connection-count badge on well-connected
     // confirmed people (usually elders with many recorded children/
@@ -1798,10 +1904,19 @@ function render() {
     }
   });
 
-  // Click on canvas to defocus
-  d3.select(svgEl).on('click', () => { focusNodeId = null; render(); });
+  // Click on canvas to defocus or, among the dots, to look closer there
+  d3.select(svgEl).on('click', ev => {
+    if (levelShown === 'dots') { zoomInAt(d3.pointer(ev, svgEl)); return; }
+    focusNodeId = null; render();
+  });
   centerGraph();
+  showZoomLevel(true);
   if (hadKeyboard) nodeBox(tabStop)?.focus({ preventScroll: true });
+}
+
+function zoomInAt([px, py]) {
+  const [x, y] = transform.invert([px, py]), { W, H } = clearArea(), k = readingZoom();
+  d3.select('#tree').transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - x * k, H / 2 - y * k).scale(k));
 }
 
 // ── Tree by keyboard ──────────────────────────────────────────
@@ -1858,7 +1973,7 @@ document.getElementById('tree').addEventListener('keydown', e => {
 
 function shortDisplayName(n) {
   const name = nameOf(n, '?');
-  // Node box is 140px wide; roughly 21 chars fit at 11.5px. Prefer showing
+  // Node box is 140px wide; sizeToFit() makes up to 21 characters fit. Prefer showing
   // the whole name, then its first and last words, then a character-level
   // ellipsis — rather than collapsing to an initial, which loses the surname.
   if (name.length <= 21) return name;
@@ -1899,7 +2014,7 @@ function onNodeClick(n) {
   if (styleShown() === 'person' && n.id !== middleId) { putInMiddle(n.id); return; }
   focusNodeId = focusNodeId === n.id ? null : n.id;
   render();
-  if (focusNodeId) { openPanel(n); if (isPhone()) panToNode(n.id); }
+  if (focusNodeId) { openPanel(n); if (isPhone() || levelShown !== 'full') panToNode(n.id); }
   else closePanel();
 }
 
@@ -2191,6 +2306,7 @@ function onSearch(q) {
   searchTerm = q;
   const adv = document.getElementById('advName');
   if (adv && adv.value !== q) adv.value = q;
+  needsCenter = true;      // bring the people found onto the screen
   buildLayout();
   updateSearchResults();
   if (q && matchIds) toast(`Found ${matchIds.size} match${matchIds.size !== 1 ? 'es' : ''}`);
@@ -2829,7 +2945,7 @@ function cardOf(id) {
 }
 
 // Names are measured to size the boxes, so do it again once the site's fonts are here
-if (document.fonts) document.fonts.ready.then(() => { if (drawing) buildLayout(); });
+if (document.fonts) document.fonts.ready.then(() => { if (drawing) buildLayout(); else if (dGraph) render(); });
 
 const drawingColours = C => ({ ink: C.ink, inkSoft: C.inkSoft, primary: C.primary, onPrimary: C.onPrimary, branches: C.branches, gold: C.spouse, page: C.bg, box: C.box });
 function mixHex(a, b, share) {
@@ -2954,6 +3070,12 @@ function updateStyleBar() {
     map.setAttribute('aria-pressed', String(mapShown));
     map.hidden = families.families.length < 2;
   }
+  document.getElementById('pdFamilyView').hidden = family;
+  document.getElementById('pdPersonView').hidden = now === 'person';
+  const everyone = document.getElementById('btnEveryone'), dots = now === 'tree' && levelShown === 'dots';
+  everyone.hidden = now !== 'tree' || !!relPathIds;
+  everyone.setAttribute('aria-pressed', String(dots));
+  if (dots) { note.hidden = false; note.textContent = T('Choose anyone to zoom in', 'નજીકથી જોવા કોઈને પસંદ કરો'); }
   if (now === 'person') note.textContent = T('Choose anyone to put them in the middle', 'કોઈને વચ્ચે લાવવા તેમના પર ક્લિક કરો');
 }
 
@@ -2964,47 +3086,66 @@ function zoomBy(factor) {
 
 function resetView() {
   needsCenter = true;
-  transform   = d3.zoomIdentity;
-  d3.select('#tree').call(zoom.transform, d3.zoomIdentity);
-  centerGraph();
+  centerGraph(true);
 }
 
-function centerGraph() {
+// The zoom at which names are easy to read: about 16px on a computer and
+// 15px on a phone in the whole tree
+const DRAWING_LEAST = 0.8;   // Family and Person views are shown whole down to this zoom
+const readingZoom = () => (drawing ? 1 : isPhone() ? 1.06 : 1.15);
+
+// Where the whole tree opens: one of the places where families meet, a
+// different one from visit to visit (js/treezoom.js)
+let openingAt = null;
+function openingPlace() {
+  if (!openingAt) {
+    const spots = openingSpots(G.nodes.map(n => n.id), kinGraph, id => nodeDegree[id] || 0);
+    openingAt = spots[Math.floor(Math.random() * spots.length)] || [];
+  }
+  return openingAt;
+}
+
+// The people to start with when not everyone fits on the screen
+function startWith() {
+  const here = ids => ids.filter(id => id && dGraph.node(id));
+  if (drawing) {
+    const chosen = here([focusNodeId, styleShown() === 'person' ? middleId : null]).slice(0, 1);
+    return chosen.length || mapShown ? chosen : here(familyShown().unit.members.slice(0, 1));
+  }
+  const chosen = here([focusNodeId]);
+  if (chosen.length) return chosen;
+  const found = matchIds ? layoutNodes.filter(n => matchIds.has(n.id)).slice(0, 1).map(n => n.id) : [];
+  if (found.length) return found;
+  const opening = here(openingPlace());
+  return opening.length ? opening : here(layoutNodes.map(n => n.id)).slice(0, 1);
+}
+
+function centerGraph(smoothly) {
   if (!needsCenter) return;
   if (!dGraph || !(drawing || layoutNodes.length)) return;
-  const svgEl = document.getElementById('tree');
-  // An open details panel covers the right side, except on a phone
-  const panel = document.getElementById('panel');
-  const covered = drawing && !isPhone() && !panel.classList.contains('hidden') ? panel.offsetWidth + 16 : 0;
-  const W = (svgEl.clientWidth || window.innerWidth || 800) - covered;
-  const H = svgEl.clientHeight || window.innerHeight || 600;
+  const { W, H } = clearArea(), fit = wholeFit();
   const gs = dGraph.graph();
-  const gW = gs.width  || 800;
-  const gH = gs.height || 600;
+  let { scale, x, y } = fit;
 
-  // Fit-to-screen, but never shrink below a legible size. On a phone a
-  // wide tree would otherwise scale to ~0.15 and be unreadable — better
-  // to start readable at the top of the tree and let the user pan.
-  const top = document.getElementById('styleBar').offsetHeight + 24;   // clear of the buttons
-  const MIN_READABLE = drawing ? 0.6 : 0.45;
-  const fitScale = Math.min(W / (gW + 60), H / (gH + 40 + top));
-  const scale = Math.min(0.85, Math.max(fitScale, MIN_READABLE));
+  // Fit to the screen, but never so small that names can't be read: then
+  // start close up, around the people who matter most here, and let the
+  // user pan or zoom out from there.
+  if (scale < (drawing ? DRAWING_LEAST : 0.9)) {
+    scale = readingZoom();
+    const at = startWith().map(id => dGraph.node(id));
+    const mean = v => at.reduce((sum, d) => sum + d[v], 0) / at.length;
+    // No further past the edge of the tree than a small margin
+    const within = (v, size, room, before) => (size * scale <= room - before - 30 ? before + (room - before - size * scale) / 2
+      : Math.min(before, Math.max(room - 40 - size * scale, v)));
+    x = within(W / 2 - (at.length ? mean('x') : gs.width / 2) * scale, gs.width, W, 30);
+    y = within(H * 0.5 - (at.length ? mean('y') : gs.height / 2) * scale, gs.height, H, fit.top);
+  }
 
-  // When we've zoomed past fit (scale > fitScale), anchor to the top of
-  // the tree rather than centring, so the oldest generation is visible
-  // first and the user pans downward through the generations.
-  const zoomedIn = scale > fitScale + 0.001;
-  let tx = (W - gW * scale) / 2;
-  let ty = zoomedIn ? top : Math.max(top, (H - gH * scale) / 2);
-
-  // Around one person, start with them on the screen
-  const middle = drawing && zoomedIn && styleShown() === 'person' && dGraph.node(middleId);
-  if (middle) { tx = W / 2 - middle.x * scale; ty = Math.min(top, H * Math.max(.35, Math.min(.65, middle.y / gH)) - middle.y * scale); }
-
-  const t  = d3.zoomIdentity.translate(tx, ty).scale(scale);
-  transform   = t;
+  const t  = d3.zoomIdentity.translate(x, y).scale(scale);
   needsCenter = false;
-  d3.select('#tree').call(zoom.transform, t);
+  if (smoothly) { d3.select('#tree').transition().duration(500).call(zoom.transform, t); return; }
+  transform   = t;
+  d3.select('#tree').interrupt().call(zoom.transform, t);
 }
 
 // ── Download / print ─────────────────────────────────────────
@@ -3270,9 +3411,9 @@ function buildExportSVG(opts, forPng) {
     if (opts.look !== 'clear') L.push(`<rect width="${W}" height="${H}" fill="${C.bg}"/>`);
     L.push(`<style>
     text { font-family: ${font}; }
-    .node-name { font-size: 11.5px; font-weight: ${forPng ? 'bold' : 500}; fill: ${C.ink}; }
-    .node-sub  { font-size: 9.5px; fill: ${C.inkSoft}; }
-    .node-stub-label { font-size: 9px; fill: ${C.mist}; font-style: italic; }
+    .node-name { font-weight: ${forPng ? 'bold' : 500}; fill: ${C.ink}; }
+    .node-sub  { fill: ${C.inkSoft}; }
+    .node-stub-label { fill: ${C.mist}; font-style: italic; }
     .ex-title { font-family: ${serif}; font-size: 24px; font-weight: 600; fill: ${C.ink}; }
     .ex-sub { font-size: 12px; fill: ${C.inkSoft}; }
     .ex-key { font-size: 11px; fill: ${C.inkSoft}; }
@@ -3300,7 +3441,7 @@ function buildExportSVG(opts, forPng) {
       L.push(`<g transform="translate(${dn.x - NODE_W / 2},${dn.y - NODE_H / 2})">`);
       L.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${stub ? C.stubBox : C.box}" stroke="${stub ? C.stubStroke : C.boxStroke}" stroke-width="0.8"${stub ? ' stroke-dasharray="5,3"' : ''}/>`);
       nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => L.push(
-        `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central">${escSVG(l.text)}</text>`));
+        `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central" font-size="${forPng ? l.size * 0.95 : l.size}">${escSVG(l.text)}</text>`));
       L.push(`</g>`);
     });
     L.push(`</g>`);
