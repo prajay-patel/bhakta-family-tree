@@ -7,6 +7,7 @@
   <title>Bhakta Family Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/villagepicker.css"/>
 <script src="js/vendor/d3.min.js"></script>
 <script src="js/vendor/dagre.min.js"></script>
 <style>
@@ -281,6 +282,31 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .sp-item .m{font-size:.75rem;color:var(--ink-soft);margin-top:1px}
 .sp-empty{font-size:.78rem;color:var(--ink-soft)}
 
+/* "Update several people" panel (js/multiedit.js) */
+.me-add{position:relative;margin-top:.9rem}
+.me-tap{margin:-.3rem 0 .5rem}
+#mePick{display:none}
+.me-ways{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.6rem}
+.me-ways [hidden],#meChip[hidden]{display:none}
+.me-head{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;font-weight:500;color:var(--ink);border-top:.5px solid var(--parchment-d);padding:.6rem 0 .4rem}
+.me-head button,.me-row button{font:inherit;color:var(--ink-soft);background:none;border:0;cursor:pointer;padding:.3rem .5rem}
+.me-head button{text-decoration:underline}
+#mePeople{display:flex;flex-direction:column;gap:.3rem;max-height:38vh;overflow-y:auto;margin-bottom:.6rem}
+.me-row{display:flex;justify-content:space-between;align-items:center;padding:.35rem .2rem .35rem .6rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--parchment)}
+.me-row .n{font-size:.84rem;font-weight:500;color:var(--ink)}
+.me-row .m{font-size:.75rem;color:var(--ink-soft)}
+.me-row.add .m{color:var(--forest)}
+.me-row.change .m{color:var(--rust)}
+.me-row:is(.same,.differs,.skip) .n{font-weight:400;color:var(--ink-soft)}
+.me-by{margin-top:.7rem}
+#meSend:disabled{opacity:.5;cursor:default}
+#meStatus{font-size:.8rem;line-height:1.5;color:var(--forest)}
+#meStatus.bad{color:var(--rust)}
+#meChip{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:.8rem;background:var(--forest-bg);color:var(--on-primary);border-radius:24px;padding:.5rem .55rem .5rem 1.1rem;font-size:.85rem;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#meChip button{font:inherit;font-weight:500;border:0;border-radius:18px;padding:.4rem 1rem;background:var(--gold);color:var(--on-accent);cursor:pointer}
+:is(.node-g,.card-g).picked rect{stroke:var(--rust)!important;stroke-width:3.5!important}
+.node-g.picked .node-dot{fill:var(--rust);stroke:var(--ink)}
+
 /* "Are we related?" panel (reuses the search-panel frame) */
 .rel-intro{font-size:.8rem;line-height:1.5;margin-bottom:.8rem}
 .rel-pick{display:flex;flex-direction:column;gap:3px;margin-bottom:.55rem;position:relative}
@@ -362,6 +388,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   .connectors-panel.hidden{transform:translateX(calc(100vw - 24px))}
   .search-panel{width:100vw}
   .search-panel.hidden{transform:translateX(100vw)}
+  #mePick{display:block}
+  #meChip{bottom:64px}
+  .me-tap{display:none}
   .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
   #styleBar{top:8px;left:8px;right:8px;max-width:none}
@@ -413,6 +442,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
       </div>
       <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
       <div class="mi-sep"></div>
+      <button class="mi" role="menuitem" id="btnMulti" onclick="MultiEdit.open()"><span class="mi-ico">☑</span><span data-en="Update several people…" data-gu="ઘણી વ્યક્તિઓ સુધારો…">Update several people…</span></button>
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
       <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
       <button class="mi" role="menuitem" id="btnResetLayout" onclick="resetArrangement()" hidden><span class="mi-ico">↺</span><span data-en="Reset layout" data-gu="ગોઠવણ પહેલા જેવી કરો">Reset layout</span></button>
@@ -558,6 +588,58 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
       <div class="rel-result" id="relResult" hidden></div>
     </div>
   </div>
+  <!-- "Update several people" panel (js/multiedit.js) -->
+  <div id="multiPanel" class="search-panel hidden" aria-label="Update several people" data-en-label="Update several people" data-gu-label="ઘણી વ્યક્તિઓ સુધારો">
+    <div class="cp-header">
+      <div class="cp-title">☑ <span data-en="Update several people" data-gu="ઘણી વ્યક્તિઓ સુધારો">Update several people</span></div>
+      <button class="cp-close" onclick="MultiEdit.close()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
+    </div>
+    <div class="sp-body">
+      <p class="rel-intro" data-en="Add the same detail to many people at once, such as their village." data-gu="એક જ માહિતી, જેમ કે ગામ, ઘણી વ્યક્તિઓમાં એકસાથે ઉમેરો.">Add the same detail to many people at once, such as their village.</p>
+      <div class="sp-field">
+        <label for="meDetail" data-en="What to add" data-gu="શું ઉમેરવું">What to add</label>
+        <select id="meDetail">
+          <option value="" data-en="Choose a detail" data-gu="માહિતી પસંદ કરો">Choose a detail</option>
+          <option value="village" data-en="Village (gaam)" data-gu="ગામ">Village (gaam)</option>
+          <option value="died" data-en="Has died" data-gu="સ્વર્ગસ્થ છે">Has died</option>
+          <option value="country" data-en="Country emigrated to" data-gu="સ્થળાંતર દેશ">Country emigrated to</option>
+          <option value="home" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</option>
+          <option value="gotra" data-en="Gotra" data-gu="ગોત્ર">Gotra</option>
+        </select>
+        <span class="sp-hint" id="meDiedNote" hidden data-en="Recorded as deceased, date unknown. Add dates on each person’s own form." data-gu="સ્વર્ગસ્થ, તારીખ અજ્ઞાત તરીકે નોંધાશે. તારીખ દરેકના પોતાના ફોર્મમાં ઉમેરો.">Recorded as deceased, date unknown. Add dates on each person’s own form.</span>
+      </div>
+      <div class="sp-field" id="meVillageBox" hidden><label for="meVillage" data-en="Which village" data-gu="કયું ગામ">Which village</label>
+        <input type="text" id="meVillage" data-village placeholder="e.g. Chikhli, Bardoli…" data-en-ph="e.g. Chikhli, Bardoli…" data-gu-ph="દા.ત. ચીખલી, બારડોલી…" autocomplete="off"/></div>
+      <div class="sp-field" id="meCountryBox" hidden><label for="meCountry" data-en="Which country" data-gu="કયો દેશ">Which country</label>
+        <select id="meCountry"><option value="" data-en="Choose a country" data-gu="દેશ પસંદ કરો">Choose a country</option></select></div>
+      <div class="sp-field" id="meHomeBox" hidden><label for="meHome" data-en="Where they live" data-gu="ક્યાં રહે છે">Where they live</label>
+        <input type="text" id="meHome" placeholder="City, Country, e.g. Leicester, UK" data-en-ph="City, Country, e.g. Leicester, UK" data-gu-ph="શહેર, દેશ, દા.ત. લેસ્ટર, યુકે" autocomplete="off"/></div>
+      <div class="sp-field" id="meGotraBox" hidden><label for="meGotra" data-en="Which gotra" data-gu="કયું ગોત્ર">Which gotra</label>
+        <input type="text" id="meGotra" autocomplete="off"/></div>
+
+      <div class="sp-field me-add">
+        <label for="meName" data-en="Who to add it to" data-gu="કોનામાં ઉમેરવું">Who to add it to</label>
+        <input type="text" id="meName" placeholder="Start typing a name…" data-en-ph="Start typing a name…" data-gu-ph="નામ લખવાનું શરૂ કરો…" autocomplete="off"/>
+      </div>
+      <p class="sp-hint me-tap" data-en="Or tap people on the tree. Tap again to leave someone out." data-gu="અથવા વૃક્ષ પર વ્યક્તિને અડો. બાકાત રાખવા ફરી અડો.">Or tap people on the tree. Tap again to leave someone out.</p>
+      <div class="me-ways">
+        <button type="button" class="sp-btn" id="mePick" onclick="MultiEdit.pickOnTree()" data-en="Tap people on the tree" data-gu="વૃક્ષ પર વ્યક્તિને અડો">Tap people on the tree</button>
+        <button type="button" class="sp-btn" id="meAddMatches" hidden></button>
+      </div>
+      <div class="me-head"><span id="meCount" role="status"></span><button type="button" id="meClear" hidden data-en="Clear" data-gu="સાફ કરો">Clear</button></div>
+      <div id="mePeople"></div>
+      <label class="sp-check" id="meChangeBox" hidden><input type="checkbox" id="meChange"/><span id="meChangeText"></span></label>
+
+      <div class="sp-field me-by">
+        <label for="meBy" data-en="Your name (optional)" data-gu="તમારું નામ (વૈકલ્પિક)">Your name (optional)</label>
+        <input type="text" id="meBy" autocomplete="name"/>
+        <span class="sp-hint" data-en="It isn’t added to the tree. Without a name, the curator checks each update by hand before it’s used." data-gu="તે વૃક્ષમાં ઉમેરાતું નથી. નામ વગર, દરેક સુધારો વાપરતા પહેલાં સંચાલક તપાસે છે.">It isn’t added to the tree. Without a name, the curator checks each update by hand before it’s used.</span>
+      </div>
+      <div class="sp-actions"><button type="button" class="sp-btn primary" id="meSend" disabled>Send</button></div>
+      <p id="meStatus" role="status"></p>
+    </div>
+  </div>
+  <div id="meChip" hidden><span id="meChipText" role="status"></span><button type="button" onclick="MultiEdit.open()" data-en="Done" data-gu="થઈ ગયું">Done</button></div>
   <!-- Download / print panel -->
   <div id="exportPanel" class="search-panel hidden" aria-label="Download or print">
     <div class="cp-header">
@@ -671,6 +753,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
         <button class="sp-btn" onclick="clearCriteria()"><span data-en="Clear all" data-gu="બધું સાફ કરો">Clear all</span></button>
       </div>
       <div class="sp-summary" id="advSummary">Set any filter above to find people.</div>
+      <button type="button" class="sp-btn" id="advMulti" style="margin-bottom:.6rem" hidden onclick="MultiEdit.open(filteredPeople().map(n => n.id))"></button>
       <div class="sp-results" id="advResults"></div>
     </div>
   </div>
@@ -716,6 +799,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/untangle.js"></script>
 <script src="js/familyview.js"></script>
 <script src="js/printcharts.js"></script>
+<script src="js/villages.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/multiedit.js"></script>
 <script>
 // ── Decode key — must match encode_tree.py DEFAULT_KEY ───────
 const DECODE_KEY = 137;
@@ -932,6 +1018,7 @@ function populateConnectorsPanel() {
 
 function toggleConnectors() {
   document.getElementById('connectorsPanel').classList.toggle('hidden');
+  MultiEdit.close();
   closeAdvanced(); closeRelated(); closeExport();
 }
 function closeConnectors() {
@@ -1416,6 +1503,7 @@ function useOldArrangement() {
 
 function toggleArrange() {
   arrangeMode = !arrangeMode;
+  if (arrangeMode) MultiEdit.close();
   if (arrangeMode) toast(movingBranches()
     ? T('Drag a branch to a new place among its brothers and sisters, or drop it on one of them to swap', 'શાખાને તેનાં ભાઈ-બહેનો વચ્ચે નવી જગ્યાએ ખેંચો, અથવા અદલાબદલી કરવા કોઈ એક પર મૂકો')
     : layoutArranged
@@ -1883,7 +1971,7 @@ function sizeToFit(text, size, bold) {
 function render() {
   updateViewOptions();   // its labels name the selected person
   updateStyleBar();
-  if (drawing) { renderDrawing(); return; }
+  if (drawing) { renderDrawing(); MultiEdit.mark(); return; }
   const svgEl = document.getElementById('tree');
   const hadKeyboard = svgEl.contains(document.activeElement);   // the boxes are drawn again below
   svgEl.innerHTML = '';
@@ -1966,6 +2054,7 @@ function render() {
   });
   centerGraph();
   showZoomLevel(true);
+  MultiEdit.mark();
   if (hadKeyboard) nodeBox(tabStop)?.focus({ preventScroll: true });
 }
 
@@ -2067,6 +2156,7 @@ function getFocusNeighbours(id) {
 
 // ── Node click → detail panel ─────────────────────────────────
 function onNodeClick(n) {
+  if (MultiEdit.picking()) { MultiEdit.toggle(n.id); return; }
   if (styleShown() === 'person' && n.id !== middleId) { putInMiddle(n.id); return; }
   focusNodeId = focusNodeId === n.id ? null : n.id;
   render();
@@ -2092,6 +2182,7 @@ function displayBirthInfo(n) {
 }
 
 function openPanel(n) {
+  if (MultiEdit.picking()) return;   // people are being chosen, so its panel stays
   const isStub = n.is_stub;
   const isDeceased = !!(n.dod || n.dod_unknown);
   document.getElementById('pdName').textContent = nameOf(n);
@@ -2209,6 +2300,7 @@ function renderPanelFamily(n) {
 // "How is someone related to X?" — opens the related panel with X filled in.
 function relateTo(id) {
   const panel = document.getElementById('relPanel');
+  MultiEdit.close();
   panel.classList.remove('hidden');
   closeConnectors(); closeAdvanced();
   if (isPhone()) document.getElementById('panel').classList.add('hidden');
@@ -2321,7 +2413,7 @@ SiteLang.init(document.getElementById('langToggle'));
 function refreshNames() {
   if (!G.nodes.length) return;
   updateViewOptions();
-  populateSearchOptions(); updateSearchResults(); populateConnectorsPanel();
+  populateSearchOptions(); updateSearchResults(); MultiEdit.refresh(); populateConnectorsPanel();
   buildLayout();
   if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);
   // People already picked in "Are we related?", unless something else has been typed since
@@ -2501,7 +2593,16 @@ function clearCriteria() {
   applyCriteria();
 }
 
+// Everyone who matches the search box and the filters; nobody when neither is used
+function filteredPeople() {
+  return criteriaActive() || searchTerm ? G.nodes.filter(p => nameMatches(p, searchTerm) && matchesCriteria(p)) : [];
+}
+
 function updateSearchResults() {
+  if (MultiEdit.picking()) MultiEdit.refresh();
+  const several = document.getElementById('advMulti'), found = filteredPeople().length;
+  several.hidden = found < 2;
+  several.textContent = `☑ ${T(`Update these ${found} people…`, `આ ${num(found)} વ્યક્તિ સુધારો…`)}`;
   const n = criteriaCount();
   const badge = document.getElementById('advCount');
   if (badge) { badge.hidden = !n; badge.textContent = n; }
@@ -2514,8 +2615,7 @@ function updateSearchResults() {
   list.innerHTML = '';
   if (!criteriaActive() && !searchTerm) { summary.textContent = SiteLang.t('Set any filter above to find people.', 'લોકો શોધવા ઉપર કોઈ ફિલ્ટર પસંદ કરો.'); return; }
 
-  const hits = G.nodes.filter(p => nameMatches(p, searchTerm) && matchesCriteria(p))
-    .sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
+  const hits = filteredPeople().sort((a, b) => (birthYearOf(a) || 9999) - (birthYearOf(b) || 9999)
                     || enName(a).localeCompare(enName(b)));
   summary.textContent = hits.length
     ? SiteLang.t(`${hits.length} ${hits.length === 1 ? 'person matches' : 'people match'} — tap one to find them on the tree`,
@@ -2551,7 +2651,7 @@ function toggleAdvanced() {
   const panel = document.getElementById('searchPanel');
   const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (opening) { closeConnectors(); closeRelated(); closeExport(); updateSearchResults(); }
+  if (opening) { MultiEdit.close(); closeConnectors(); closeRelated(); closeExport(); updateSearchResults(); }
 }
 function closeAdvanced() { document.getElementById('searchPanel').classList.add('hidden'); }
 
@@ -2854,7 +2954,7 @@ function toggleRelated() {
   const panel = document.getElementById('relPanel');
   const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (opening) { closeConnectors(); closeAdvanced(); closeExport(); setTimeout(() => document.getElementById('relA').focus(), 260); }
+  if (opening) { MultiEdit.close(); closeConnectors(); closeAdvanced(); closeExport(); setTimeout(() => document.getElementById('relA').focus(), 260); }
 }
 function closeRelated() { document.getElementById('relPanel').classList.add('hidden'); }
 
@@ -3325,7 +3425,7 @@ function exportPrefs() {
 }
 
 function openExport() {
-  closeRelated(); closeAdvanced(); closeConnectors();
+  MultiEdit.close(); closeRelated(); closeAdvanced(); closeConnectors();
   const panel = document.getElementById('exportPanel');
   const p = exportPrefs();
   const q = sel => panel.querySelector(sel);
@@ -3388,6 +3488,7 @@ function showExportStyle() {
 }
 
 function closeExport() { document.getElementById('exportPanel').classList.add('hidden'); }
+MultiEdit.init();
 
 function runExport() {
   const panel = document.getElementById('exportPanel');

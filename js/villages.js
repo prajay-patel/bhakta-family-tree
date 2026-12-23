@@ -536,7 +536,8 @@ function attachVillageAutocomplete(inputEl) {
       close();
     }
   });
-  inputEl.addEventListener('blur', () => { close(); afterPress(showHint); });
+  // afterPress is in fieldhints.js, which only the forms load
+  inputEl.addEventListener('blur', () => { close(); typeof afterPress === 'function' ? afterPress(showHint) : showHint(); });
   btn.addEventListener('mousedown', e => {
     e.preventDefault();
     if (list.hidden) { inputEl.focus(); open(); } else close();

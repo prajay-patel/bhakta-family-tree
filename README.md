@@ -81,6 +81,7 @@ In the viewer you can:
   - *Poster*: everyone on one sheet, best at 24 × 18 inches or A2 and larger, from a print shop
 
   Both open in a new tab, where you can print them or save them as a PDF. Brothers and sisters keep the order you gave them with Arrange or Move branches
+- **Tools → Update several people** — add the same detail to many people at once: a village, that they have died, the country they emigrated to, where they live, or a gotra. Choose people by tapping them on the tree, by name, or everyone who matches the filters under ⚲. People who already have the detail are left out, and so are people with something else recorded, unless you tick the box to ask for a change. Each person gets their own update, which goes through the same checks as one sent from their form
 - Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first. The form opens with everything the tree already shows about them filled in, along with their parents, brothers and sisters, spouses and children, so you can see what's missing. Only what you add or change is sent. Details kept off the public tree, such as maiden names and birthplaces, are marked as possibly recorded already. For a birthday it says whether the full date is on file, without showing it. *Currently lives in* is grayed out once a death is filled in
 
 ### What the boxes mean
