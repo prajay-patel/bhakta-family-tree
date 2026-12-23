@@ -82,6 +82,7 @@ In the viewer you can:
 
   Both open in a new tab, where you can print them or save them as a PDF. Brothers and sisters keep the order you gave them with Arrange or Move branches
 - **Tools → Update several people** — add the same detail to many people at once: a village, that they have died, the country they emigrated to, where they live, or a gotra. Choose people by tapping them on the tree, by name, or everyone who matches the filters under ⚲. People who already have the detail are left out, and so are people with something else recorded, unless you tick the box to ask for a change. Each person gets their own update, which goes through the same checks as one sent from their form
+- **Where the family comes from**: a person's details show what their village was part of when they were born (British India, Baroda State, Bombay State and so on) and where it is today. If no birth year is recorded, it goes by their children's. **Ancestral villages** gives the village on the father's and mother's side, for people born far from it. The rules are in `js/placehistory.js` and `js/ancestry.js`
 - Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first. The form opens with everything the tree already shows about them filled in, along with their parents, brothers and sisters, spouses and children, so you can see what's missing. Only what you add or change is sent. Details kept off the public tree, such as maiden names and birthplaces, are marked as possibly recorded already. For a birthday it says whether the full date is on file, without showing it. *Currently lives in* is grayed out once a death is filled in
 
 ### What the boxes mean
@@ -140,8 +141,9 @@ anyone else.
 [https://prajay-patel.github.io/bhakta-family-tree/map.html](https://prajay-patel.github.io/bhakta-family-tree/map.html)
 
 An interactive world map of where the family comes from and where it went:
-villages (gaam) of origin, where people settled, and the migration routes
-between them (birthplaces too, once family details are unlocked). Filter by village, or press play to watch the
+villages (gaam) of origin, where people settled, and the routes families took
+from country to country, joining parents to their children, as general trends
+without names or years (birthplaces too, once family details are unlocked). Filter by village, or press play to watch the
 moves appear generation by generation. Countries and, zoomed in, states and
 provinces are shaded by how many relatives settled there, and the Gujarat
 districts of origin (Surat, Navsari, Valsad, Tapi) by how many people's

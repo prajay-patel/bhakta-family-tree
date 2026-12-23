@@ -181,6 +181,7 @@ input:placeholder-shown ~ .show-as{display:none}
 
 /* Village hint */
 .village-hint{font-size:.75rem;color:var(--forest);background:color-mix(in srgb,var(--forest) 7%,transparent);border-radius:4px;padding:.18rem .5rem;display:block;margin-top:.15rem}
+.village-hint[hidden]{display:none}
 
 /* Village & places block (outside the birth-date fieldset so "date unknown" never hides it) */
 .places-block{margin:.2rem 0 1rem}
