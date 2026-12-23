@@ -577,7 +577,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
           <label><input type="radio" name="exFormat" value="png" checked onchange="showExportStyle()"/><span data-en="Picture (PNG)" data-gu="ચિત્ર (PNG)">Picture (PNG)</span></label>
           <label><input type="radio" name="exFormat" value="svg" onchange="showExportStyle()"/><span data-en="Design file (SVG)" data-gu="ડિઝાઇન ફાઇલ (SVG)">Design file (SVG)</span></label>
         </div>
-        <span class="sp-hint" id="exPlainHint" data-en="Only the names, boxes and lines, on no background, for you to style in a design program." data-gu="ફક્ત નામ, ખાનાં અને રેખાઓ, પૃષ્ઠભૂમિ વગર, જેથી તમે ડિઝાઇન પ્રોગ્રામમાં તમારી રીતે સજાવી શકો.">Only the names, boxes and lines, on no background, for you to style in a design program.</span>
+        <span class="sp-hint" id="exPlainHint" data-en="Only the names, boxes and lines, on no background, for you to style in a design program. It stays sharp at any size, from a page to a wall." data-gu="ફક્ત નામ, ખાનાં અને રેખાઓ, પૃષ્ઠભૂમિ વગર, જેથી તમે ડિઝાઇન પ્રોગ્રામમાં તમારી રીતે સજાવી શકો. નાનું કે મોટું, કોઈ પણ કદમાં સ્પષ્ટ છપાય છે.">Only the names, boxes and lines, on no background, for you to style in a design program. It stays sharp at any size, from a page to a wall.</span>
       </div>
       <div class="sp-field">
         <span class="sp-label" data-en="Who to include" data-gu="કોને સમાવવા">Who to include</span>
@@ -3244,7 +3244,7 @@ function showExportStyle() {
   if (EXPORT_PAPERS[style].includes(saved)) select.value = saved;
   document.getElementById('exPaperHint').textContent = style === 'pages'
     ? T('Opens in a new tab, where you can print it or save it as a PDF.', 'નવી ટૅબમાં ખૂલશે, જ્યાંથી છાપી શકાય કે PDF તરીકે સાચવી શકાય.')
-    : T('Opens in a new tab. Save it as a PDF there to send to a print shop.', 'નવી ટૅબમાં ખૂલશે. છાપખાનામાં મોકલવા ત્યાંથી PDF તરીકે સાચવો.');
+    : T('Opens in a new tab. Save it as a PDF there to send to a print shop. The paper size is only a starting point: the PDF stays sharp if they print it larger, which helps when there are many names.', 'નવી ટૅબમાં ખૂલશે. છાપખાનામાં મોકલવા ત્યાંથી PDF તરીકે સાચવો. કાગળનું કદ ફક્ત શરૂઆત માટે છે: PDF મોટા કદમાં પણ સ્પષ્ટ છપાય છે, જે ઘણાં નામ હોય ત્યારે ઉપયોગી છે.');
 }
 
 function closeExport() { document.getElementById('exportPanel').classList.add('hidden'); }
