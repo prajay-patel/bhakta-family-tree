@@ -863,7 +863,7 @@ async function finishSession() {
   }
   session.sent = true;
   Draft.clear();
-  L('successMsg', `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you!`, `${Translit.digits(allPeople.length)} નોંધ મળી ગઈ. આભાર!`);
+  L('successMsg', `${allPeople.length} ${allPeople.length === 1 ? 'entry' : 'entries'} recorded. Thank you! These changes will be applied after the next update.`, `${Translit.digits(allPeople.length)} નોંધ મળી ગઈ. આભાર! આ ફેરફારો આગામી અપડેટ પછી લાગુ થશે.`);
   showPhase('phase-success');
 }
 

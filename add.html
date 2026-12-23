@@ -441,7 +441,7 @@
     <div class="success-panel">
       <div class="success-glyph">✦</div>
       <h2 data-en="Update submitted" data-gu="સુધારો મોકલ્યો">Update submitted</h2>
-      <p id="successMsg">Your information will be merged into the tree on the next sync.</p>
+      <p id="successMsg">These changes will be applied after the next update.</p>
       <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
         <a class="btn-primary" href="viewer.html" data-en="Back to tree" data-gu="વૃક્ષ પર પાછા">Back to tree</a>
         <a class="btn-secondary" href="viewer.html" data-en="Update someone else" data-gu="બીજા કોઈની માહિતી સુધારો">Update someone else</a>
@@ -688,9 +688,9 @@ async function submitUpdate() {
   try {
     await submitToSheets(data);
     unsent = false;
-    document.getElementById('successMsg').textContent = SiteLang.t(
-      `Thank you — your update for ${data.merge_target_name || 'this person'} was received. It will appear on the tree after the curator's next update.`,
-      `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. ક્યુરેટરના આગામી અપડેટ પછી વૃક્ષ પર દેખાશે.`);
+    L('successMsg',
+      `Thank you — your update for ${data.merge_target_name || 'this person'} was received. These changes will be applied after the next update.`,
+      `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. આ ફેરફારો આગામી અપડેટ પછી લાગુ થશે.`);
     showPhase('phase-success');
   } catch(e) {
     console.warn('Not confirmed:', e.message);
