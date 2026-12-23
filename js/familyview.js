@@ -1,178 +1,304 @@
 /**
- * familyview.js — the tree shown one family at a time, or around one person.
- * Used by viewer.html, with the families from js/families.js. Nothing here
- * touches the page.
+ * familyview.js — the tree shown one family at a time, or around one person, as
+ * branches that grow outward and get thinner. Used by viewer.html, with the
+ * families from js/families.js. Nothing here touches the page.
  *
- *   familyPage(index, family, opts)   → one family: a column for each child of
- *                                       the oldest couple, everyone else indented
- *   familyMap(index, opts)            → a circle for each family, joined by marriages
- *   personPage(ids, kin, id, opts)    → one person: ancestors above, descendants below
- *   drawingShapes(drawing, opts)      → any of these as SVG, for the page or a download
+ *   familyBranches(index, family, opts) → one family, growing from the oldest couple
+ *   personBranches(ids, kin, id, opts)  → one person: ancestors above, descendants below
+ *   familyMap(index, opts)              → how one family connects to all the others
+ *   drawingShapes(drawing, opts)        → any of these as SVG, for the page or a download
  *
- * A couple whose parents are both on the tree is in two families. Their children
- * are listed once, in the larger family, and the other family has a link to it.
+ * A couple share one rounded box. A couple whose parents are both on the tree is
+ * in two families. Their children are listed once, in the larger family, and the
+ * other family has a link to it.
  *
  * index = familyIndex() and kin = buildKinGraph() from js/kinship.js. A drawing is
- *   { nodes: Map(id → { x, y, look }), again: [{ id, x, y, look }], lines, links,
- *     notes, frames, circles, w, h }
- * where x, y is the middle of a box, and `again` holds people shown a second time.
+ *   { boxes, limbs, ties, links, nodes, left, top, w, h }
+ *   boxes = [{ x, y, w, h, rows: [{ id, y, h, size, lead, own }], hue, depth }], x, y the middle
+ *   ties  = [{ d, ids }], the lines between places that are connected again
+ *   nodes = Map(id → { x, y, w, trail }), each person's own place, and the
+ *           children whose branches lead there from the middle
  */
-const CARD_W = 184, CARD_H = 28;
-const CARD_STEP = 35, MATE_STEP = 31, LINK_H = 19, INDENT = 18, COLUMN_GAP = 26;
+const LINK_H = 17;
+const NAME_SIZE = [17, 15, 12.5, 11.5, 11];   // by distance from the middle
 
-// Everyone below a unit, themselves not counted
-function countBelow(index, unit) {
-  let n = 0;
-  const todo = unit.kids.slice();
-  while (todo.length) { const u = index.unitOf.get(todo.pop()); n += u.members.length; todo.push(...u.kids); }
-  return n;
-}
-
-function newDrawing() {
-  return { nodes: new Map(), again: [], lines: [], links: [], notes: [], frames: [], circles: [], w: 0, h: 0 };
-}
-
-// Put a person's box on the drawing. The first time counts as their place,
-// unless they have a better one: (own = false).
-function putCard(d, id, left, top, look, own = true) {
-  const at = { id, x: left + CARD_W / 2, y: top + CARD_H / 2, look };
-  if (own && !d.nodes.has(id)) d.nodes.set(id, at); else d.again.push(at);
-}
+const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: new Map() });
 
 /**
  * One family. opts:
- *   unit   = start from this couple instead of the oldest one
- *   levels = how many generations to list below the top couple
- *   x, y   = where the top left corner goes
- *   alone  = don't link back to the rest of the family above
- *   say    = words, from the viewer: { family(f), child(n, f), childUnder(id),
- *            from(f), alsoUnder(id), more(n), partOf(f), withParent(ids),
- *            onlyParent(ids), oneParent(id) }
- * Adds to `d` if given.
+ *   say     = words, from the viewer: { from(f), child(n, f), childUnder(id), alsoUnder(id) }
+ *   text    = { name(id), width(text, size, bold) }
+ *   between = [start, end] angles to grow into, in radians; all round if left out
  */
-function familyPage(index, family, { unit = family.unit, levels = Infinity, x: left = 0, y: top = 0, say, alone }, d = newDrawing()) {
+function familyBranches(index, family, { say, text, between }) {
   const { unitOf, parents } = index;
-  const hue = family.index;
-  let right = left, bottom = top;
-  const reach = (x, y) => { right = Math.max(right, x); bottom = Math.max(bottom, y); };
+  const seen = new Set();
+  const meet = new Map();   // family, or person in two places → the boxes that connect to it
+  const connects = (key, b, ids) => meet.set(key, [...(meet.get(key) || []), { b, ids }]);
+  const grow = (u, depth, hue) => {
+    seen.add(u);
+    const lead = u.main || u.members[0];
+    const mates = [...u.members.filter(m => m !== lead), ...u.others];
+    const b = { ids: lead ? [lead, ...mates] : [], own: id => unitOf.get(id) === u, depth, hue, kids: [], links: [], keep: false };
+    // A partner with a place elsewhere gets a link to it
+    u.others.forEach(id => {
+      const o = unitOf.get(id);
+      const shared = o.kids.filter(k => parents.get(k).includes(id) && parents.get(k).some(p => u.members.includes(p)));
+      const same = o.family === family;
+      if (!shared.length && !same && !o.home) return;
+      if (same) connects([u, o].map(v => v.index).sort().join('+'), b, [id, lead]);
+      else connects(o.family, b, [id, lead]);
+      b.links.push({ hue: o.family.index, go: { family: o.family.key, person: id },
+        text: shared.length ? (same ? say.childUnder(o.main) : say.child(shared.length, o.family))
+          : same ? say.alsoUnder(o.home && o.home.main || o.main) : say.from(o.family) });
+    });
+    // Children of the same partner side by side, on the side of that partner
+    const place = k => Math.max(0, ...parents.get(k).map(p => mates.indexOf(p)));
+    const kids = mates.length > 1 ? u.kids.slice().sort((p, q) => place(p) - place(q)) : u.kids;
+    kids.forEach((k, i) => { if (!seen.has(unitOf.get(k))) b.kids.push(grow(unitOf.get(k), depth + 1, depth ? hue : i === 9 && kids.length === 10 ? 5 : i + 1)); });
+    b.child = lead;
+    return b;
+  };
+  const root = grow(family.unit, 0, 0);
+  // Two marriages into the same family are a second way round, and so are cousins
+  // who married each other: a line joins the places
+  const ties = [];
+  meet.forEach(at => { for (let i = 1; i < at.length; i++) ties.push({ a: at[i - 1].b, b: at[i].b, ids: at.flatMap(p => p.ids) }); });
+  return settle(root, { text, between, ties });
+}
 
-  // Someone who has a place of their own on this page is only repeated here
-  const hasPlace = new Set();
-  const visit = (u, level) => { u.members.forEach(id => hasPlace.add(id)); if (level < levels) u.kids.forEach(k => visit(unitOf.get(k), level + 1)); };
-  visit(unit, 0);
-  const elsewhere = id => hasPlace.has(id);
+/**
+ * One person in the middle. Parents share a box above, with their other children
+ * beside them and their own parents further out, and so on. opts as above, and:
+ *   up, down = generations to show; hueOf(id) = colour of the family they're from
+ *   above    = also show the ancestors of this partner (for the in-laws' side)
+ *   sort     = puts brothers and sisters in order; isFather(id) = 1 for men
+ */
+function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text, isFather }) {
+  const real = set => [...(set || [])].filter(x => ids.has(x));
+  const parentsOf = x => real(kin.parents.get(x)).slice(0, 2).sort((a, b) => isFather(b) - isFather(a));
+  const seen = new Set();
+  const box = (people, depth, more) => ({ ids: people, own: () => true, depth, hue: hueOf(people[0]), kids: [], links: [], child: people[0], ...more });
 
-  // A partner from another unit, and the link that says where they belong
-  const partnerLink = (u, id) => {
-    const o = unitOf.get(id);
-    const shared = o.kids.filter(k => parents.get(k).includes(id) && parents.get(k).some(p => u.members.includes(p)));
-    const same = o.family === family;
-    const text = shared.length ? (same ? say.childUnder(o.main) : say.child(shared.length, o.family))
-      : same || !o.home ? say.alsoUnder(o.home && o.home.main || o.main) : say.from(o.family);
-    return { text, hue: o.family.index, from: !shared.length && !same && o.home, go: { family: o.family.key, person: id } };
+  const below = (x, depth, left) => {
+    seen.add(x);
+    const children = real(kin.children.get(x));
+    const mates = [...new Set([...real(kin.spouses.get(x)), ...children.flatMap(k => real(kin.parents.get(k)))])].filter(m => m !== x);
+    const b = box([x, ...mates], depth);
+    const place = k => Math.max(0, ...real(kin.parents.get(k)).map(p => mates.indexOf(p)));
+    const kids = sort(children).filter(k => !seen.has(k)).sort((p, q) => place(p) - place(q));
+    if (left > 0) kids.forEach(k => { if (!seen.has(k)) b.kids.push(below(k, depth + 1, left - 1)); });
+    else if (kids.length) b.links.push({ quiet: true, text: say.children(kids.length), go: { person: x } });
+    return b;
+  };
+  const beyond = (x, depth, left, path) => {
+    const ps = parentsOf(x).filter(p => !path.includes(p));
+    if (!ps.length) return null;
+    const b = box(ps, depth, { above: true });
+    b.child = x;
+    const others = sort([...new Set(ps.flatMap(p => real(kin.children.get(p))))].filter(k => k !== x && !seen.has(k)));
+    const sides = others.map(k => {
+      seen.add(k);
+      const s = box([k], depth + 1, { near: true });
+      const n = real(kin.children.get(k)).length;
+      if (n) s.links.push({ quiet: true, text: say.children(n), go: { person: k } });
+      return s;
+    });
+    const further = left > 1 ? ps.map(p => beyond(p, depth + 1, left - 1, path.concat(ps))).filter(Boolean) : [];
+    if (left <= 1 && ps.some(p => parentsOf(p).length)) b.links.push({ quiet: true, text: say.earlier(), go: { person: ps.find(p => parentsOf(p).length) } });
+    const half = Math.ceil(sides.length / 2);
+    b.kids = [...sides.slice(0, half), ...further, ...sides.slice(half)];
+    return b;
   };
 
-  // Children by who their parents are, so that a second marriage or a parent
-  // who isn't recorded is plain to see
-  const groupsOf = u => {
-    const groups = new Map();
-    u.kids.forEach(k => {
-      const ps = parents.get(k).slice().sort(), key = ps.join('+');
-      if (!groups.has(key)) groups.set(key, { ps, kids: [] });
-      groups.get(key).kids.push(k);
-    });
-    const out = [...groups.values()];
-    const couple = u.members.length + u.others.length > 1;
-    out.forEach(g => {
-      if (!u.main || (out.length === 1 && (g.ps.length > 1 || !couple))) return;
-      const other = g.ps.filter(p => p !== u.main);
-      g.note = !g.ps.includes(u.main) ? say.onlyParent(g.ps) : other.length ? say.withParent(other) : say.oneParent(u.main);
-    });
-    return out;
-  };
+  const root = below(id, 0, down);
+  const elders = up > 0 ? [beyond(id, 1, up, [id]), above && beyond(above, 1, up, [id])].filter(Boolean) : [];
+  // Brothers and sisters with no parent on the tree
+  const loose = elders.length ? [] : sort([...new Set([...(kin.parents.get(id) || [])].flatMap(p => real(kin.children.get(p))))].filter(k => k !== id && !seen.has(k)))
+    .map(k => box([k], 1));
+  root.up = elders.concat(loose);
+  root.solid = true;
+  return settle(root, { text });
+}
 
-  const rows = (id, x, y, level) => {
-    const u = unitOf.get(id);
-    putCard(d, id, x, y, { hue, level });
-    reach(x + CARD_W, y + CARD_H);
-    y += CARD_STEP;
-    [...u.members.filter(m => m !== id), ...u.others].forEach(m => {
-      const own = unitOf.get(m) === u;
-      putCard(d, m, x, y - 3, { hue: own ? null : unitOf.get(m).family.index, mate: true }, own || !elsewhere(m));
-      d.lines.push({ d: `M${x + 13},${y - 11}V${y}`, kind: 'spouse', ids: [id, m] });
-      y += MATE_STEP;
-      if (!own) {
-        d.links.push({ x, y: y - 6, w: CARD_W, ids: [id, m], ...partnerLink(u, m) });
-        y += LINK_H + 1;
-      }
+// ── Placing the boxes ──
+// Every box starts on a ring around the middle, in a slice as wide as the number
+// of people beyond it. Then the boxes push each other apart and are pulled back
+// towards their own branch, which gives the uneven spacing of something grown.
+const WIDER = 1.4;   // a screen is wider than it is tall
+
+// ties = lines between boxes that connect again; loose = how much more room to give
+function settle(root, { text, between, ties = [], loose = 1 }) {
+  const all = [];
+  const visit = (b, parent) => {
+    b.parent = parent;
+    all.push(b);
+    const base = NAME_SIZE[Math.min(b.depth, 4)];
+    let y = 7, w = 40;
+    b.rows = (b.lines || b.ids).map((id, i) => {
+      const size = i ? base * .87 : base, label = b.lines ? id : (i ? '& ' : '') + text.name(id), h = size * 1.28;
+      w = Math.max(w, text.width(label, size, !i) + 24);
+      const row = { id, label, size, lead: !i, own: !b.lines && b.own(id), top: y, h };
+      y += h;
+      return row;
     });
-    reach(x + CARD_W, y - (CARD_STEP - CARD_H));
-    const from = y - CARD_STEP + CARD_H;   // under the last box
-    if (level >= levels && u.kids.length) {
-      const n = countBelow(index, u);
-      d.lines.push({ d: `M${x + 7},${from}V${y + LINK_H / 2 - 3}H${x + INDENT}`, kind: 'parent', hue, ids: [id], child: id });
-      d.links.push({ x: x + INDENT, y: y - 3, w: CARD_W - INDENT, ids: [id], text: say.more(n), hue, quiet: true, go: { family: family.key, unit: u.key, person: id } });
-      reach(x + CARD_W, y + LINK_H);
-      return y + LINK_H + 5;
-    }
-    groupsOf(u).forEach(g => {
-      if (g.note) {
-        d.notes.push({ x: x + INDENT + 2, y: y + 4, text: g.note, ids: g.ps });
-        y += 14;
-      }
-      g.kids.forEach(k => {
-        if (level === 1) y += 6;
-        d.lines.push({ d: `M${x + 7},${from}V${y + CARD_H / 2}H${x + INDENT}`, kind: 'parent', hue, ids: g.ps.concat(k), child: k });
-        y = rows(k, x + INDENT, y, level + 1);
+    b.w = b.rows.length ? w : 14;
+    b.h = b.rows.length ? y + 7 : 14;
+    b.links.forEach(k => { k.w = text.width(k.text, 10.5, true) + 18; });
+    // What it needs around it, links included
+    b.half = Math.max(b.w, ...b.links.map(k => k.w)) / 2;
+    b.under = b.links.length * (LINK_H + 2);
+    [...(b.up || []), ...b.kids].forEach(k => visit(k, b));
+  };
+  visit(root, null);
+
+  // Rings far enough out for everyone on them
+  const share = between ? Math.abs(between[1] - between[0]) / (2 * Math.PI) : root.up && root.up.length ? .55 : 1;
+  const rings = [0];
+  const deepest = Math.max(...all.map(b => b.depth));
+  for (let d = 1; d <= deepest; d++) {
+    const on = all.filter(b => b.depth === d);
+    const need = on.reduce((n, b) => n + b.half * .9 + (b.h + b.under) * .6 + 10, 0) / (2 * Math.PI * share * 1.2);
+    rings[d] = Math.max(rings[d - 1] + (d === 1 ? 165 : d === 2 ? 135 : 105) * loose, need * loose);
+  }
+
+  const weight = b => (b.weight = b.weight || Math.max(1, b.kids.reduce((n, k) => n + weight(k), 0) + (b.kids.length ? .15 : 0)));
+  const spread = (kids, from, to) => {
+    const total = kids.reduce((n, k) => n + weight(k), 0);
+    let a = from;
+    kids.forEach(k => {
+      const next = a + (to - from) * weight(k) / total, angle = (a + next) / 2;
+      const out = rings[k.depth] * (k.near ? .86 : 1) * (1 + ((all.indexOf(k) % 3) - 1) * .05);
+      k.x = k.wantX = Math.cos(angle) * out * WIDER;
+      k.y = k.wantY = Math.sin(angle) * out;
+      spread(k.kids, a, next);
+      a = next;
+    });
+  };
+  root.x = root.y = 0;
+  const PI = Math.PI;
+  if (between) spread(root.kids, ...between);
+  else if (root.up && root.up.length) {
+    const both = root.up.reduce((n, k) => n + weight(k), 0), few = both < 4 ? .3 : .02;
+    spread(root.up, PI + few, 2 * PI - few);
+    const some = weight(root) < 4 ? .3 : .02;
+    spread(root.kids, PI - some, some);
+  } else if (root.kids.length < 3 && all.length < 14) spread(root.kids, PI * .95, PI * .05);
+  else spread(root.kids, -PI / 2, PI * 1.5);
+
+  const GAP = 9;
+  const mid = b => b.y + b.under / 2, tall = b => b.h + b.under;   // the box with its links
+  const rounds = all.length > 260 ? 260 : 600;
+  const joined = all.filter(b => b.parent);
+  for (let i = 0; i < rounds; i++) {
+    const cool = 1 - i / rounds;
+    joined.forEach(b => {
+      const p = b.parent, dx = p.x - b.x, dy = p.y - b.y, far = Math.hypot(dx, dy) || 1;
+      const want = b.depth === 1 ? Math.max(150, rings[1] * .95) : 78 * loose + b.w * .4 + p.w * .2, pull = (far - want) / far * .03 * cool;
+      b.x += dx * pull + (b.wantX - b.x) * .02 * cool;
+      b.y += dy * pull + (b.wantY - b.y) * .02 * cool;
+    });
+    // Out of the way of other people's branches
+    if (i % 3 === 0 && i < rounds * .92 && all.length < 260) joined.forEach(t => {
+      const p = t.parent, dx = t.x - p.x, dy = t.y - p.y, len2 = dx * dx + dy * dy || 1, len = Math.sqrt(len2);
+      all.forEach(b => {
+        if (b === t || b === p || !b.parent) return;
+        const s = ((b.x - p.x) * dx + (b.y - p.y) * dy) / len2;
+        if (s < .05 || s > .95) return;
+        const off = ((b.x - p.x) * dy - (b.y - p.y) * dx) / len;   // which side, and how far
+        const room = Math.abs(dy) / len * b.half + Math.abs(dx) / len * tall(b) / 2 + 5;
+        if (Math.abs(off) >= room) return;
+        const push = (room - Math.abs(off)) * .22 * (off < 0 ? -1 : 1);
+        b.x += dy / len * push; b.y -= dx / len * push;
+        t.x -= dy / len * push * .5; t.y += dx / len * push * .5;
       });
     });
-    return y;
-  };
+    apart(3);
+  }
+  for (let i = 0; i < 400 && apart(1); i++);   // until nobody touches
 
-  // The oldest couple, side by side
-  const heads = [...unit.members, ...unit.others];
-  const step = CARD_W + 14;
-  const linked = unit.others.length > 0;
-  if (unit.home && !alone) {
-    d.links.push({ x: left, y: top, w: CARD_W + 60, ids: [], text: say.partOf(family), hue, quiet: true, go: { family: family.key, person: unit.main } });
-    top += LINK_H + 14;
+  function apart(times) {
+    let moved = 0;
+    for (; times > 0; times--) {
+      const row = all.slice().sort((p, q) => (p.x - p.half) - (q.x - q.half));
+      row.forEach((p, i) => {
+        for (let j = i + 1; j < row.length; j++) {
+          const q = row[j];
+          if (q.x - q.half > p.x + p.half + GAP + 40) break;
+          const ox = p.half + q.half + GAP - Math.abs(p.x - q.x), oy = (tall(p) + tall(q)) / 2 + GAP - Math.abs(mid(p) - mid(q));
+          if (ox <= .5 || oy <= .5) continue;
+          moved++;
+          const a = !p.parent ? 0 : !q.parent ? 1 : .5;   // the middle stays put
+          if (ox * .6 < oy) { const s = p.x < q.x ? -ox : ox; p.x += s * a; q.x -= s * (1 - a); }
+          else { const s = mid(p) < mid(q) ? -oy : oy; p.y += s * a; q.y -= s * (1 - a); }
+        }
+      });
+    }
+    return moved;
   }
-  const columnsTop = heads.length ? top + CARD_H + (linked ? LINK_H + 4 : 0) + 46 : top + 24;
-  const columns = [];
-  let x = left;
-  if (levels > 0) groupsOf(unit).forEach(g => {
-    if (g.note) d.notes.push({ x, y: columnsTop - 9, text: g.note, ids: g.ps, back: true });
-    g.kids.forEach(k => {
-      const start = right;
-      right = x;
-      const end = rows(k, x, columnsTop, 1);
-      d.frames.push({ x: x - 8, y: columnsTop - 8, w: right - x + 16, h: end - columnsTop + 9, hue });
-      columns.push({ id: k, x: x + CARD_W / 2, ps: g.ps });
-      x = right + COLUMN_GAP;
-      right = Math.max(start, right);
+
+  // Turn it into a drawing
+  const d = newDrawing();
+  const people = b => (b.people = b.people || (b.lines ? 6 : b.ids.length) + b.kids.reduce((n, k) => n + people(k), 0));
+  const thick = b => 1.6 + Math.sqrt(people(b)) * 1.5;
+  joined.forEach(b => { if (!b.loose) d.limbs.push({ d: limb(b, thick, all), hue: b.hue, depth: b.depth, child: b.child }); });
+  // A tie bends towards the middle, where there is the most room
+  ties.forEach(({ a, b, ids }) => d.ties.push({ ids, d: `M${a.x},${a.y}Q${(a.x + b.x) * .3},${(a.y + b.y) * .3} ${b.x},${b.y}` }));
+  all.forEach(b => {
+    const top = b.y - b.h / 2;
+    b.trail = b.parent ? [...b.parent.trail, b.child] : [];
+    b.rows.forEach(r => {
+      r.y = top + r.top;
+      if (b.lines) return;
+      const at = { x: b.x, y: r.y + r.h / 2, w: b.w, trail: b.trail };
+      if (!d.nodes.has(r.id)) d.nodes.set(r.id, at);
+      else if (r.own) { d.boxes.forEach(o => o.rows.forEach(q => { if (q.id === r.id) q.own = false; })); d.nodes.set(r.id, at); }
+      else return;
+      r.own = true;
     });
+    if (b.rows.length) d.boxes.push({ go: b.go, x: b.x, y: b.y, w: b.w, h: b.h, rows: b.rows, hue: b.hue, solid: b.solid || (!root.solid && b.depth < 2), depth: b.depth });
+    b.links.forEach((k, i) => d.links.push({ ...k, hue: k.hue === undefined ? b.hue : k.hue, x: b.x - k.w / 2, y: b.y + b.h / 2 + 2 + i * (LINK_H + 2), centre: true, ids: b.ids }));
   });
-  const headsW = heads.length * step - 14;
-  const middle = columns.length ? (left + right) / 2 : left + headsW / 2;
-  // A row of heads wider than the columns pushes everything to the right
-  const headLeft = Math.max(left, middle - headsW / 2);
-  heads.forEach((id, i) => {
-    const own = unitOf.get(id) === unit;
-    putCard(d, id, headLeft + i * step, top, own ? { hue, level: 0 } : { hue: unitOf.get(id).family.index, mate: true }, own || !elsewhere(id));
-    if (i) d.lines.push({ d: `M${headLeft + i * step - 14},${top + CARD_H / 2}h14`, kind: 'spouse', ids: [heads[0], id] });
-    if (!own) d.links.push({ x: headLeft + i * step, y: top + CARD_H + 3, w: CARD_W, ids: [id], ...partnerLink(unit, id) });
-  });
-  if (heads.length) reach(headLeft + headsW, top + CARD_H + (linked ? LINK_H + 3 : 0));
-  if (columns.length) {
-    const bar = columnsTop - 22;
-    const start = heads.length > 1 ? headLeft + step - 7 : heads.length ? headLeft + CARD_W / 2 : null;
-    const y0 = heads.length > 1 ? top + CARD_H / 2 : top + CARD_H;
-    columns.forEach(c => d.lines.push({ kind: 'parent', hue, ids: c.ps.concat(c.id), child: c.id,
-      d: (start === null ? `M${columns[0].x},${bar}` : `M${start},${y0}V${bar}`) + `H${c.x}V${columnsTop}` }));
+  return d;
+}
+
+// A branch from the parents to a child: it leaves the way the parents' own branch
+// was going and narrows on the way. It bends less if someone is in the way.
+function limb(b, thick, all) {
+  const p = b.parent, dx = b.x - p.x, dy = b.y - p.y, far = Math.hypot(dx, dy) || 1;
+  let ux = dx / far, uy = dy / far;
+  if (p.parent) {
+    const gx = p.x - p.parent.x, gy = p.y - p.parent.y, g = Math.hypot(gx, gy) || 1;
+    // Not backwards, when a child had to go another way
+    if ((gx * dx + gy * dy) / (g * far) > .1) { ux = gx / g; uy = gy / g; }
   }
-  d.w = Math.max(d.w, right);
-  d.h = Math.max(d.h, bottom);
-  return Object.assign(d, { box: { left, right, bottom, headLeft, headsW } });
+  const STEPS = 14;
+  // Points along the middle of the branch, with its direction there
+  const curve = bend => {
+    const c1 = [p.x + (ux * bend + dx / far * (1 - bend)) * far * .4, p.y + (uy * bend + dy / far * (1 - bend)) * far * .4], c2 = [b.x - dx * .35, b.y - dy * .35];
+    return Array.from({ length: STEPS + 1 }, (_, i) => {
+      const t = i / STEPS, v = 1 - t;
+      const at = k => v * v * v * [p.x, p.y][k] + 3 * v * v * t * c1[k] + 3 * v * t * t * c2[k] + t * t * t * [b.x, b.y][k];
+      const go = k => v * v * (c1[k] - [p.x, p.y][k]) + 2 * v * t * (c2[k] - c1[k]) + t * t * ([b.x, b.y][k] - c2[k]);
+      return [at(0), at(1), go(0), go(1)];
+    });
+  };
+  const near = all.filter(o => o !== b && o !== p && Math.abs(o.x - (b.x + p.x) / 2) < far && Math.abs(o.y - (b.y + p.y) / 2) < far);
+  const hidden = c => near.filter(o => c.some(q => Math.abs(q[0] - o.x) < o.w / 2 + 2 && Math.abs(q[1] - o.y) < o.h / 2 + 2)).length;
+  let best = null, least = Infinity;
+  for (const bend of [1, .5, 0, -.6, -1.2]) {
+    const c = curve(bend), n = hidden(c);
+    if (n < least) { best = c; least = n; }
+    if (!n) break;
+  }
+  const w0 = Math.min(thick(b) * 1.2, p.parent ? thick(p) : 99) / 2, w1 = Math.max(1, thick(b) * .62) / 2;
+  const one = [], two = [];
+  best.forEach(([x, y, gx, gy], i) => {
+    const l = Math.hypot(gx, gy) || 1, w = w0 + (w1 - w0) * i / STEPS, nx = -gy / l * w, ny = gx / l * w;
+    one.push([x + nx, y + ny]);
+    two.unshift([x - nx, y - ny]);
+  });
+  return 'M' + one.concat(two).map(q => q.map(v => Math.round(v * 10) / 10).join(',')).join('L') + 'Z';
 }
 
 // Marriages between families: [{ a, b, couples: [[id, id]…] }], a and b families
@@ -191,224 +317,114 @@ function familyMarriages(index) {
 }
 
 /**
- * How the families connect. Marriages are named while there are few, then only
- * those of the family `current`; the others show how many there are.
+ * How the families connect, seen from the family `current`: the families it has
+ * married into grow out of it, theirs out of those, and so on. Under each family
+ * are the couples who connect it to the one before. Any other marriage between two
+ * families is a thin line; it is named once one of the two is in the middle.
  */
-function familyMap(index, { d3, say, current }) {
+function familyMap(index, { say, text, current }) {
   const marriages = familyMarriages(index);
+  const NAMED = 4;
+  const box = (f, depth, more) => ({ lines: say.circle(f), ids: [], own: () => false, depth, hue: f.index, go: { family: f.key }, kids: [], links: [], child: f.key, ...more });
+  const boxes = new Map([[current, box(current, 0)]]), used = new Set();
+  const queue = [current];
+  const reach = () => {
+    while (queue.length) {
+      const f = queue.shift(), from = boxes.get(f);
+      marriages.filter(m => m.a === f || m.b === f).sort((p, q) => q.couples.length - p.couples.length).forEach(m => {
+        const g = m.a === f ? m.b : m.a;
+        if (boxes.has(g)) return;
+        const b = box(g, from.depth + 1);
+        const named = m.couples.length > NAMED ? m.couples.slice(0, NAMED - 1) : m.couples;
+        named.forEach(c => b.links.push({ gold: true, text: say.couple(c), go: { family: index.unitOf.get(c[0]).family.key, person: c[0] } }));
+        if (named.length < m.couples.length) b.links.push({ gold: true, text: say.more(m.couples.length - named.length), go: { family: g.key } });
+        boxes.set(g, b);
+        from.kids.push(b);
+        used.add(m);
+        queue.push(g);
+      });
+    }
+  };
+  reach();
+  // Families with no way there yet, around the edge
   const joined = new Set(marriages.flatMap(m => [m.a, m.b]));
-  const shown = index.families.filter(f => f.size > 1 || joined.has(f));
-  const spots = new Map(shown.map(f => [f, { f, r: Math.max(Math.sqrt(f.size) * 7 + 42, say.circle(f)[0].length * 3.7 + 10) }]));
-  const links = marriages.map(m => ({ source: spots.get(m.a), target: spots.get(m.b), m }));
-  const sim = d3.forceSimulation([...spots.values()])
-    .force('link', d3.forceLink(links).distance(l => l.source.r + l.target.r + 130).strength(1))
-    .force('apart', d3.forceManyBody().strength(-2600))
-    .force('x', d3.forceX().strength(.05)).force('y', d3.forceY().strength(.14))
-    .force('clear', d3.forceCollide(s => s.r + 45)).stop();
-  for (let i = 0; i < 400; i++) sim.tick();
-
-  const d = newDrawing(), all = [...spots.values()];
-  if (!all.length) return d;
-  const x0 = Math.min(...all.map(s => s.x - s.r)) - 70, y0 = Math.min(...all.map(s => s.y - s.r)) - 10;
-  const named = marriages.reduce((n, m) => n + m.couples.length, 0) <= 12;
-  links.forEach(({ source: a, target: b, m }) => {
-    const [ax, ay, bx, by] = [a.x - x0, a.y - y0, b.x - x0, b.y - y0];
-    const far = Math.hypot(bx - ax, by - ay) || 1, t = (a.r + (far - a.r - b.r) / 2) / far;
-    const mx = ax + (bx - ax) * t, my = ay + (by - ay) * t;
-    d.lines.push({ d: `M${ax},${ay}L${bx},${by}`, kind: 'marriage', wide: Math.min(4, m.couples.length), ids: [] });
-    const full = named || m.a === current || m.b === current;
-    const texts = full ? m.couples.map(c => ({ text: say.couple(c), person: c[0] })) : [{ text: say.marriages(m.couples.length), person: m.couples[0][0] }];
-    texts.forEach((c, i) => {
-      const w = c.text.length * 6.4 + 22;
-      d.links.push({ x: mx - w / 2, y: my - LINK_H / 2 + (i - (texts.length - 1) / 2) * (LINK_H + 4), w, text: c.text, ids: [], quiet: true, gold: true, centre: true,
-        go: { family: index.unitOf.get(c.person).family.key, person: c.person } });
-    });
+  index.families.filter(f => f.size > 1 || joined.has(f)).forEach(f => {
+    if (boxes.has(f)) return;
+    const b = box(f, 1, { loose: true });
+    boxes.set(f, b);
+    boxes.get(current).kids.push(b);
+    queue.push(f);
+    reach();
   });
-  all.forEach(s => d.circles.push({ x: s.x - x0, y: s.y - y0, r: s.r, hue: s.f.index, family: s.f.key, lines: say.circle(s.f), current: s.f === current }));
-  d.w = Math.max(...all.map(s => s.x - x0 + s.r)) + 70;
-  d.h = Math.max(...all.map(s => s.y - y0 + s.r)) + 10;
-  return d;
+  const ties = marriages.filter(m => !used.has(m)).map(m => ({ a: boxes.get(m.a), b: boxes.get(m.b), ids: [] }));
+  return settle(boxes.get(current), { text, ties, loose: 1.45 });
 }
 
-/**
- * One person in the middle: parents, grandparents and so on above, brothers and
- * sisters beside them, children and everyone below in columns.
- *   up, down = generations to show; hueOf(id) = colour of the family they're from
- *   familyOf(id) = the family someone is from, in the whole tree
- *   above    = also show the ancestors of this partner (for the in-laws' side)
- */
-function personPage(ids, kin, id, { up = 4, down = 3, above, hueOf, familyOf, sort, say, isFather }) {
-  const GAP = 24, ROW = 96;
-  const real = set => [...(set || [])].filter(x => ids.has(x));
-  // Down: a family page made of this person, their partners and descendants
-  const part = new Set([id]);
-  const seen = new Set([id]);
-  let line = [id];
-  real(kin.spouses.get(id)).forEach(s => part.add(s));
-  while (line.length) {
-    line = line.flatMap(x => real(kin.children.get(x))).filter(k => !seen.has(k) && seen.add(k));
-    line.forEach(k => part.add(k));
-  }
-  [...seen].forEach(x => {
-    real(kin.spouses.get(x)).forEach(s => part.add(s));
-    if (x !== id) return;
-    real(kin.children.get(x)).forEach(k => real(kin.parents.get(k)).forEach(p => part.add(p)));
-  });
-  const index = familyIndex(new Set([id, ...part]), kin, { sort });
-  const unit = index.unitOf.get(id);
-  unit.members.sort((a, b) => (b === id) - (a === id));
-  unit.main = id;
-
-  // Up: each pair of parents side by side, over their child
-  const parentsOf = x => real(kin.parents.get(x)).slice(0, 2).sort((a, b) => isFather(b) - isFather(a));
-  const tree = (x, depth, path) => {
-    const ps = depth > 0 ? parentsOf(x).filter(p => !path.includes(p)).map(p => tree(p, depth - 1, path.concat(x))) : [];
-    return { id: x, ps, w: Math.max(CARD_W, ps.reduce((n, p) => n + p.w + GAP, -GAP)), deep: ps.length ? 1 + Math.max(...ps.map(p => p.deep)) : 0,
-             more: !ps.length && depth === 0 && parentsOf(x).length > 0 };
-  };
-  const mine = tree(id, up, []);
-  const theirs = above && unit.members.concat(unit.others).includes(above) ? tree(above, up, []) : null;
-  const deep = Math.max(mine.deep, theirs ? theirs.deep : 0);
-  const top = deep * ROW + (mine.more || deep === up ? 20 : 0);
-
-  const sibs = sort([...new Set([...(kin.parents.get(id) || [])].flatMap(p => real(kin.children.get(p))))].filter(x => x !== id));
-  const d = familyPage(index, unit.family, { unit, levels: down, say, alone: true, x: 0, y: top });
-  const { headLeft, headsW } = d.box;
-  // This page's families are cut down to a few people, so name the real ones
-  d.links.filter(k => k.from).forEach(k => { k.text = say.from(familyOf(k.go.person)); k.hue = familyOf(k.go.person).index; });
-  d.nodes.forEach((at, x) => { if (!at.look.mate) at.look = { ...at.look, hue: hueOf(x) }; else at.look.hue = hueOf(x); });
-  [...d.nodes.values(), ...d.again].forEach(at => { if (at.look.level === 1) at.look = { ...at.look, level: 2 }; });   // only the middle one is solid
-  d.nodes.get(id).look = { hue: hueOf(id), level: 0, middle: true };
-  unit.members.concat(unit.others).forEach(x => { if (x !== id && d.nodes.has(x)) d.nodes.get(x).look = { hue: hueOf(x), mate: true }; });
-
-  // Brothers and sisters, half on each side
-  const near = CARD_W + GAP;
-  const left = sibs.slice(0, Math.ceil(sibs.length / 2)), rightSibs = sibs.slice(left.length);
-  const y = top;
-  const spotX = d.nodes.get(id).x;
-  const places = left.map((s, i) => ({ s, x: headLeft - (left.length - i) * near }))
-    .concat(rightSibs.map((s, i) => ({ s, x: headLeft + headsW + GAP + i * near })));
-  const bar = y - 26;
-  places.forEach(({ s, x }) => {
-    putCard(d, s, x, y, { hue: hueOf(s), level: 2 });
-    d.lines.push({ d: `M${spotX},${bar}H${x + CARD_W / 2}V${y}`, kind: 'parent', ids: [s], child: s });
-  });
-  if (places.length && !mine.ps.length) d.lines.push({ d: `M${spotX},${bar}V${y}`, kind: 'parent', ids: [id], child: id });
-
-  const place = (t, x, yy) => {   // x = middle of t's own box, yy = its top
-    let l = x - t.ps.reduce((n, p) => n + p.w + GAP, -GAP) / 2;
-    const spots = t.ps.map(p => { const at = l + p.w / 2; l += p.w + GAP; return at; });
-    // Parents of someone with only one recorded sit straight above them
-    t.ps.forEach((p, i) => {
-      const py = yy - ROW;
-      const others = new Set([...(kin.parents.get(p.id) || [])].flatMap(q => real(kin.children.get(q))));
-      others.delete(p.id);
-      putCard(d, p.id, spots[i] - CARD_W / 2, py, { hue: hueOf(p.id), level: 2 });
-      d.lines.push({ d: `M${spots[i]},${py + CARD_H}V${yy - 26}H${x}V${yy}`, kind: 'parent', ids: [p.id, t.id], child: t.id });
-      if (others.size) d.links.push({ x: spots[i] - 88, y: py + CARD_H + 5, w: 176, text: say.siblings(others.size), ids: [p.id], hue: hueOf(p.id), quiet: true, centre: true, go: { person: p.id } });
-      if (p.more) d.links.push({ x: spots[i] - 78, y: py - LINK_H - 4, w: 156, text: say.earlier(), ids: [p.id], hue: hueOf(p.id), quiet: true, centre: true, go: { person: p.id } });
-      place(p, spots[i], py);
-    });
-  };
-  // Two sets of ancestors mustn't run into each other: push the partner's to the right
-  place(mine, spotX, y);
-  if (theirs && theirs.ps.length && d.nodes.has(above)) {
-    const at = d.nodes.get(above).x;
-    const mineRight = mine.ps.length ? spotX + mine.w / 2 : -Infinity;
-    const shift = Math.max(0, mineRight + 2 * GAP - (at - theirs.w / 2));
-    if (shift) {
-      d.lines.push({ d: `M${at},${y}V${y - 14}H${at + shift}V${y - 26}`, kind: 'parent', ids: [above], child: above });
-      const before = d.lines.length;
-      place({ ...theirs }, at + shift, y - 0);
-      d.lines.slice(before).forEach(l => { if (l.child === above) l.d = l.d.replace(new RegExp(`V${y}$`), `V${y - 26}`); });
-    } else place(theirs, at, y);
-  }
-  return d;
-}
-
-// Move a drawing so that it starts at 0,0, and record its size
+// Record where a drawing starts and its size
 function frameDrawing(d) {
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   const see = (x0, y0, x1, y1) => { l = Math.min(l, x0); t = Math.min(t, y0); r = Math.max(r, x1); b = Math.max(b, y1); };
-  [...d.nodes.values(), ...d.again].forEach(c => see(c.x - CARD_W / 2, c.y - CARD_H / 2, c.x + CARD_W / 2, c.y + CARD_H / 2));
+  d.boxes.forEach(c => see(c.x - c.w / 2, c.y - c.h / 2, c.x + c.w / 2, c.y + c.h / 2));
   d.links.forEach(k => see(k.x, k.y, k.x + k.w, k.y + LINK_H));
-  d.frames.forEach(f => see(f.x, f.y, f.x + f.w, f.y + f.h));
-  d.circles.forEach(c => see(c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r));
-  d.notes.forEach(n => see(n.x, n.y - 9, n.x + n.text.length * (n.title ? 8 : 5), n.y + 9));
   if (l === Infinity) l = t = r = b = 0;
   return Object.assign(d, { left: l, top: t, w: r - l, h: b - t });
 }
 
-// Colours for the families: the site's own green first, the rest from here.
-// They are mixed with the text colour, which keeps them readable on a dark page.
-const FAMILY_HUES = ['#B4532A', '#2E5FA8', '#8A3A6E', '#1F7A7A', '#7A6A1F', '#6A4FA3', '#A33B4A', '#3F7D3A'];
-
 /**
  * The drawing as SVG text, moved so that it starts at 0,0. opts:
- *   card(id) → { name, under, stub }
- *   C        = colours: { ink, inkSoft, green, onGreen, gold, mate, page, box, line }
+ *   card(id) → { full, years, stub }: the whole name, for the tooltip
+ *   C        = colours: { ink, inkSoft, primary, onPrimary, branches: [{ c, on }], gold, page, box }
  *   mix(a, b, share) → that share of a, mixed into b
  *   esc      = makes text safe
  *   live     = also what the page needs: classes, data-id and data-link to click
- *   nodeAttrs(id) = more attributes for a person's box, on the page
- *   trace    = Set of children whose line to their parents stands out
+ *   nodeAttrs(id) = more attributes for a person, on the page
+ *   trace    = Set of children whose branch stands out; focus = the selected person
+ *   faint(id) = whether to fade someone
  */
 function drawingShapes(d, { card, C, mix, esc, live, nodeAttrs, trace = new Set(), focus, faint }) {
   const out = [];
-  const raw = hue => (hue === 0 || hue === null || hue === undefined ? C.green : FAMILY_HUES[(hue - 1) % FAMILY_HUES.length]);
-  const strong = hue => mix(raw(hue), C.ink, hue ? 82 : 72);
   const n = v => Math.round(v * 100) / 100;
+  const raw = hue => (hue ? C.branches[(hue - 1) % C.branches.length].c : C.primary);
+  const onRaw = hue => (hue ? C.branches[(hue - 1) % C.branches.length].on : C.onPrimary);
+  const strong = hue => (hue ? raw(hue) : mix(C.primary, C.ink, 72));
   out.push(`<g transform="translate(${n(-d.left)},${n(-d.top)})">`);
-  d.frames.forEach(f => out.push(`<rect x="${n(f.x)}" y="${n(f.y)}" width="${n(f.w)}" height="${n(f.h)}" rx="10" style="fill:${mix(raw(f.hue), C.page, 6)}"/>`));
-  const drawLine = l => {
-    const on = l.child && trace.has(l.child);
-    const colour = l.kind === 'parent' ? (l.hue === undefined ? C.line : strong(l.hue)) : C.gold;
-    const width = on ? 3 : l.kind === 'marriage' ? 1.5 + l.wide : l.kind === 'spouse' ? 2 : 1.3;
-    return `<path d="${l.d}" style="fill:none;stroke:${colour};stroke-width:${width};stroke-linejoin:round"${trace.size && !on && l.kind === 'parent' ? ' opacity=".55"' : ''}/>`;
-  };
-  d.lines.filter(l => !trace.has(l.child)).forEach(l => out.push(drawLine(l)));
-  d.lines.filter(l => trace.has(l.child)).forEach(l => out.push(drawLine(l)));
-
-  d.circles.forEach(c => {
-    const attrs = live ? ` class="fam-link" role="button" tabindex="0" data-link="${esc(JSON.stringify({ family: c.family }))}" aria-label="${esc(c.lines.join(', '))}"` : '';
-    out.push(`<g${attrs}><circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(c.r)}" style="fill:${mix(raw(c.hue), C.page, 16)};stroke:${strong(c.hue)};stroke-width:${c.current ? 4 : 1.6}"/>`);
-    c.lines.forEach((t, i) => out.push(`<text x="${n(c.x)}" y="${n(c.y + (i - (c.lines.length - 1) / 2) * 16)}" text-anchor="middle" dominant-baseline="central" style="font-size:${i ? 11 : 12.5}px;font-weight:${i ? 400 : 600};fill:${C.ink}">${esc(t)}</text>`));
-    out.push('</g>');
+  const limbs = d.limbs.slice().sort((a, b) => trace.has(a.child) - trace.has(b.child) || a.depth - b.depth);
+  limbs.forEach(l => out.push(`<path d="${l.d}" style="fill:${mix(strong(l.hue), C.page, trace.has(l.child) ? 100 : trace.size ? 38 : 62)}"/>`));
+  // All of them while there are few, then only the selected person's
+  const FEW = 6;
+  d.ties.forEach(t => {
+    const theirs = t.ids.includes(focus);
+    if (t.ids.length && d.ties.length > FEW && !theirs) return;
+    out.push(`<path d="${t.d}" style="fill:none;stroke:${C.gold};stroke-width:${theirs ? 3 : 1.6};stroke-dasharray:1 5;stroke-linecap:round"/>`);
   });
 
-  d.notes.forEach(t => out.push(`<text x="${n(t.x)}" y="${n(t.y)}" dominant-baseline="central" style="font-size:10px;font-style:italic;fill:${C.inkSoft};paint-order:stroke;stroke:${C.page};stroke-width:4px">${esc(t.text)}</text>`));
-
-  const box = (at, own) => {
-    const { id, look } = at, { name, under, stub } = card(id);
-    const head = look.middle || look.level === 0 || look.level === 1;
-    const own2 = look.level === 2;
-    const hue = look.hue;
-    const family = hue !== null && hue !== undefined;
-    const fill = head ? raw(hue) : !family ? C.mate : own2 ? mix(raw(hue), C.box, 18) : mix(raw(hue), C.box, 7);
-    const line = family ? strong(hue) : C.gold;
-    const chosen = focus === id;
-    const text = head ? C.onGreen : C.ink;
-    const room = CARD_W - 18 - (under ? [...under].length * 5.6 + 8 : 0);
-    const size = Math.max(8.5, Math.min(12, room / (Math.max(1, [...name].length) * .56)));
-    const fits = Math.floor(room / (size * .56)), shown = [...name].length > fits + 1 ? [...name].slice(0, fits).join('').trimEnd() + '…' : name;
-    out.push(`<g transform="translate(${n(at.x - CARD_W / 2)},${n(at.y - CARD_H / 2)})"${live ? ` class="card-g${faint && faint(id) ? ' faint' : ''}" ${own ? '' : 'data-again="1" '}${nodeAttrs(id, own)}` : ''}>`
-      + `<rect width="${CARD_W}" height="${CARD_H}" rx="6" style="fill:${stub && !head ? C.page : fill};stroke:${chosen ? C.gold : line};stroke-width:${chosen ? 3 : 1}${stub ? ';stroke-dasharray:5 3' : ''}"/>`
-      + `<text x="9" y="${CARD_H / 2 + .5}" dominant-baseline="central" style="font-size:${n(size)}px;font-weight:${head || own2 ? 600 : 500};fill:${text}">${esc(shown)}</text>`
-      + (under ? `<text x="${CARD_W - 8}" y="${CARD_H / 2 + .5}" text-anchor="end" dominant-baseline="central" style="font-size:9.5px;fill:${head ? C.onGreen : C.inkSoft}">${esc(under)}</text>` : '') + '</g>');
-  };
-  d.again.forEach(at => box(at, false));
-  d.nodes.forEach(at => box(at, true));
+  d.boxes.forEach(b => {
+    const round = Math.min(b.h / 2, 17), x = b.x - b.w / 2;
+    const stub = !b.go && card(b.rows[0].id).stub;
+    if (b.go) out.push(live ? `<g class="fam-link" role="button" tabindex="0" data-link="${esc(JSON.stringify(b.go))}" aria-label="${esc(b.rows.map(r => r.label).join(', '))}">` : '<g>');
+    out.push(`<rect x="${n(x)}" y="${n(b.y - b.h / 2)}" width="${n(b.w)}" height="${n(b.h)}" rx="${n(round)}" style="fill:${b.solid ? raw(b.hue) : mix(raw(b.hue), C.box, b.depth < 3 ? 17 : 7)};stroke:${strong(b.hue)};stroke-width:1${stub ? ';stroke-dasharray:4 3' : ''}"/>`);
+    const words = (r, colour) => `<text x="${n(b.x)}" y="${n(r.y + r.h / 2 + .5)}" text-anchor="middle" dominant-baseline="central" style="font-size:${n(r.size)}px;font-weight:${r.lead ? 600 : 400};fill:${colour}">${esc(r.label)}</text>`;
+    if (b.go) { b.rows.forEach(r => out.push(words(r, b.solid ? onRaw(b.hue) : r.lead ? C.ink : C.inkSoft))); out.push('</g>'); return; }
+    b.rows.forEach((r, i) => {
+      const { full, years } = card(r.id);
+      // The whole of the box is theirs to click, shared out between the names
+      const top = i ? r.y : b.y - b.h / 2, bottom = i < b.rows.length - 1 ? r.y + r.h : b.y + b.h / 2;
+      const chosen = focus === r.id;
+      out.push(`<g${live ? ` class="card-g${faint && faint(r.id) ? ' faint' : ''}" ${r.own ? '' : 'data-again="1" '}${nodeAttrs(r.id, r.own)}` : ''}>`
+        + (live ? `<title>${esc([full, years].filter(Boolean).join(', '))}</title>` : '')
+        + `<rect x="${n(x + 1.5)}" y="${n(top + 1.5)}" width="${n(b.w - 3)}" height="${n(bottom - top - 3)}" rx="${n(Math.min(round, (bottom - top) / 2) - 1)}" style="fill:${chosen ? mix(C.gold, C.box, 45) : 'transparent'};stroke:${chosen ? C.gold : 'none'};stroke-width:2.5"/>`
+        + words(r, chosen ? C.ink : b.solid ? onRaw(b.hue) : r.lead ? C.ink : C.inkSoft) + '</g>');
+    });
+  });
 
   d.links.forEach(k => {
-    const colour = k.gold ? C.ink : strong(k.hue);
-    const fill = k.gold ? mix(C.gold, C.page, 30) : k.quiet ? C.page : raw(k.hue);
+    const fill = k.gold ? mix(C.gold, C.page, 30) : k.quiet ? mix(C.page, C.page, 100) : mix(C.gold, C.page, 34);
     const attrs = live ? ` class="fam-link" role="button" tabindex="0" data-link="${esc(JSON.stringify(k.go))}" aria-label="${esc(k.text)}"` : '';
-    const most = Math.floor((k.w - 14) / 5.7), text = [...k.text].length > most ? [...k.text].slice(0, most - 3).join('').trimEnd() + '… ›' : k.text;
-    out.push(`<g${attrs}><rect x="${n(k.x)}" y="${n(k.y)}" width="${n(k.w)}" height="${LINK_H}" rx="9.5" style="fill:${fill}"/>`
-      + `<text x="${n(k.centre ? k.x + k.w / 2 : k.x + 10)}" y="${n(k.y + LINK_H / 2 + .5)}" text-anchor="${k.centre ? 'middle' : 'start'}" dominant-baseline="central" style="font-size:10.5px;font-weight:600;fill:${k.quiet ? colour : '#FFFFFF'}">${esc(text)}</text></g>`);
+    out.push(`<g${attrs}><rect x="${n(k.x)}" y="${n(k.y)}" width="${n(k.w)}" height="${LINK_H}" rx="8.5" style="fill:${fill}"/>`
+      + `<text x="${n(k.x + k.w / 2)}" y="${n(k.y + LINK_H / 2 + .5)}" text-anchor="middle" dominant-baseline="central" style="font-size:10.5px;font-weight:600;fill:${k.quiet && !k.gold ? strong(k.hue) : C.ink}">${esc(k.text)}</text></g>`);
   });
   out.push('</g>');
   return out.join('\n');
 }
 
-if (typeof module !== 'undefined') module.exports = { familyPage, familyMarriages, familyMap, personPage, frameDrawing, drawingShapes, countBelow, CARD_W, CARD_H, LINK_H };
+if (typeof module !== 'undefined') module.exports = { familyBranches, personBranches, familyMarriages, familyMap, frameDrawing, drawingShapes, LINK_H };
