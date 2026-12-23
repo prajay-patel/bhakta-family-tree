@@ -151,6 +151,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .pd-locked{margin-top:8px;font-size:12px;color:var(--ink-soft)}
 .pd-locked button{font:inherit;background:none;border:none;padding:0;color:var(--forest);text-decoration:underline;cursor:pointer}
 .pd-add-btn{display:block;margin-top:10px;text-align:center;font-size:12px;color:var(--forest);border:1px dashed var(--forest);border-radius:var(--radius);padding:4px;text-decoration:none;cursor:pointer}
+/* Always in reach, however much there is to scroll */
+.pd-foot{position:sticky;bottom:-14px;margin:10px -16px -14px;padding:8px 16px 12px;background:var(--surface);border-top:1px solid var(--parchment-d)}
+.pd-foot .pd-add-btn{margin-top:0}
 .pd-stub-note{margin-top:8px;font-size:12px;line-height:1.45;color:var(--ink-soft)}
 .pd-family{margin-top:8px;padding-top:6px;border-top:.5px solid var(--parchment-d)}
 .pd-family:empty{display:none}
@@ -323,6 +326,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 #emptyState h2{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--forest)}
 
 /* Mobile */
+/* The corner buttons step aside for the details panel */
+@media(min-width:601px){
+  #panel:not(.hidden) ~ .zoom-btns{right:244px}
+  #panel:not(.hidden) ~ .connectors-toggle-btn{right:288px}
+}
 @media(max-width:1180px){ .tb-view>span{display:none} }
 @media(max-width:600px){
   .topbar{flex-wrap:wrap;height:auto;padding:.5rem .7rem;gap:.4rem}
@@ -461,7 +469,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="pd-notes" id="pdNotes" hidden></div>
     <div class="pd-locked" id="pdLocked" hidden>🔒 More details for family members — <button type="button" onclick="document.getElementById('btnUnlock').click()">unlock</button></div>
     <button type="button" class="pd-rel-btn" id="pdRelBtn">⚭ How is someone related to them?</button>
-    <a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a>
+    <div class="pd-foot"><a class="pd-add-btn" id="pdAddBtn" href="index.html">+ Add / update info for this person</a></div>
   </div>
 
   <!-- History panel -->
@@ -566,9 +574,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
       <div class="sp-field" id="exFormatField">
         <span class="sp-label" data-en="File type" data-gu="ફાઇલનો પ્રકાર">File type</span>
         <div class="sp-seg two">
-          <label><input type="radio" name="exFormat" value="png" checked/><span data-en="Picture (PNG)" data-gu="ચિત્ર (PNG)">Picture (PNG)</span></label>
-          <label><input type="radio" name="exFormat" value="svg"/><span data-en="Printing (SVG)" data-gu="છાપવા (SVG)">Printing (SVG)</span></label>
+          <label><input type="radio" name="exFormat" value="png" checked onchange="showExportStyle()"/><span data-en="Picture (PNG)" data-gu="ચિત્ર (PNG)">Picture (PNG)</span></label>
+          <label><input type="radio" name="exFormat" value="svg" onchange="showExportStyle()"/><span data-en="Design file (SVG)" data-gu="ડિઝાઇન ફાઇલ (SVG)">Design file (SVG)</span></label>
         </div>
+        <span class="sp-hint" id="exPlainHint" data-en="Only the names, boxes and lines, on no background, for you to style in a design program. It stays sharp at any size, from a page to a wall." data-gu="ફક્ત નામ, ખાનાં અને રેખાઓ, પૃષ્ઠભૂમિ વગર, જેથી તમે ડિઝાઇન પ્રોગ્રામમાં તમારી રીતે સજાવી શકો. નાનું કે મોટું, કોઈ પણ કદમાં સ્પષ્ટ છપાય છે.">Only the names, boxes and lines, on no background, for you to style in a design program. It stays sharp at any size, from a page to a wall.</span>
       </div>
       <div class="sp-field">
         <span class="sp-label" data-en="Who to include" data-gu="કોને સમાવવા">Who to include</span>
@@ -577,13 +586,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
         <label class="sp-check"><input type="radio" name="exScope" value="branch" id="exScopeBranch"/><span><span data-en="Selected person's branch" data-gu="પસંદ કરેલ વ્યક્તિની શાખા">Selected person's branch</span> <span class="ex-count" id="exCountBranch"></span></span></label>
         <span class="sp-hint" id="exBranchHint"></span>
       </div>
-      <div class="sp-field" data-screen-only>
+      <div class="sp-field" data-screen-only data-not-plain>
         <span class="sp-label" data-en="Colours" data-gu="રંગ">Colours</span>
         <label class="sp-check"><input type="radio" name="exLook" value="viewer" checked/><span data-en="Same as the viewer" data-gu="અહીં દેખાય છે તેવા જ">Same as the viewer</span></label>
         <label class="sp-check"><input type="radio" name="exLook" value="white"/><span data-en="White background" data-gu="સફેદ પૃષ્ઠભૂમિ">White background</span></label>
         <label class="sp-check"><input type="radio" name="exLook" value="clear"/><span data-en="Transparent background" data-gu="પારદર્શક પૃષ્ઠભૂમિ">Transparent background</span></label>
       </div>
-      <div class="sp-field">
+      <div class="sp-field" data-not-plain>
         <span class="sp-label" data-en="Add to the picture" data-gu="ચિત્રમાં ઉમેરો">Add to the picture</span>
         <label class="sp-check"><input type="checkbox" id="exTitleOn" checked/><span data-en="Title" data-gu="શીર્ષક">Title</span></label>
         <input type="text" id="exTitle" class="ex-title" maxlength="80" aria-label="Title text"/>
@@ -1066,8 +1075,9 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
     if (existing) existing.weight += 1;
     else g.setEdge(gp, gc, { weight: 1, minlen: Math.max(1, byKey[gc].row - byKey[gp].row) });
   });
-  dagre.layout(g);
-  layoutGroups.forEach(grp => { grp.autoX = g.node(grp.key).x; });
+  const graph = JSON.stringify([layoutGroups.map(grp => [grp.key, grp.w]), g.edges().map(e => [e.v, e.w, g.edge(e)]), GROUP_GAP, NODE_H]);
+  const autoX = remember(autoBefore, graph, () => { dagre.layout(g); return layoutGroups.map(grp => g.node(grp.key).x); });
+  layoutGroups.forEach((grp, i) => { grp.autoX = autoX[i]; });
 
   // ── 2. Positions along each row ──
   // The whole tree uses the arrangement: the shared layout everyone sees
@@ -1115,7 +1125,13 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
       const i = grp.members.findIndex(id => (parentsOf[id] || []).includes(parents.key));
       return i - (grp.members.length - 1) / 2;
     };
-    stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, posterAspect || PAGE_ASPECT);
+    // A large tree takes a second or more, so coming back to the same people uses the same places
+    const same = JSON.stringify([layoutGroups.map(grp => grp.members), order, saved, NODE_W, posterAspect]);
+    const places = remember(stackedBefore, same, () => {
+      stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, posterAspect || PAGE_ASPECT);
+      return layoutGroups.map(({ x, row, trunkX, home, turned }) => ({ x, row, trunkX, home, turned }));
+    });
+    layoutGroups.forEach((grp, i) => Object.assign(grp, places[i]));
     layoutGroups.forEach(grp => { if (grp.turned) grp.members.reverse(); });
   } else if (hasShared) {
     placeFromSaved(layoutGroups, saved, slot, parentKeys, GROUP_GAP);
@@ -1143,6 +1159,15 @@ const PAGE_ASPECT = 4 / 3;              // a landscape page inside its margins
 let posterAspect = 0;                   // set while the printed poster is laid out
 let GROUP_GAP    = 28;                  // smallest gap between neighbours who aren't partners
 let layoutGroups = [], groupOf = {};
+const autoBefore = new Map(), stackedBefore = new Map();   // places worked out so far
+
+function remember(map, key, work) {
+  if (!map.has(key)) {
+    if (map.size > 5) map.clear();
+    map.set(key, work());
+  }
+  return map.get(key);
+}
 
 const isHiddenParent = id => !!(layoutGroups.find(g => g.key === id) || {}).hidden;
 
@@ -1213,8 +1238,7 @@ function siblingOrder(list, order, saved) {
   const from = list.some(g => mean(g, order) !== null) ? order : saved;
   const placed = list.filter(g => mean(g, from) !== null).sort((a, b) => mean(a, from) - mean(b, from));
   const rest = list.filter(g => mean(g, from) === null);
-  const born = g => birthYearOf(nodeMap[g.members.find(id => G.edges.some(e =>
-    (e.type || '') === 'child_of' && (e.source || e.from) === id)) || g.members[0]]);
+  const born = g => birthYearOf(nodeMap[g.members.find(id => (kinGraph.parents.get(id) || new Set()).size) || g.members[0]]);
   const allBorn = rest.every(born);
   if (allBorn) rest.sort((a, b) => born(a) - born(b));
   const all = placed.concat(rest), byMarriage = from !== order && all.some(g => marriageOf(g) !== null);
@@ -3151,8 +3175,8 @@ function centerGraph(smoothly) {
 
 // ── Download / print ─────────────────────────────────────────
 // One panel for both file types. Choices: who to include (what's on
-// screen, the whole tree, or the selected person's branch) and extras
-// (title, date, key, the viewer's own colour scheme). Choices are
+// screen, the whole tree, or the selected person's branch) and, for a picture,
+// extras (title, date, key, the viewer's own colour scheme). Choices are
 // remembered in this browser.
 const EXPORT_KEY = 'bft-export-v1';
 
@@ -3206,7 +3230,12 @@ function showExportStyle() {
   const style = panel.querySelector('input[name=exStyle]:checked').value, screen = style === 'screen';
   document.getElementById('exFormatField').hidden = !screen;
   document.getElementById('exPaperField').hidden = screen;
-  panel.querySelectorAll('[data-screen-only]').forEach(el => { el.hidden = !screen; });
+  // An SVG is for people to style themselves, so there is nothing to add to it
+  const plain = screen && panel.querySelector('input[name=exFormat]:checked').value === 'svg';
+  panel.querySelectorAll('[data-screen-only],[data-not-plain]').forEach(el => {
+    el.hidden = (!screen && 'screenOnly' in el.dataset) || (plain && 'notPlain' in el.dataset);
+  });
+  document.getElementById('exPlainHint').hidden = !plain;
   document.getElementById('exGo').textContent = screen ? T('↓ Download', '↓ ડાઉનલોડ') : T('Open the chart to print', 'છાપવા માટે ખોલો');
   if (screen) return;
   const select = document.getElementById('exPaper'), saved = (exportPrefs().papers || {})[style];
@@ -3215,7 +3244,7 @@ function showExportStyle() {
   if (EXPORT_PAPERS[style].includes(saved)) select.value = saved;
   document.getElementById('exPaperHint').textContent = style === 'pages'
     ? T('Opens in a new tab, where you can print it or save it as a PDF.', 'નવી ટૅબમાં ખૂલશે, જ્યાંથી છાપી શકાય કે PDF તરીકે સાચવી શકાય.')
-    : T('Opens in a new tab. Save it as a PDF there to send to a print shop.', 'નવી ટૅબમાં ખૂલશે. છાપખાનામાં મોકલવા ત્યાંથી PDF તરીકે સાચવો.');
+    : T('Opens in a new tab. Save it as a PDF there to send to a print shop. The paper size is only a starting point: the PDF stays sharp if they print it larger, which helps when there are many names.', 'નવી ટૅબમાં ખૂલશે. છાપખાનામાં મોકલવા ત્યાંથી PDF તરીકે સાચવો. કાગળનું કદ ફક્ત શરૂઆત માટે છે: PDF મોટા કદમાં પણ સ્પષ્ટ છપાય છે, જે ઘણાં નામ હોય ત્યારે ઉપયોગી છે.');
 }
 
 function closeExport() { document.getElementById('exportPanel').classList.add('hidden'); }
@@ -3381,9 +3410,9 @@ function exportColours(look) {
            primary: v['forest-bg'], onPrimary: v['on-primary'], branches: branchVars(name => v[name]) };
 }
 
-// Build the standalone SVG for a download. forPng uses system fonts
-// (web fonts don't load when an SVG is drawn onto a canvas).
-function buildExportSVG(opts, forPng) {
+// The picture, as an SVG to be drawn onto a canvas. Web fonts don't load
+// there, so it uses system ones.
+function buildPictureSVG(opts) {
   const shown = opts.scope === 'view' ? drawing : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
@@ -3405,17 +3434,15 @@ function buildExportSVG(opts, forPng) {
     const H = headH + treeH + PAD * 2 + keyH;
     const ox = (W - treeW) / 2, oy = headH + PAD;
 
-    const font = forPng ? 'Arial, Helvetica, sans-serif' : 'Inter, Arial, sans-serif';
-    const serif = forPng ? 'Georgia, "Times New Roman", serif' : '"Playfair Display", Georgia, serif';
     const L = [];
     L.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
     if (opts.look !== 'clear') L.push(`<rect width="${W}" height="${H}" fill="${C.bg}"/>`);
     L.push(`<style>
-    text { font-family: ${font}; }
-    .node-name { font-weight: ${forPng ? 'bold' : 500}; fill: ${C.ink}; }
+    text { font-family: Arial, Helvetica, sans-serif; }
+    .node-name { font-weight: bold; fill: ${C.ink}; }
     .node-sub  { fill: ${C.inkSoft}; }
     .node-stub-label { fill: ${C.mist}; font-style: italic; }
-    .ex-title { font-family: ${serif}; font-size: 24px; font-weight: 600; fill: ${C.ink}; }
+    .ex-title { font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 600; fill: ${C.ink}; }
     .ex-sub { font-size: 12px; fill: ${C.inkSoft}; }
     .ex-key { font-size: 11px; fill: ${C.inkSoft}; }
   </style>`);
@@ -3442,7 +3469,7 @@ function buildExportSVG(opts, forPng) {
       L.push(`<g transform="translate(${dn.x - NODE_W / 2},${dn.y - NODE_H / 2})">`);
       L.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${stub ? C.stubBox : C.box}" stroke="${stub ? C.stubStroke : C.boxStroke}" stroke-width="0.8"${stub ? ' stroke-dasharray="5,3"' : ''}/>`);
       nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => L.push(
-        `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central" font-size="${forPng ? l.size * 0.95 : l.size}">${escSVG(l.text)}</text>`));
+        `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central" font-size="${l.size * 0.95}">${escSVG(l.text)}</text>`));
       L.push(`</g>`);
     });
     L.push(`</g>`);
@@ -3486,38 +3513,95 @@ function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// opts default to "what's on screen, no extras" — the old behaviour
-const EXPORT_DEFAULTS = { scope: 'view', titleOn: false, date: false, legend: false, look: 'viewer' };
-
-function exportSVG(opts) {
-  opts = Object.assign({}, EXPORT_DEFAULTS, opts);
-  const out = buildExportSVG(opts, false);
-  if (!out) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
-  downloadBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + out.svg], { type: 'image/svg+xml;charset=utf-8' }), exportFileName(opts, 'svg'));
-  toast(T('Downloaded for printing (SVG)', 'છાપવા માટે ડાઉનલોડ થયું (SVG)'));
+// The tree on its own for a design program: names, boxes and lines, no title,
+// key or background. Those programs read plain attributes best, so there is no
+// style sheet, marker or CSS, and everything is grouped and has a class.
+function buildPlainSVG(opts) {
+  const shown = opts.scope === 'view' ? drawing : null;
+  return withLayoutFor(exportIds(opts), () => {
+    if (!layoutNodes.length) return null;
+    const C = exportColours('white'), PAD = 10;
+    const { width, height } = dGraph.graph();
+    const W = Math.ceil(width + PAD * 2), H = Math.ceil(height + PAD * 2);
+    const L = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter, 'Noto Sans Gujarati', Arial, sans-serif">`,
+      `<g transform="translate(${PAD},${PAD})">`];
+    if (shown) L.push(drawingShapes({ ...shown, links: [] }, { card: cardOf, C: drawingColours(C), mix: mixHex, esc: escSVG }));
+    else {
+      const kinds = { 'edge-spouse': 'marriage', 'edge-ended': 'marriage-ended', 'edge-sibling': 'siblings' };
+      L.push(`<g id="lines" fill="none" stroke="${C.line}" stroke-width="1.2">`);
+      edgeShapes().forEach(sh => {
+        const marriage = sh.cls === 'edge-spouse';
+        L.push(`<path class="${sh.previous ? 'marriage previous' : kinds[sh.cls] || 'parent-child'}" d="${sh.d}"${marriage ? ` stroke-dasharray="${sh.previous ? '1.5,3' : '4,3'}"` : ''}${marriage && !sh.previous ? ` stroke="${C.spouse}"` : ''}/>`);
+      });
+      L.push('</g>', '<g id="people" text-anchor="middle">');
+      layoutNodes.forEach(n => {
+        const at = dGraph.node(n.id), x = at.x - NODE_W / 2, y = at.y - NODE_H / 2;
+        const lines = nodeTextLines(n).filter(l => l.text);
+        L.push(`<g class="person${n.is_stub ? ' name-only' : ''}"><rect x="${x}" y="${y}" width="${NODE_W}" height="${NODE_H}" rx="7" fill="${C.box}" stroke="${C.boxStroke}"/>`);
+        lines.forEach((l, i) => L.push(`<text class="${l.cls === 'node-name' ? 'name' : 'details'}" x="${at.x}" y="${at.y + (lines.length > 1 ? [-8, 10][i] : 0)}" dominant-baseline="central" font-size="${l.size}" font-weight="${l.cls === 'node-name' ? 600 : 400}" fill="${l.cls === 'node-name' ? C.ink : C.inkSoft}">${escSVG(l.text)}</text>`));
+        L.push('</g>');
+      });
+      L.push('</g>');
+    }
+    L.push('</g>', '</svg>');
+    return plainAttributes(L.join('\n'));
+  }, opts.scope === 'branch');
 }
 
+// style="fill:red" → fill="red", text placed by its baseline, and no invisible shapes
+function plainAttributes(svg) {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  doc.querySelectorAll('[style]').forEach(el => {
+    el.getAttribute('style').split(';').forEach(rule => {
+      const [name, value] = rule.split(':');
+      if (value) el.setAttribute(name.trim(), value.trim());
+    });
+    el.removeAttribute('style');
+    if (el.getAttribute('fill') === 'transparent') el.remove();
+  });
+  doc.querySelectorAll('text[dominant-baseline]').forEach(el => {
+    el.removeAttribute('dominant-baseline');
+    el.setAttribute('y', Math.round((+el.getAttribute('y') + parseFloat(el.getAttribute('font-size')) * .36) * 100) / 100);
+  });
+  return new XMLSerializer().serializeToString(doc);
+}
+
+function exportSVG(opts) {
+  const svg = buildPlainSVG(opts);
+  if (!svg) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
+  downloadBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + svg], { type: 'image/svg+xml;charset=utf-8' }), exportFileName(opts, 'svg'));
+  toast(T('Downloaded design file (SVG)', 'ડિઝાઇન ફાઇલ ડાઉનલોડ થઈ (SVG)'));
+}
+
+// Browsers give up on a picture that is too large: phones far sooner than computers
+const PICTURE_PIXELS = () => (matchMedia('(pointer:coarse)').matches ? 16e6 : 200e6);
+const PICTURE_SIDE = 32000;
+
 function exportPNG(opts) {
-  opts = Object.assign({}, EXPORT_DEFAULTS, opts);
-  const out = buildExportSVG(opts, true);
+  const out = buildPictureSVG(opts);
   if (!out) { toast(T('No tree to export', 'નિકાસ કરવા માટે વૃક્ષ નથી')); return; }
   toast(T('Preparing picture…', 'ચિત્ર તૈયાર થાય છે…'));
-  const SCALE = 2;  // sharp on high-DPI screens and in print
+  const SHARP = 2;  // for high-DPI screens and print
+  const most = Math.min(SHARP, Math.sqrt(PICTURE_PIXELS() / (out.W * out.H)), PICTURE_SIDE / Math.max(out.W, out.H));
   const svgUrl = URL.createObjectURL(new Blob([out.svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const failed = () => { URL.revokeObjectURL(svgUrl); toast(T('The picture could not be made. Try the design file (SVG) or a traditional chart instead.', 'ચિત્ર ન બન્યું. તેના બદલે ડિઝાઇન ફાઇલ (SVG) કે પરંપરાગત વંશવૃક્ષ અજમાવો.'), 7000); };
   const img = new Image();
-  img.onload = () => {
+  const draw = scale => {
     const canvas = document.createElement('canvas');
-    canvas.width = out.W * SCALE; canvas.height = out.H * SCALE;
+    canvas.width = Math.floor(out.W * scale); canvas.height = Math.floor(out.H * scale);
     const ctx = canvas.getContext('2d');
-    ctx.scale(SCALE, SCALE);
-    ctx.drawImage(img, 0, 0);
-    URL.revokeObjectURL(svgUrl);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, out.W, out.H);
     canvas.toBlob(blob => {
+      if (!blob) { if (scale > .25) draw(scale / 2); else failed(); return; }
+      URL.revokeObjectURL(svgUrl);
       downloadBlob(blob, exportFileName(opts, 'png'));
-      toast(T('Downloaded picture (PNG)', 'ચિત્ર ડાઉનલોડ થયું (PNG)'));
+      if (scale < 1) toast(T('Downloaded, but the names are small because the tree is so large. For larger names, pick one branch or a traditional chart.', 'ડાઉનલોડ થયું, પણ વૃક્ષ મોટું હોવાથી નામ નાનાં છે. મોટાં નામ માટે એક શાખા કે પરંપરાગત વંશવૃક્ષ પસંદ કરો.'), 8000);
+      else toast(T('Downloaded picture (PNG)', 'ચિત્ર ડાઉનલોડ થયું (PNG)'));
     }, 'image/png');
   };
-  img.onerror = () => { URL.revokeObjectURL(svgUrl); toast(T('Picture failed — try Printing (SVG) instead', 'ચિત્ર ન બન્યું — છાપવા (SVG) અજમાવો')); };
+  img.onload = () => draw(most);
+  img.onerror = failed;
   img.src = svgUrl;
 }
 

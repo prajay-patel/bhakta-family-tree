@@ -288,7 +288,8 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
 
   groups.forEach(g => { g.home = home[g.key] && home[g.key].key; });
 
-  const done = new Set();
+  let done = new Set();
+  const apart = new Set();   // oldest couples whose families are too wide to go beside the couple who link them
 
   // Side by side while there's room, then a new row. The first line's row is
   // the row `at`; each block's own top person stands on its line's row.
@@ -349,10 +350,17 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
     let block = build(grp);
     parentsOf(grp).filter(p => p !== home[grp.key]).forEach(p => {
       const top = topOf(p);
-      if (done.has(top.key)) return;    // already on the tree: just a longer line
+      if (done.has(top.key) || apart.has(top.key)) return;    // elsewhere on the tree: just a longer line
+      const before = new Set(done);
       let family = withInLaws(top);
       const at = rowsOf(family).find(r => family.rows[r].some(s => s.grp === p));
       if (at === undefined) return;
+      // Families linked in a chain would make one very wide row of a large tree
+      if (groups.length > LARGE && blockRight(family) - blockLeft(family) + blockRight(block) - blockLeft(block) > maxW * 1.1) {
+        done = before;
+        apart.add(top.key);
+        return;
+      }
       top.besideOf = grp.key;
       family = shiftBlock(family, -1 - at, 0);
       const toRight = clearance(block, family, gap);
@@ -385,6 +393,7 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
 // on the page and by how far they run and how many people they run through.
 const LINE_COST = .3;       // a line as long as the tree is wide, against making the tree that much bigger
 const CROSSED_COST = .02;   // each person a line runs through
+const LARGE = 150;          // couples and single people from which a tree counts as large
 const ORDER_COST = .03;     // brothers and sisters in the opposite order from before
 
 function marriageLines(groups, parentKeys, home) {
@@ -417,13 +426,15 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
 
   const lineCost = () => {
     if (!lines.length) return 0;
+    // In a large tree the many lines together shouldn't outweigh its size on the page
+    const share = groups.length > LARGE ? Math.min(1, 12 / lines.length) : 1;
     const rows = {};
     groups.forEach(g => (rows[g.row] = rows[g.row] || []).push(g));
     return lines.reduce((sum, { from, to }) => {
       const x = to.x + side(to, from) * (to.w + gap) / to.members.length;
       let through = 0;
       for (let r = from.row + 1; r < to.row; r++) through += (rows[r] || []).some(g => Math.abs(g.x - x) < g.w / 2) ? 1 : 0;
-      return sum + LINE_COST * (Math.abs(from.x - x) + Math.abs(to.row - from.row) * rowH) / unit + CROSSED_COST * through;
+      return sum + share * (LINE_COST * (Math.abs(from.x - x) + Math.abs(to.row - from.row) * rowH) / unit + CROSSED_COST * through);
     }, 0);
   };
 
