@@ -162,15 +162,14 @@ function refreshOtherParents(renamed = {}) {
       sel.replaceChildren(none, ...names.map(n => new Option(n, n)));
       sel.value = names.includes(chosen) ? chosen : '';
       sel.parentNode.hidden = names.length < 2;
-      if (row.dataset.known) row.hidden = names.length < 2;      // on the tree already: only this is asked
     });
   });
 }
 
 // { name, dob } with status (spouses) or parent (children), when given
-function collectDynRows(listId) {
+function collectDynRows(listId, wanted = () => true) {
   const detail = SPOUSES_OF[listId] ? 'parent' : 'status';
-  return [...document.querySelectorAll(`#${listId} .dyn-row`)].map(row => {
+  return [...document.querySelectorAll(`#${listId} .dyn-row`)].filter(wanted).map(row => {
     const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value;
     return { name: name || null, dob: year || null, ...(more ? { [detail]: more } : {}) };
   }).filter(x => x.name || x.dob);

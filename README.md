@@ -34,7 +34,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **More than one husband or wife** — add a row for each, and choose whether they are still together, if you know: married, until one of them died, divorced or separated, or never married. Parents who never married go here too
 - **Whose child is whose** — once there are two spouses, each child's row asks who their other parent is
 - **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half and step family". For step-children and step-siblings, use your own words ("step-son")
-- **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. The curator checks a change like this before it shows
+- **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. To correct a relative's own details, use **Open their form** beside their name. The curator checks a change like this before it shows
 
 Anyone viewing the tree sees only "previous marriage". Why it ended is for family with the passphrase.
 
@@ -80,7 +80,7 @@ In the viewer you can:
   - *Poster*: everyone on one sheet, best at 24 × 18 inches or A2 and larger, from a print shop
 
   Both open in a new tab, where you can print them or save them as a PDF. Brothers and sisters keep the order you gave them with Arrange
-- Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first
+- Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you change something already recorded, the curator checks it first. The form opens with everything the tree already shows about them filled in, along with their parents, brothers and sisters, spouses and children, so you can see what's missing. Only what you add or change is sent. Details kept off the public tree, such as full dates and maiden names, are marked as possibly recorded already
 
 ### What the boxes mean
 

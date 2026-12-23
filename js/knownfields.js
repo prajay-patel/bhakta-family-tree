@@ -1,0 +1,222 @@
+/**
+ * knownfields.js: fills the update form (add.html) with what the tree already
+ * shows about someone, so nobody has to guess what is missing.
+ * ─────────────────────────────────────────────────────────────
+ * Everything here comes from the public file (js/treedata.js). Middle and
+ * maiden names, full dates, birthplaces, towns and notes are not in it; those
+ * fields say that they may already be recorded.
+ *
+ *   KnownFields.load(id)     → { node, kin, byId }, or null if it can't be loaded
+ *                              or the person isn't on the tree
+ *   KnownFields.fill(known)  fill in the form: the person's own fields, and
+ *                              their family as cards linking to their own forms
+ *   KnownFields.news(field)  what was typed in a field, or null when it is empty
+ *                              or only repeats what the tree has
+ *   KnownFields.value(field) what the tree has for a field, or ''
+ *
+ * Needs treedata.js, kinship.js, names.js, translit.js, lang.js, namefield.js,
+ * fieldhints.js, villages.js and L() from the page.
+ */
+const KnownFields = (() => {
+  const CURATOR = 'mailto:bhakta.family.tree@gmail.com';
+  const known = new Map();   // field id → the value the tree has
+  const $ = id => document.getElementById(id);
+
+  async function load(id) {
+    if (!id) return null;
+    const late = new Promise(done => setTimeout(done, 10000, { nodes: [], edges: [] }));
+    const { nodes, edges } = await Promise.race([loadTreeData(), late]);
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    return byId[id] ? { node: byId[id], kin: buildKinGraph(nodes, edges), byId } : null;
+  }
+
+  // ── One field ───────────────────────────────────────────────
+  function make(tag, className, en, gu) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (en) L(el, en, gu);
+    return el;
+  }
+
+  // Village spellings the list treats as one are the same value
+  function same(el, a, b) {
+    const plain = v => (el.hasAttribute('data-village') && findVillage(v)?.name || v).trim().replace(/\s+/g, ' ');
+    return plain(a) === plain(b);
+  }
+
+  function shown(el, value) {
+    const option = el.tagName === 'SELECT' && [...el.options].find(o => o.value === value);
+    return option ? [option.dataset.en || option.text, option.dataset.gu || option.text] : [value, value];
+  }
+
+  function noteAfter(el, note) { (el.closest('.vc') || el).after(note); }
+
+  function set(id, value) {
+    if (value == null || value === '') return;
+    const el = $(id);
+    value = String(value);
+    if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === value)) el.add(new Option(value, value));
+    el.value = value;
+    known.set(id, value);
+    const note = make('span', 'on-tree');
+    note.id = `${id}-on-tree`;
+    noteAfter(el, note);
+    const [en, gu] = shown(el, value);
+    let showing = '';
+    const refresh = () => {
+      const now = el.value.trim(), kept = same(el, now, value), state = kept ? 'kept' : now ? 'changed' : 'empty';
+      // Left alone when nothing is different: pressing "Put it back" leaves the
+      // field first, and a button replaced at that moment loses the click
+      if (state === showing) return;
+      showing = state;
+      note.replaceChildren();
+      note.classList.toggle('changed', !kept);
+      if (kept) { note.append(make('span', '', '✓ On the tree', '✓ વૃક્ષ પર છે')); return; }
+      if (now) note.append(make('span', '', `On the tree: ${en}`, `વૃક્ષ પર: ${gu}`));
+      else {
+        note.append(make('span', '', `Still on the tree as ${en}. To have it removed,`, `વૃક્ષ પર હજુ ${gu} છે. કઢાવવા માટે`), ' ');
+        const ask = make('a', '', 'write to the curator', 'સંચાલકને લખો');
+        ask.href = CURATOR;
+        note.append(ask);
+      }
+      const undo = make('button', '', 'Put it back', 'પાછું મૂકો');
+      undo.type = 'button';
+      undo.addEventListener('click', () => {
+        el.value = value;
+        for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
+        el.focus();
+      });
+      note.append(' ', undo);
+    };
+    el.addEventListener('input', refresh);
+    el.addEventListener('change', refresh);
+    refresh();
+  }
+
+  const value = id => known.get(id) || '';
+  function news(id) {
+    const now = $(id).value.trim();
+    return now && !(known.has(id) && same($(id), now, known.get(id))) ? now : null;
+  }
+
+  // ── The person ──────────────────────────────────────────────
+  const yearOf = v => (String(v || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/) || [''])[0];
+  const GENDER = { m: 'male', f: 'female' };
+
+  function countryName(cc) {
+    try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc); } catch (e) { return ''; }
+  }
+
+  function dateUnknown(box, fields) {
+    $(box).checked = true;
+    $(box).dataset.known = '1';
+    $(fields).hidden = true;
+  }
+
+  function fillPerson(n) {
+    if (!n.unnamed) {
+      set('aFirst', n.first_name);
+      set('aLast', n.last_name);
+      NameGuField.set('a', n.name_gu);
+      set('aNameGu', n.name_gu);
+    }
+    set('aAlias', n.alias);
+    set('aShowAs', n.show_as);
+    set('aGender', GENDER[n.gender] || n.gender);
+    const born = yearOf(n.dob || n.birth_year), died = yearOf(n.dod), home = countryName(n.geo?.current?.cc);
+    set('aDobYear', born);
+    if (!born && n.dob_unknown) dateUnknown('aDobUnknown', 'aDobFields');
+    set('aVillageOrigin', n.village_origin);
+    $('aVillageOrigin').dispatchEvent(new Event('blur'));      // its district
+    set('aCountryEmigrated', n.country_emigrated);
+    set('aCurrentLocation', home);
+    set('aGotra', n.gotra);
+    set('aDodYear', died);
+    if (!died && (n.dod_unknown || n.is_living === false)) dateUnknown('aDodUnknown', 'aDodFields');
+    if (n.is_stub) return;       // only mentioned by a relative: nothing more is recorded
+
+    const hidden = (el, en, gu) => noteAfter(el, make('span', 'not-shown', en, gu));
+    const may = ['Not shown here for privacy. It may already be recorded.', 'ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય.'];
+    for (const id of ['aMiddle', 'aMaiden', 'aBirthPlace', 'aNotes']) hidden($(id), ...may);
+    if (home) hidden($('aCurrentLocation-on-tree'), 'Only the country is shown here. The town may already be recorded.', 'અહીં ફક્ત દેશ બતાવ્યો છે. શહેર કદાચ પહેલેથી નોંધાયેલું હોય.');
+    else hidden($('aCurrentLocation'), ...may);
+    for (const [year, has] of [['aDobYear', born], ['aDodYear', died]])
+      if (has) hidden($(year).closest('.field-row'), 'Only the year is shown here. The day and month may already be recorded.', 'અહીં ફક્ત વર્ષ બતાવ્યું છે. દિવસ અને મહિનો કદાચ પહેલેથી નોંધાયેલા હોય.');
+  }
+
+  // ── Their family ────────────────────────────────────────────
+  const plainName = n => [n.first_name, n.last_name].filter(Boolean).join(' ');
+
+  // Someone already on the tree, with a link to their own form
+  function card(n, ...extra) {
+    const box = make('div', 'known-person'), text = make('div');
+    const born = yearOf(n.dob || n.birth_year), died = yearOf(n.dod), village = n.village_origin || '';
+    const dead = died || n.dod_unknown || n.is_living === false;
+    const facts = [
+      n.alias && PersonName.en(n) !== n.alias && [`“${n.alias}”`, `“${Translit.toGu(n.alias)}”`],
+      born && [`b. ${born}`, `જન્મ ${Translit.digits(born)}`],
+      dead && (died ? [`d. ${died}`, `અવસાન ${Translit.digits(died)}`] : ['deceased', 'સ્વર્ગસ્થ']),
+      village && [village, Translit.toGu(village)],
+      ...extra,
+    ].filter(Boolean);
+    text.append(make('div', 'kp-name', PersonName.en(n), PersonName.gu(n)));
+    if (facts.length) text.append(make('div', 'kp-facts', facts.map(f => f[0]).join(' · '), facts.map(f => f[1]).join(' · ')));
+    const open = make('a', '', 'Open their form', 'તેમનું ફોર્મ ખોલો');
+    open.href = formLink(n);
+    open.target = '_blank';                    // what is typed here stays
+    open.rel = 'noopener';
+    box.append(text, open);
+    return box;
+  }
+
+  function fillFamily({ node, kin, byId }) {
+    const people = ids => [...(ids || [])].filter(id => byId[id] && id !== node.id && !byId[id].unnamed && plainName(byId[id]));
+    const parents = people(kin.parents.get(node.id)), spouses = people(kin.spouses.get(node.id)), children = people(kin.children.get(node.id));
+    const siblings = new Set(people(kin.siblings.get(node.id)));
+    (kin.parents.get(node.id) || []).forEach(p => people(kin.children.get(p)).forEach(id => siblings.add(id)));
+
+    // A father or mother already there is shown instead of the empty boxes
+    parents.forEach(id => {
+      const g = G_(byId[id].gender), part = $(g === 'm' ? 'fatherPart' : g === 'f' ? 'motherPart' : 'parentPart');
+      part.hidden = false;
+      part.querySelectorAll('.field-row').forEach(row => { row.hidden = true; });
+      part.append(card(byId[id]));
+    });
+
+    const addRow = (listId, prefix, id, detail, ...extra) => {
+      addDynRow(listId, prefix, `${prefix}Name`, `${prefix}DOB`);
+      const row = $(listId).lastElementChild;
+      row.dataset.known = '1';
+      fillDynRow(row, { name: plainName(byId[id]), ...detail });
+      row.dataset.before = row.querySelector('select').value;
+      row.querySelectorAll('.field-group:not(.dyn-more), .btn-remove-rel').forEach(el => { el.hidden = true; });
+      row.prepend(card(byId[id], ...extra));
+    };
+    spouses.forEach(id => addRow('addSpouseList', 'addSpouse', id, {}, isPrevious(kin, node.id, id) && ['previous marriage', 'પહેલાંનું લગ્ન']));
+    children.forEach(id => {
+      const other = spouses.find(s => kin.parents.get(id)?.has(s));
+      addRow('addChildList', 'addChild', id, { parent: other && plainName(byId[other]) });
+    });
+
+    siblings.forEach(id => $('siblingPart').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
+    $('siblingPart').hidden = !siblings.size;
+    $('siblingHint').hidden = !parents.length;
+    $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);
+  }
+
+  function fill(k) { fillPerson(k.node); fillFamily(k); }
+
+  return { load, fill, news, value };
+})();
+
+// The address of someone's update form. Only names go in it: links can end up
+// in the browser's history, and the form looks up the rest itself.
+function formLink(n) {
+  return 'add.html?' + new URLSearchParams({
+    node: n.id || n.node_id || '',
+    name: [n.first_name, n.last_name].filter(Boolean).join(' ') || n.display_name || '',   // no middle name, even when unlocked
+    show: PersonName.en(n),
+    stub: n.is_stub ? '1' : '0',
+    ...(n.unnamed ? { unnamed: '1' } : {}),
+  });
+}
