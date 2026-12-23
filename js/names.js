@@ -24,6 +24,12 @@
  *                                  short note, e.g. "b. 1979" or "child of
  *                                  Sunita Bhakta"; '' for everyone else
  *
+ *   PersonName.family(n)         → …and whose child they are: "child of Sunita
+ *                                  and Anil Bhakta"; who they married or whose
+ *                                  parent they are when that isn't recorded or
+ *                                  isn't enough; "no parents recorded" when
+ *                                  none of it is; '' for everyone else
+ *
  * Needs js/translit.js and js/lang.js.
  */
 const PersonName = (() => {
@@ -160,7 +166,7 @@ const PersonName = (() => {
 
   // ── Telling apart people shown under the same name ───────────
   let twins = new Map();      // id → everyone shown under that name (only when 2+)
-  let relatives = new Map();  // id → { parent, spouse, child }: one named relative of each kind
+  let relatives = new Map();  // id → { parent: [], spouse: [], child: [] }
 
   function index(nodes, edges, rows) {
     older = rows ? olderPeople(nodes, edges, rows) : new Set();
@@ -171,8 +177,8 @@ const PersonName = (() => {
     relatives = new Map();
     const add = (id, kind, other) => {
       if (!twins.has(id) || !byId.has(other)) return;
-      const r = relatives.get(id) || {};
-      r[kind] = r[kind] || byId.get(other);
+      const r = relatives.get(id) || { parent: [], spouse: [], child: [] };
+      if (!r[kind].includes(byId.get(other))) r[kind].push(byId.get(other));   // a link can be there both ways
       relatives.set(id, r);
     };
     edges.forEach(e => {
@@ -184,15 +190,19 @@ const PersonName = (() => {
   }
 
   const year = n => n.dob_unknown ? '' : (String(n.dob || n.birth_year || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/) || [''])[0];
+  const ofRelative = {
+    parent: who => SiteLang.t(`child of ${who}`, `${who}નું સંતાન`),
+    spouse: who => SiteLang.t(`married to ${who}`, `${who}ના જીવનસાથી`),
+    child:  who => SiteLang.t(`parent of ${who}`, `${who}ના માતા/પિતા`),
+  };
+  const nameNow = n => SiteLang.t(en(n), gu(n));
   function notes(n, withRelatives) {
-    const g = SiteLang.get() === 'gu', r = (withRelatives && relatives.get(n.id)) || {}, by = year(n);
+    const g = SiteLang.get() === 'gu', r = withRelatives && relatives.get(n.id), by = year(n);
     const village = String(n.village_origin || '').split(',')[0];
     return [
       by && (g ? `જન્મ ${Translit.digits(by)}` : `b. ${by}`),
       village && (g ? Translit.toGu(village) : village),
-      r.parent && (g ? `${gu(r.parent)}નું સંતાન` : `child of ${en(r.parent)}`),
-      r.spouse && (g ? `${gu(r.spouse)}ના જીવનસાથી` : `married to ${en(r.spouse)}`),
-      r.child  && (g ? `${gu(r.child)}ના માતા/પિતા` : `parent of ${en(r.child)}`),
+      ...['parent', 'spouse', 'child'].map(kind => r && r[kind].length && ofRelative[kind](nameNow(r[kind][0]))),
     ];
   }
   // The first of: birth year, village, parent, spouse, child that nobody else
@@ -206,6 +216,23 @@ const PersonName = (() => {
     return mine.find((t, i) => t && others.every(o => o[i] !== t)) || mine.filter(Boolean).join(', ');
   }
 
-  return { en, gu, nicknames: () => allHome, setNicknames, other, searchable, index, tag };
+  // Parents first, then spouses, then children, as far as it takes to differ
+  // from everyone else under this name
+  function family(n) {
+    const group = twins.get(n.id);
+    if (!group) return '';
+    const parts = p => ['parent', 'spouse', 'child'].map(kind => {
+      const names = (relatives.get(p.id)?.[kind] || []).map(nameNow);
+      return names.length ? ofRelative[kind](names.sort().join(SiteLang.t(' and ', ' અને '))) : '';
+    });
+    const mine = parts(n), others = group.filter(o => o !== n).map(parts), said = [];
+    for (let i = 0; i < mine.length; i++) {
+      if (mine[i]) said.push(mine[i]);
+      if (said.length && others.every(o => o.slice(0, i + 1).filter(Boolean).join() !== said.join())) break;
+    }
+    return said.join(', ') || SiteLang.t('no parents recorded', 'માતા-પિતા નોંધાયેલાં નથી');
+  }
+
+  return { en, gu, nicknames: () => allHome, setNicknames, other, searchable, index, tag, family };
 })();
 if (typeof module !== 'undefined') module.exports = PersonName;

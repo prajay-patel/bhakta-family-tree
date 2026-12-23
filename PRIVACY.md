@@ -126,7 +126,8 @@ names, and they remain in this website's change history on GitHub.
 - **On the public site**, everyone's dates appear as a **year** only. An
   exact date of birth alongside a full name is commonly used to verify
   identity (banks, government services, etc.), so it is never in the public
-  data.
+  data. The public data does say **whether** a full date of birth is recorded, so
+  that the update form can say it is already on file and nobody sends it again.
 - **With the family passphrase**, full dates are shown (for a deceased person
   this is standard genealogical practice; for a living person it is limited
   to the few family members who hold the passphrase).
@@ -134,7 +135,8 @@ names, and they remain in this website's change history on GitHub.
   links can end up in browser history. The form it opens is filled in from the
   public data, so it never shows full dates, middle or maiden names,
   birthplaces, towns or notes, even when family details are unlocked. It says
-  that those may already be recorded.
+  that a full birthday is on file, or that the other details may already be
+  recorded.
 
 ### The family map (`map.html`)
 

@@ -350,7 +350,7 @@ function findVillage(input) {
  * Village picker: a drop-down list with type-to-filter, on any input.
  * ─────────────────────────────────────────────────────────────
  * Tapping the field or its ▾ button opens the full list (A–Z, with
- * district and the Gujarati spelling). Typing narrows it, matching
+ * district and the Gujarati spelling), at the village already filled in. Typing narrows it, matching
  * other spellings too ("Biara" finds Vyara). Picking an entry fills in
  * the standard spelling, so the same village is always written the same
  * way. A village that isn't listed can still be typed in.
@@ -421,8 +421,11 @@ function attachVillageAutocomplete(inputEl) {
 
   let items = [], active = -1;
 
-  function render() {
-    const typed = inputEl.value.trim();
+  // Opened on a village that is already filled in, the whole list is shown, at
+  // that village, so that another one can be picked. Typing narrows the list.
+  function render(typing) {
+    const current = !typing && findVillage(inputEl.value)?.name;
+    const typed = current ? '' : inputEl.value.trim();
     const hits = searchVillages(typed);
     items = hits.map(h => ({ value: h.v.name, v: h.v, via: h.via }));
     const exact = typed && findVillage(typed);
@@ -463,7 +466,7 @@ function attachVillageAutocomplete(inputEl) {
       none.textContent = _vt('No match — type the village as you know it', 'મળ્યું નહીં — ગામ જેમ ખબર હોય તેમ લખો');
       list.appendChild(none);
     }
-    setActive(typed && items.length && !items[0].other ? 0 : -1);
+    setActive(current ? items.findIndex(it => it.value === current) : typed && items.length && !items[0].other ? 0 : -1);
   }
   function setActive(i) {
     active = i;
@@ -472,10 +475,10 @@ function attachVillageAutocomplete(inputEl) {
     if (el) { inputEl.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
     else inputEl.removeAttribute('aria-activedescendant');
   }
-  function open() {
+  function open(typing) {
     if (!list.hidden) return;
-    render();
-    list.hidden = false;
+    list.hidden = false;   // before render(), which scrolls to the chosen village
+    render(typing);
     wrap.classList.add('open');
     inputEl.setAttribute('aria-expanded', 'true');
   }
@@ -513,9 +516,9 @@ function attachVillageAutocomplete(inputEl) {
     }
   }
 
-  inputEl.addEventListener('focus', open);
-  inputEl.addEventListener('click', open);
-  inputEl.addEventListener('input', e => { if (e.isTrusted) { if (list.hidden) open(); else render(); } });
+  inputEl.addEventListener('focus', () => open());
+  inputEl.addEventListener('click', () => open());
+  inputEl.addEventListener('input', e => { if (e.isTrusted) { if (list.hidden) open(true); else render(true); } });
   inputEl.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -533,7 +536,8 @@ function attachVillageAutocomplete(inputEl) {
       close();
     }
   });
-  inputEl.addEventListener('blur', () => { close(); afterPress(showHint); });
+  // afterPress is in fieldhints.js, which only the forms load
+  inputEl.addEventListener('blur', () => { close(); typeof afterPress === 'function' ? afterPress(showHint) : showHint(); });
   btn.addEventListener('mousedown', e => {
     e.preventDefault();
     if (list.hidden) { inputEl.focus(); open(); } else close();

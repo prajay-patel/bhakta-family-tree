@@ -493,6 +493,7 @@ function clearPersonForm() {
     if (vh) vh.hidden = true;
   });
   NameGuField.clear('p');
+  refreshLivesIn();
 }
 
 function showSubSection(n) {
@@ -772,6 +773,7 @@ function prefillPersonForm(p) {
     const pts = p.dod.split('/');   // DD/MM/YYYY, MM/YYYY or YYYY
     set('dodYear', pts.pop()); set('dodMonth', pts.pop()); set('dodDay', pts.pop());
   }
+  refreshLivesIn();
   if (p.relationKey) selectedRelKey = p.relationKey;
   p.spouses?.forEach(s => { addSpouse(); fillDynRow(document.getElementById('spouseList').lastElementChild, s); });
   p.children?.forEach(c => { addChild(); fillDynRow(document.getElementById('childList').lastElementChild, c); });
