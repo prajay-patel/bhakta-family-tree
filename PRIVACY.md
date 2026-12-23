@@ -130,9 +130,11 @@ names, and they remain in this website's change history on GitHub.
 - **With the family passphrase**, full dates are shown (for a deceased person
   this is standard genealogical practice; for a living person it is limited
   to the few family members who hold the passphrase).
-- The "Add / update info" button only ever passes a birth **year** in its
-  link, even when family details are unlocked, because links can end up in
-  browser history.
+- The "Add / update info" button passes only a **name** in its link, because
+  links can end up in browser history. The form it opens is filled in from the
+  public data, so it never shows full dates, middle or maiden names,
+  birthplaces, towns or notes, even when family details are unlocked. It says
+  that those may already be recorded.
 
 ### The family map (`map.html`)
 

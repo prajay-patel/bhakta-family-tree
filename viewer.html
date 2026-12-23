@@ -671,6 +671,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/kinterms.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/treelayout.js"></script>
+<script src="js/knownfields.js"></script>
 <script src="js/families.js"></script>
 <script src="js/familyview.js"></script>
 <script src="js/printcharts.js"></script>
@@ -1980,33 +1981,9 @@ function openPanel(n) {
   document.getElementById('pdSideRow').hidden = !sideText;
   const nsrc = n.source_count || n._submission_count || 1;
   set('pdSources', isGu() ? `${num(nsrc)} વખત માહિતી મળી` : `${nsrc} submission${nsrc > 1 ? 's' : ''}`);
-  // Build add.html URL with all known node data. Uses the same
-  // privacy-restricted dob (year-only for living people) since this
-  // shows up in the browser address bar and history before add.html
-  // even loads — not just inside the page itself.
-  const addParams = new URLSearchParams({
-    node:    n.id || n.node_id || '',
-    name:    [n.first_name, n.last_name].filter(Boolean).join(' ') || n.display_name || '',   // pre-fills the update form; no middle name, even when unlocked
-    show:    enName(n),   // the name the page shows
-    dob:     (dob && String(dob).match(/\d{4}/)) ? String(dob).match(/\d{4}/)[0] : '',   // year only, even when unlocked
-    village: n.village_origin || n.village_of_origin || '',
-    branch:  n.relation_branch || n.branch || '',
-    rel:     n.relation_key || '',
-    gen:     n.relation_generation ?? '',
-    stub:    (n.is_stub || false) ? '1' : '0',
-    ...(n.unnamed ? { unnamed: '1' } : {}),
-  });
+  // The form looks up what the tree has about them itself (js/knownfields.js)
   const addBtn = document.getElementById('pdAddBtn');
-  // Their family by name, so the form can ask which marriage each child is from
-  const kin = ids => [...(ids || [])].filter(id => nodeMap[id] && !nodeMap[id].unnamed);
-  const plainName = id => [nodeMap[id].first_name, nodeMap[id].last_name].filter(Boolean).join(' ');
-  const partners = kin(kinGraph.spouses.get(n.id)).filter(plainName);
-  if (partners.length) addParams.set('family', JSON.stringify({ spouses: partners.map(plainName),
-    children: kin(kinGraph.children.get(n.id)).filter(plainName).map(c => {
-      const other = partners.find(p => (kinGraph.parents.get(c) || new Set()).has(p));
-      return [plainName(c), other ? plainName(other) : ''];
-    }) }));
-  addBtn.href = `add.html?${addParams.toString()}`;
+  addBtn.href = formLink(n);
   addBtn.textContent = n.is_stub
     ? T('+ Fill in details for this person', '+ આ વ્યક્તિની વિગતો ભરો')
     : T('+ Add / update info for this person', '+ આ વ્યક્તિની માહિતી ઉમેરો / સુધારો');
