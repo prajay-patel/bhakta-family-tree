@@ -28,18 +28,11 @@ const NAME_SIZE = [17, 15, 12.5, 11.5, 11];   // by distance from the middle
 
 const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: new Map() });
 
-// With more than one partner in a box, whose child each one is; else undefined
-function otherParents(parents, mates) {
-  const others = mates.length > 1 ? mates.filter(m => parents.includes(m)) : [];
-  return others.length ? others : undefined;
-}
-
 /**
  * One family. opts:
  *   say     = words, from the viewer: { from(f), child(n, f), childUnder(id), alsoUnder(id) }
- *   text    = { name(id), width(text, size, bold), and words for after a name:
- *               partner(id, ids) such as "previous", where ids are everyone in the box;
- *               sibling(id, of) such as "half"; childOf(parents) such as "Rupa's" }
+ *   text    = { name(id), width(text, size, bold), and partner(id, ids) =
+ *               words after a partner's name, where ids are everyone in the box }
  *   between = [start, end] angles to grow into, in radians; all round if left out
  *   fixed(ids) = whether someone chose the order of these brothers and sisters.
  *             Others are put in the order that keeps connecting lines short
@@ -73,7 +66,6 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
     kids.forEach(k => {
       if (seen.has(unitOf.get(k))) return;
       const kid = grow(unitOf.get(k), depth + 1);
-      kid.of = otherParents(parents.get(k), mates);
       kid.place = mates.length > 1 ? place(k) : 0;
       kid.parent = b;
       b.kids.push(kid);
@@ -118,7 +110,7 @@ function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text,
     const b = box([x, ...mates], depth);
     const place = k => Math.max(0, ...real(kin.parents.get(k)).map(p => mates.indexOf(p)));
     const kids = sort(children).filter(k => !seen.has(k)).sort((p, q) => place(p) - place(q));
-    if (left > 0) kids.forEach(k => { if (!seen.has(k)) b.kids.push(Object.assign(below(k, depth + 1, left - 1), { of: otherParents(real(kin.parents.get(k)), mates) })); });
+    if (left > 0) kids.forEach(k => { if (!seen.has(k)) b.kids.push(below(k, depth + 1, left - 1)); });
     else if (kids.length) b.links.push({ quiet: true, text: say.children(kids.length), go: { person: x } });
     return b;
   };
@@ -130,7 +122,7 @@ function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text,
     const others = sort([...new Set(ps.flatMap(p => real(kin.children.get(p))))].filter(k => k !== x && !seen.has(k)));
     const sides = others.map(k => {
       seen.add(k);
-      const s = box([k], depth + 1, { near: true, sibling: x });
+      const s = box([k], depth + 1, { near: true });
       const n = real(kin.children.get(k)).length;
       if (n) s.links.push({ quiet: true, text: say.children(n), go: { person: k } });
       return s;
@@ -146,7 +138,7 @@ function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text,
   const elders = up > 0 ? [beyond(id, 1, up, [id]), above && beyond(above, 1, up, [id])].filter(Boolean) : [];
   // Brothers and sisters with no parent on the tree
   const loose = elders.length ? [] : sort([...new Set([...(kin.parents.get(id) || [])].flatMap(p => real(kin.children.get(p))))].filter(k => k !== id && !seen.has(k)))
-    .map(k => box([k], 1, { sibling: id }));
+    .map(k => box([k], 1));
   root.up = elders.concat(loose);
   root.solid = true;
   return settle(root, { text });
@@ -167,7 +159,7 @@ function settle(root, { text, between, ties = [], loose = 1 }) {
     const base = NAME_SIZE[Math.min(b.depth, 4)];
     let y = 7, w = 40;
     b.rows = (b.lines || b.ids).map((id, i) => {
-      const size = i ? base * .87 : base, label = b.lines ? id : (i ? '& ' : '') + text.name(id) + (i ? text.partner(id, b.ids) : b.sibling ? text.sibling(id, b.sibling) : b.of ? text.childOf(b.of) : ''), h = size * 1.28;
+      const size = i ? base * .87 : base, label = b.lines ? id : (i ? '& ' : '') + text.name(id) + (i ? text.partner(id, b.ids) : ''), h = size * 1.28;
       w = Math.max(w, text.width(label, size, !i) + 24);
       const row = { id, label, size, lead: !i, own: !b.lines && b.own(id), top: y, h };
       y += h;
