@@ -91,11 +91,60 @@
     return c;
   }
 
+  /* Colours for the branches of a family (viewer.html), made from the palette: its
+     own second accent and highlight first, then the hues furthest from those in
+     use, all as strong and as bright as the palette's own colours. */
+  var BRANCHES = 9;
+
+  function toLch(hex) {   // OKLCH, where equal steps look equal
+    var c = toRgb(hex).map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    var l = Math.cbrt(0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]);
+    var m = Math.cbrt(0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]);
+    var s = Math.cbrt(0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2]);
+    var a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return { l: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, c: Math.hypot(a, b), h: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 };
+  }
+  function fromLch(L, C, H) {
+    var a = C * Math.cos(H * Math.PI / 180), b = C * Math.sin(H * Math.PI / 180);
+    var l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
+    var m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
+    var s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
+    return toHex([4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                  -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                  -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(function (v) {
+      v = Math.max(0, Math.min(1, v));
+      return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    }));
+  }
+  function branchColours(base) {
+    var dark = lum(base.bg) < 0.2;
+    var own = [base.secondary, base.accent, base.primary].map(toLch);
+    var coloured = own.filter(function (c) { return c.c > 0.03; });
+    var strength = coloured.reduce(function (n, c) { return n + c.c; }, 0) / (coloured.length || 1);
+    strength = Math.max(0.07, Math.min(0.13, strength || 0.1));
+    var used = coloured.map(function (c) { return c.h; });
+    var hues = own.slice(0, 2).filter(function (c) { return c.c > 0.03; }).map(function (c) { return c.h; });
+    var apart = function (h) { return Math.min.apply(null, [360].concat(used.map(function (u) { var d = Math.abs(h - u) % 360; return Math.min(d, 360 - d); }))); };
+    while (hues.length < BRANCHES) {
+      var best = 0;
+      for (var h = 0; h < 360; h += 4) if (apart(h) > apart(best)) best = h;
+      hues.push(best); used.push(best);
+    }
+    var text = [base.bg, base.fg, '#FFFFFF', '#111111'];
+    return hues.map(function (h, i) {
+      // Lighter and darker by turns, so that they differ by more than hue
+      var c = fromLch((dark ? 0.74 : 0.5) + [0, 0.035, -0.035][i % 3], strength, h);
+      c = readable(c, base.bg, base.fg, 3.5);
+      var on = text.find(function (t) { return contrast(t, c) >= 4.5; }) || (contrast('#FFFFFF', c) > contrast('#111111', c) ? '#FFFFFF' : '#111111');
+      return { c: c, on: on };
+    });
+  }
+
   function derive(base) {
     var dark = lum(base.bg) < 0.2;
     var darkest = lum(base.bg) < lum(base.fg) ? base.bg : base.fg;
     var onPrimary = contrast(base.bg, base.primary) >= contrast(base.fg, base.primary) ? base.bg : base.fg;
-    return {
+    var vars = {
       parchment: base.bg,
       ink: base.fg,
       forest: readable(base.primary, base.bg, base.fg, 4.5),
@@ -113,6 +162,22 @@
       'on-secondary': onColour(base.secondary, darkest),
       scheme: dark ? 'dark' : 'light'
     };
+    branchColours(base).forEach(function (b, i) {
+      vars['branch-' + (i + 1)] = b.c;
+      vars['on-branch-' + (i + 1)] = b.on;
+    });
+    return vars;
+  }
+
+  // The palette in use, exactly as the page has it
+  function current(s) {
+    var p = presetById(s.preset);
+    return Object.assign(derive(s.base), p && p.exact);
+  }
+  // The same palette for a white page
+  function onWhite(s) {
+    var b = s.base;
+    return derive(Object.assign({}, b, { bg: '#FFFFFF', fg: lum(b.fg) < lum(b.bg) ? b.fg : b.bg }));
   }
 
   /* ---------- state ---------- */
@@ -138,9 +203,7 @@
   var state = load();
 
   function apply(s) {
-    var vars = derive(s.base);
-    var p = presetById(s.preset);
-    if (p && p.exact) Object.assign(vars, p.exact);
+    var vars = current(s);
     var root = document.documentElement;
     Object.keys(vars).forEach(function (k) {
       if (k !== 'scheme') root.style.setProperty('--' + k, vars[k]);
@@ -393,5 +456,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  window.BFTTheme = { presets: PRESETS, get: function () { return derive(state.base); } };
+  window.BFTTheme = { presets: PRESETS, get: function () { return derive(state.base); },
+    colours: function (white) { return white ? onWhite(state) : current(state); } };
 })();
