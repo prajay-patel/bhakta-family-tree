@@ -97,9 +97,22 @@ function buildDate(day, month, year) {
   return year;
 }
 
-// One more spouse or child: a name and a birth year
+// ── Spouses and children ──
+// A row for each: name and birth year. A spouse's row also asks whether they
+// are still together, and once there are two spouses each child's row asks who
+// the other parent is. A list of children knows its list of spouses by this:
+const SPOUSES_OF = { selfChildList: 'selfSpouseList', childList: 'spouseList', addChildList: 'addSpouseList' };
+// Keep in step with MARRIAGE in the private repo's python/matching.py
+const TOGETHER = [
+  ['', 'Choose, if you know', 'ખબર હોય તો પસંદ કરો'],
+  ['married', 'Yes, married or together', 'હા, પરિણીત કે સાથે છે'],
+  ['widowed', 'Until one of them died', 'એકના અવસાન સુધી સાથે હતા'],
+  ['divorced', 'No, divorced or separated', 'ના, છૂટાછેડા થયા કે અલગ રહે છે'],
+  ['unmarried', 'No, and they never married', 'ના, અને લગ્ન થયાં નહોતાં'],
+];
+
 function appendDynRow(listId, rowId, nameField, dobField) {
-  const spouse = /spouse/i.test(nameField);
+  const spouse = !SPOUSES_OF[listId], list = document.getElementById(listId);
   const row = document.createElement('div');
   row.className = 'dyn-row'; row.id = rowId;
   row.innerHTML = `
@@ -107,8 +120,68 @@ function appendDynRow(listId, rowId, nameField, dobField) {
       <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Spouse name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : 'બાળકનું નામ'}"/></div>
     <div class="field-group"><label for="${rowId}-year" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label>
       <input type="number" id="${rowId}-year" name="${dobField}[]" min="1800" max="${thisYear}" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
-    <button type="button" class="btn-remove-rel" data-en-title="Remove" data-gu-title="કાઢી નાખો">✕</button>`;
-  row.querySelector('button').addEventListener('click', () => { row.remove(); document.getElementById(listId).dispatchEvent(new Event('input', { bubbles: true })); });
+    <button type="button" class="btn-remove-rel" data-en-title="Remove" data-gu-title="કાઢી નાખો">✕</button>`
+    + (spouse ? `
+    <div class="field-group dyn-more"><label for="${rowId}-together" data-en="Are they still together?" data-gu="હજુ સાથે છે?">Are they still together?</label>
+      <select id="${rowId}-together">${TOGETHER.map(([v, en, gu]) => `<option value="${v}" data-en="${en}" data-gu="${gu}">${en}</option>`).join('')}</select>
+      <span class="field-hint" hidden data-en="If they divorced or either married again, anyone viewing the tree sees “previous marriage”. Only family with the passphrase sees why it ended." data-gu="છૂટાછેડા થયા હોય કે બેમાંથી કોઈએ ફરી લગ્ન કર્યાં હોય, તો વૃક્ષ જોનારને ફક્ત “પહેલાંનું લગ્ન” દેખાય છે. કારણ ફક્ત પાસફ્રેઝ ધરાવતા કુટુંબીજનો જોઈ શકે છે."></span></div>` : `
+    <div class="field-group dyn-more" hidden><label for="${rowId}-other" data-en="Their other parent" data-gu="બાળકના બીજા માતા/પિતા">Their other parent</label>
+      <select id="${rowId}-other"></select></div>`);
+  row.querySelector('button').addEventListener('click', () => { row.remove(); refreshOtherParents(); list.dispatchEvent(new Event('input', { bubbles: true })); });
+  if (spouse) {
+    const [name] = row.querySelectorAll('input'), together = row.querySelector('select');
+    name.addEventListener('input', () => {
+      // A corrected spelling is still the same person
+      const was = row.dataset.was, now = name.value.trim();
+      row.dataset.was = now;
+      refreshOtherParents(was && now ? { [was]: now } : {});
+    });
+    together.addEventListener('change', () => showTogetherHint(row));
+  }
+  list.appendChild(row);
+  refreshOtherParents();
   SiteLang.apply(row);
-  document.getElementById(listId).appendChild(row);
+  return row;
+}
+
+function showTogetherHint(row) {
+  row.querySelector('.field-hint').hidden = ['', 'married'].includes(row.querySelector('select').value);
+}
+
+// The spouses typed so far are the choices for each child's other parent
+function refreshOtherParents(renamed = {}) {
+  Object.entries(SPOUSES_OF).forEach(([kids, spouses]) => {
+    const rows = document.querySelectorAll(`#${kids} .dyn-row`);
+    if (!rows.length) return;
+    const names = [...new Set([...document.querySelectorAll(`#${spouses} input[type=text]`)].map(el => el.value.trim()).filter(Boolean))];
+    rows.forEach(row => {
+      const sel = row.querySelector('select'), chosen = renamed[sel.value] || sel.value;
+      const none = document.createElement('option');
+      none.value = '';
+      L(none, 'Choose, if you know', 'ખબર હોય તો પસંદ કરો');
+      sel.replaceChildren(none, ...names.map(n => new Option(n, n)));
+      sel.value = names.includes(chosen) ? chosen : '';
+      sel.parentNode.hidden = names.length < 2;
+      if (row.dataset.known) row.hidden = names.length < 2;      // on the tree already: only this is asked
+    });
+  });
+}
+
+// { name, dob } with status (spouses) or parent (children), when given
+function collectDynRows(listId) {
+  const detail = SPOUSES_OF[listId] ? 'parent' : 'status';
+  return [...document.querySelectorAll(`#${listId} .dyn-row`)].map(row => {
+    const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value;
+    return { name: name || null, dob: year || null, ...(more ? { [detail]: more } : {}) };
+  }).filter(x => x.name || x.dob);
+}
+
+function fillDynRow(row, { name, dob, status, parent }) {
+  const [nameEl, yearEl] = row.querySelectorAll('input'), sel = row.querySelector('select');
+  nameEl.value = row.dataset.was = name || '';
+  yearEl.value = dob || '';
+  refreshOtherParents();
+  sel.value = status || parent || '';
+  if (sel.selectedIndex < 0) sel.value = '';
+  if (row.querySelector('.field-hint')) showTogetherHint(row);
 }

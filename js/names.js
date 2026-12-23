@@ -179,7 +179,7 @@ const PersonName = (() => {
       const s = e.source || e.from, t = e.target || e.to;
       if (e.type === 'child_of')  { add(s, 'parent', t); add(t, 'child', s); }
       if (e.type === 'parent_of') { add(s, 'child', t);  add(t, 'parent', s); }
-      if (e.type === 'spouse_of') { add(s, 'spouse', t); add(t, 'spouse', s); }
+      if (e.type === 'spouse_of' && !e.previous) { add(s, 'spouse', t); add(t, 'spouse', s); }
     });
   }
 

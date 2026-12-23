@@ -34,14 +34,15 @@ const LARGEST = 13;
  *   cut   = [{ unit, x, y }] — couples whose children are on another page
  */
 function branchChart(index, unit, { side = true, depth = Infinity, gap = 44 } = {}) {
-  const { unitOf, parents } = index;
+  const { unitOf, parents, partners, ended } = index;
   const cells = [], lines = [], cut = [], heights = [];
   const boxes = new Map();
 
   const box = u => {
     if (boxes.has(u)) return boxes.get(u);
     let who = [...u.members.filter(id => id !== u.main), ...u.others];
-    if (u.main) who = who.length > 1 ? [who[0], u.main, ...who.slice(1)] : [u.main, ...who];
+    if (u.main) who = [u.main, ...who];
+    if (who.length > 2) who = besidePartners(who, who.flatMap(a => [...partners.get(a)].map(b => [a, b])));
     const groups = new Map();
     u.kids.forEach(k => {
       const ps = parents.get(k).filter(p => who.includes(p)).sort((a, b) => who.indexOf(a) - who.indexOf(b));
@@ -50,16 +51,18 @@ function branchChart(index, unit, { side = true, depth = Infinity, gap = 44 } = 
       groups.get(key).kids.push(k);
     });
     // One above the other can't show that a child is only one partner's
-    const beside = side || who.length > 2 || u.others.length > 0 || [...groups.values()].some(g => g.ps.length < who.length);
+    const beside = side || who.length > 2 || u.others.length > 0 || (who.length === 2 && ended(who[0], who[1])) || [...groups.values()].some(g => g.ps.length < who.length);
     const w = who.length ? (beside ? who.length * (CELL_W + CELL_GAP) - CELL_GAP : CELL_W) : 1;
     const left = i => (beside ? i * (CELL_W + CELL_GAP) : 0) - w / 2;
     groups.forEach(g => {
       const at = g.ps.map(p => who.indexOf(p));
       const near = at.length > 1 && at[1] === at[0] + 1;
-      g.x = !beside || !at.length ? 0 : near ? left(at[1]) - CELL_GAP / 2 : left(at[at.length - 1]) + CELL_W / 2;
+      g.x = !beside || !at.length ? 0 : near ? left(at[1]) - CELL_GAP / 2 : left(who.indexOf(g.ps.reduce((a, b) => (partners.get(b).size <= partners.get(a).size ? b : a)))) + CELL_W / 2;   // under the one with no other marriage
       g.mid = beside && near;   // from the line between the two
     });
-    const b = { who, beside, w, left, groups: [...groups.values()].sort((p, q) => p.x - q.x), h: who.length ? (beside ? 1 : who.length) * CELL_H : 0 };
+    // The line from the parents above goes to the one whose parents they are
+    const top = who.length > 2 ? left(who.indexOf(u.main)) + CELL_W / 2 : 0;
+    const b = { who, beside, w, left, top, groups: [...groups.values()].sort((p, q) => p.x - q.x), h: who.length ? (beside ? 1 : who.length) * CELL_H : 0 };
     boxes.set(u, b);
     return b;
   };
@@ -99,21 +102,39 @@ function branchChart(index, unit, { side = true, depth = Infinity, gap = 44 } = 
     b.who.forEach((id, i) => {
       const cx = x + b.left(i), cy = b.beside ? y : y + i * CELL_H;
       cells.push({ id, x: cx, y: cy, mate: id !== u.main && level + (u === unit ? 0 : 1) > 0, unit: u, away: unitOf.get(id) !== u });
-      if (b.beside && i) lines.push(`M${cx - CELL_GAP},${y + CELL_H / 2 - 1.5}h${CELL_GAP}m${-CELL_GAP},3h${CELL_GAP}`);
     });
+    // A double line for a marriage, with a stroke through it once it has ended.
+    // Past someone standing in between, it goes over the top.
+    let over = 0;
+    if (b.beside) b.who.forEach((id, i) => b.who.slice(0, i).forEach((mate, j) => {
+      if (!partners.get(id).has(mate)) return;
+      const from = x + b.left(j), to = x + b.left(i), mid = y + CELL_H / 2;
+      const stroke = (sx, sy) => { if (ended(id, mate)) lines.push(`M${sx - 2.5},${sy + 6}l5,-12`); };
+      if (j === i - 1) { lines.push(`M${to - CELL_GAP},${mid - 1.5}h${CELL_GAP}m${-CELL_GAP},3h${CELL_GAP}`); stroke(to - CELL_GAP / 2, mid); return; }
+      const hub = partners.get(mate).size > partners.get(id).size;     // who had more marriages: `mate`, on the left?
+      const h = 6 + 7 * over++, a = from + CELL_W * (hub ? .75 : .5), z = to + CELL_W * (hub ? .5 : .25);
+      lines.push(`M${a},${y}v${-h}H${z}v${h}M${a - 3},${y}v${-h - 3}H${z + 3}v${h + 3}`);
+      stroke((a + z) / 2, y - h - 1.5);
+    }));
     if (!u.kids.length) return;
     if (level >= depth) { cut.push({ unit: u, x, y: y + b.h }); return; }
     const next = rowY[level + 1], room = next - (y + b.h);
+    const spans = b.groups.map(g => {
+      const kids = g.kids.map(k => x + shift.get(k) + box(unitOf.get(k)).top), all = b.who.length ? [...kids, x + g.x] : kids;
+      return { left: Math.min(...all), right: Math.max(...all), from: b.who.length ? x + g.x : null, kids };
+    });
+    const n = Math.max(...barLanes(spans).map(s => s.lane)) + 1;
     b.groups.forEach((g, i) => {
+      const { lane, kids: tops } = spans[i];
       const xs = g.kids.map(k => x + shift.get(k));
-      const from = x + g.x, n = b.groups.length;
-      const bar = b.who.length ? next - Math.min(room * .45, 26) - (n - 1 - i) * 7 : next - 14;
+      const from = x + g.x;
+      const bar = b.who.length ? next - Math.min(room * .45, 26) - (n - 1 - lane) * 7 : next - 14;
       const start = g.mid ? y + CELL_H / 2 + 1.5 : y + b.h;
-      const ends = b.who.length ? xs.concat(from) : xs;
+      const ends = b.who.length ? tops.concat(from) : tops;
       if (b.who.length) lines.push(`M${from},${start}V${bar}`);
       lines.push(`M${Math.min(...ends)},${bar}H${Math.max(...ends)}`);
       g.kids.forEach((k, j) => {
-        lines.push(`M${xs[j]},${bar}V${next}`);
+        lines.push(`M${tops[j]},${bar}V${next}`);
         place(unitOf.get(k), x + shift.get(k), level + 1);
       });
     });
@@ -255,4 +276,5 @@ function printCell(x, y, w, h, { name, under, stub }, mate) {
     + (under ? printText(x + w / 2, y + h * .74, under, { size: size(under, 9.2), colour: PRINT.soft }) : '');
 }
 
+if (typeof module !== 'undefined' && typeof besidePartners === 'undefined') Object.assign(globalThis, require('./families.js'));
 if (typeof module !== 'undefined') module.exports = { PAPERS, branchChart, planPages, pageSVG, printCell, printText, NAME_PT };

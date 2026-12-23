@@ -36,7 +36,7 @@ const Draft = (() => {
     const fields = {}, lists = {};
     controls().forEach(el => { const v = el.type === 'checkbox' ? el.checked : el.value; if (v) fields[el.id] = v; });
     Object.keys(LISTS).forEach(id => {
-      lists[id] = [...document.getElementById(id).children].map(row => [...row.querySelectorAll('input')].map(i => i.value));
+      lists[id] = [...document.getElementById(id).children].map(row => [...row.querySelectorAll('input, select')].map(i => i.value));
     });
     try {
       localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), step, session, relKey: selectedRelKey, fields, lists }));
@@ -58,7 +58,8 @@ const Draft = (() => {
       .forEach(([box, part]) => toggleHide(part, document.getElementById(box).checked));
     Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(values => {
       add();
-      document.getElementById(id).lastElementChild.querySelectorAll('input').forEach((el, i) => { el.value = values[i] || ''; });
+      const [name, dob, more] = values;
+      fillDynRow(document.getElementById(id).lastElementChild, { name, dob, status: more });
     }));
     ['s', 'p'].forEach(prefix => NameGuField.set(prefix, d.fields[prefix + 'NameGu'] || ''));
     selectedRelKey = d.relKey;

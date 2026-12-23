@@ -216,17 +216,7 @@ function addSelfChild() {
 }
 
 function collectSelfRecord() {
-  const spouses = Array.from(document.querySelectorAll('[name="selfSpouseName[]"]'))
-    .map((el, i) => ({
-      name: el.value.trim() || null,
-      dob:  document.querySelectorAll('[name="selfSpouseDOB[]"]')[i]?.value.trim() || null,
-    })).filter(s => s.name || s.dob);
-
-  const children = Array.from(document.querySelectorAll('[name="selfChildName[]"]'))
-    .map((el, i) => ({
-      name: el.value.trim() || null,
-      dob:  document.querySelectorAll('[name="selfChildDOB[]"]')[i]?.value.trim() || null,
-    })).filter(c => c.name || c.dob);
+  const spouses = collectDynRows('selfSpouseList'), children = collectDynRows('selfChildList');
 
   return {
     firstName:        v('sFirst')          || session.subject.firstName || null,
@@ -593,7 +583,7 @@ function buildFullGrid() {
     if (group.subtitle) {
       const sub = document.createElement('span');
       sub.className = 'rel-group-sub';
-      sub.textContent = group.subtitle;
+      if (group.subtitleGu) L(sub, group.subtitle, group.subtitleGu); else sub.textContent = group.subtitle;
       head.append(sub);
     }
     wrap.appendChild(head);
@@ -692,7 +682,12 @@ function buildPersonSummary() {
     line.append(label, value);
     box.append(line);
   };
-  const names = field => [...document.querySelectorAll(`[name="${field}[]"]`)].map(el => el.value.trim()).filter(Boolean).join(', ');
+  const listed = listId => collectDynRows(listId).filter(x => x.name).map(x => {
+    const [, en, gu] = TOGETHER.find(([v]) => v && v !== 'married' && v === x.status) || [];
+    const more = en ? { widowed: t('until one of them died', gu), divorced: t('divorced or separated', 'છૂટાછેડા કે અલગ'), unmarried: t('never married', 'લગ્ન નહોતાં થયાં') }[x.status]
+      : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
+    return x.name + (more ? ` (${more})` : '');
+  }).join(', ');
   const parent = (who, maiden) => {
     const name = [v(`${who}First`), v(`${who}Last`)].filter(Boolean).join(' ');
     if (!name) return '';
@@ -716,18 +711,13 @@ function buildPersonSummary() {
   add('Gotra', 'ગોત્ર', v('pGotra'));
   add('Father', 'પિતા', parent('father'));
   add('Mother', 'માતા', parent('mother', v('motherMaiden')));
-  add('Spouse(s)', 'જીવનસાથી', names('spouseName'));
-  add('Children', 'બાળકો', names('childName'));
+  add('Spouse(s)', 'જીવનસાથી', listed('spouseList'));
+  add('Children', 'બાળકો', listed('childList'));
 }
 
 // ── Collect & save relative ───────────────────────────────────
 function collectPerson() {
-  const spouses  = Array.from(document.querySelectorAll('[name="spouseName[]"]'))
-    .map((el, i) => ({ name: el.value.trim()||null, dob: document.querySelectorAll('[name="spouseDOB[]"]')[i]?.value.trim()||null }))
-    .filter(s => s.name || s.dob);
-  const children = Array.from(document.querySelectorAll('[name="childName[]"]'))
-    .map((el, i) => ({ name: el.value.trim()||null, dob: document.querySelectorAll('[name="childDOB[]"]')[i]?.value.trim()||null }))
-    .filter(c => c.name || c.dob);
+  const spouses = collectDynRows('spouseList'), children = collectDynRows('childList');
   const rel = RELATION_MAP[selectedRelKey];
   return {
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
@@ -783,8 +773,8 @@ function prefillPersonForm(p) {
     set('dodYear', pts.pop()); set('dodMonth', pts.pop()); set('dodDay', pts.pop());
   }
   if (p.relationKey) selectedRelKey = p.relationKey;
-  p.spouses?.forEach(s => { spouseCount++; const id=`sp-${spouseCount}`; appendDynRow('spouseList',id,'spouseName','spouseDOB'); const r=document.getElementById(id); if(r){r.querySelector('[name="spouseName[]"]').value=s.name||'';r.querySelector('[name="spouseDOB[]"]').value=s.dob||'';} });
-  p.children?.forEach(c => { childCount++;  const id=`ch-${childCount}`;  appendDynRow('childList', id,'childName','childDOB');   const r=document.getElementById(id); if(r){r.querySelector('[name="childName[]"]').value=c.name||'';r.querySelector('[name="childDOB[]"]').value=c.dob||'';} });
+  p.spouses?.forEach(s => { addSpouse(); fillDynRow(document.getElementById('spouseList').lastElementChild, s); });
+  p.children?.forEach(c => { addChild(); fillDynRow(document.getElementById('childList').lastElementChild, c); });
 }
 
 function savePerson() {

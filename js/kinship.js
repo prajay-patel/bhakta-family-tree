@@ -7,6 +7,7 @@
  *                   with the Gujarati term where genders and side are known
  *   2. by marriage — spouse, spouse of a blood relative (Kaki, Mami, Bhabhi, Das…),
  *                   or a blood relative of a spouse (Sasra, Nanand, Salo…)
+ *      or step-family: a parent's husband or wife, and their children
  *   3. otherwise  — any chain of family links between them
  *   4. or not at all (separate branches of the tree)
  *
@@ -18,12 +19,15 @@ function buildKinGraph(nodes, edges) {
   const parents = new Map(), children = new Map(), spouses = new Map(), siblings = new Map();
   const add = (m, a, b) => { if (!m.has(a)) m.set(a, new Set()); m.get(a).add(b); };
   const ids = new Set(nodes.map(n => n.id));
+  const unnamed = new Set(nodes.filter(n => n.unnamed).map(n => n.id));     // "Asha's mother": could be anyone
+  const halves = new Map(), previous = new Map();
   edges.forEach(e => {
     const s = e.source || e.from, t = e.target || e.to, type = e.type || '';
     if (!ids.has(s) || !ids.has(t) || s === t) return;
     if (type.includes('parent_of')) { add(parents, t, s); add(children, s, t); }
     else if (type.includes('child_of')) { add(parents, s, t); add(children, t, s); }
-    else if (type.includes('spouse')) { add(spouses, s, t); add(spouses, t, s); }
+    else if (type.includes('spouse')) { add(spouses, s, t); add(spouses, t, s); if (e.previous) { add(previous, s, t); add(previous, t, s); } }
+    else if (type === 'half_of') { add(halves, s, t); add(halves, t, s); }
     else if (type.includes('sibling')) { add(siblings, s, t); add(siblings, t, s); }
   });
   // Siblings recorded only as "sibling_of" (no shared parent in the tree) get
@@ -43,7 +47,21 @@ function buildKinGraph(nodes, edges) {
     const v = `~sib~${start}`;
     group.forEach(x => { add(parents, x, v); add(children, v, x); });
   });
-  return { parents, children, spouses, siblings };
+  return { parents, children, spouses, siblings, halves, previous, unnamed };
+}
+// A marriage that has ended, when one of them has married again or they divorced
+const isPrevious = (kg, a, b) => (kg.previous.get(a) || new Set()).has(b);
+
+// Half-brothers and half-sisters: they share a parent, and each has another
+// parent the other doesn't. While one of those isn't known, they count as full
+// brothers and sisters unless the form said otherwise.
+function areHalfSiblings(kg, a, b) {
+  if ((kg.halves.get(a) || new Set()).has(b)) return true;
+  const pa = [...(kg.parents.get(a) || [])], pb = [...(kg.parents.get(b) || [])];
+  const shared = pa.filter(p => pb.includes(p));
+  if (!shared.length || shared.some(isVirtual)) return false;
+  const others = ps => ps.filter(p => !shared.includes(p) && !isVirtual(p) && !kg.unnamed.has(p));
+  return others(pa).length > 0 && others(pb).length > 0;
 }
 const isVirtual = id => typeof id === 'string' && id.startsWith('~sib~');
 
@@ -79,6 +97,7 @@ function bloodRelation(kg, a, b) {
   const up = upPath(A, best.id);                 // a … ca
   const down = upPath(B, best.id).reverse();      // ca … b
   return { dA: best.dA, dB: best.dB, ca: best.id, commonAncestors: cas.filter(x => !isVirtual(x)),
+           half: best.dA > 0 && best.dB > 0 && areHalfSiblings(kg, up[up.length - 2], down[1]),
            chain: up.concat(down.slice(1)) };      // a … ca … b
 }
 
@@ -170,7 +189,15 @@ function cousinTitle(side, bp, gB) {
 }
 
 // B is married to A's blood relative R (whose relationship to A is relR)
-function spouseOfLabel(relR, gB) {
+// ended = that marriage is over; step = R is A's parent and B isn't A's other parent
+function spouseOfLabel(relR, gB, ended, step) {
+  const word = pick(gB, 'husband', 'wife', 'spouse');
+  if (ended) return { en: `${relR.en}'s previous ${word}`, gu: null, guShort: null };
+  if (/^(father|mother|parent)$/.test(relR.base)) {
+    if (!step) return { en: `${relR.en}'s ${word}`, gu: null, guShort: null };
+    const t = pick(gB, plain('Savka pita', 'સાવકા પિતા'), plain('Savki maa', 'સાવકી મા'));
+    return { en: pick(gB, 'step-father', 'step-mother', 'step-parent'), gu: t ? t.gu : null, guShort: t ? t.guShort : null };
+  }
   const map = {
     'uncle': pick(gB, 'uncle by marriage', 'aunt by marriage', 'aunt or uncle by marriage'),
     'aunt': pick(gB, 'uncle by marriage', 'aunt by marriage', 'aunt or uncle by marriage'),
@@ -178,8 +205,6 @@ function spouseOfLabel(relR, gB) {
     'sister': pick(gB, 'brother-in-law', 'sister-in-law', 'sibling-in-law'),
     'son': pick(gB, 'son-in-law', 'daughter-in-law', 'child-in-law'),
     'daughter': pick(gB, 'son-in-law', 'daughter-in-law', 'child-in-law'),
-    'father': pick(gB, 'step-father', 'step-mother', 'step-parent'),
-    'mother': pick(gB, 'step-father', 'step-mother', 'step-parent'),
   };
   // Title of R's spouse, by R's title. A cousin brother's wife is Bhabhi and a
   // cousin sister's husband is Das, just as for a real brother or sister.
@@ -189,23 +214,29 @@ function spouseOfLabel(relR, gB) {
   if (spouseTitle[relR.key]) t = title(spouseTitle[relR.key]);
   else if (relR.key === 'son') t = plain('Vahu', 'વહુ');
   else if (relR.key === 'daughter') t = plain('Jamai', 'જમાઈ');
-  let en = map[relR.en];
+  let en = map[relR.base];
   if (!en && /^cousin/.test(relR.key || '')) en = pick(gB, "cousin's husband", "cousin's wife", "cousin's spouse");
   return { en: en || `${relR.en}'s ${pick(gB, 'husband', 'wife', 'spouse')}`, gu: t ? t.gu : null, guShort: t ? t.guShort : null };
 }
 
 // B is a blood relative (relB) of A's spouse S
-function spousesRelLabel(relB, gB, gS) {
+// ended = that marriage is over; step = B is S's child, with another parent who isn't A
+function spousesRelLabel(relB, gB, gS, ended, step) {
+  if (ended) return { en: `previous ${pick(gS, 'husband', 'wife', 'spouse')}'s ${relB.en}`, gu: null, guShort: null };
+  if (step) {
+    const t = pick(gB, plain('Savko dikro', 'સાવકો દીકરો'), plain('Savki dikri', 'સાવકી દીકરી'));
+    return { en: pick(gB, 'step-son', 'step-daughter', 'step-child'), gu: t ? t.gu : null, guShort: t ? t.guShort : null };
+  }
   const inlaw = { 'father': 'father-in-law', 'mother': 'mother-in-law', 'parent': 'parent-in-law',
                   'brother': 'brother-in-law', 'sister': 'sister-in-law', 'sibling': 'sibling-in-law' };
   let gu = null;
-  if (relB.en === 'father') gu = 'Sasra (સસરા)';
-  else if (relB.en === 'mother') gu = 'Sasu (સાસુ)';
-  else if (relB.en === 'brother') gu = gS === 'm' ? 'Diyar / Jeth (દિયર / જેઠ)' : gS === 'f' ? 'Salo (સાળો)' : null;
-  else if (relB.en === 'sister') gu = gS === 'm' ? 'Nanand (નણંદ)' : gS === 'f' ? 'Sali (સાળી)' : null;
+  if (relB.base === 'father') gu = 'Sasra (સસરા)';
+  else if (relB.base === 'mother') gu = 'Sasu (સાસુ)';
+  else if (relB.base === 'brother') gu = gS === 'm' ? 'Diyar / Jeth (દિયર / જેઠ)' : gS === 'f' ? 'Salo (સાળો)' : null;
+  else if (relB.base === 'sister') gu = gS === 'm' ? 'Nanand (નણંદ)' : gS === 'f' ? 'Sali (સાળી)' : null;
   const spouse = pick(gS, 'husband', 'wife', 'spouse');
   const m = gu && gu.match(/\(([^)]*)\)/);
-  return { en: inlaw[relB.en] || `${spouse}'s ${relB.en}`, gu, guShort: m ? m[1] : null };
+  return { en: inlaw[relB.base] || `${spouse}'s ${relB.en}`, gu, guShort: m ? m[1] : null };
 }
 
 // ── Main entry ────────────────────────────────────────────────
@@ -227,8 +258,22 @@ function findRelationship(kg, nodeMap, a, b) {
                   link: r.dA === 0 ? g(r.chain[1]) : r.dA === 1 ? g(r.chain[2]) : null,
                   bParent: r.dB >= 1 ? g(r.chain[r.chain.length - 2]) : null };
     if (isVirtual(r.chain[1])) ctx.side = null;
-    return Object.assign(r, bloodLabel(r.dA, r.dB, g(y), ctx), { chain: c });
+    const l = bloodLabel(r.dA, r.dB, g(y), ctx);
+    l.base = l.en;       // 'brother', also for a half-brother: his wife is a sister-in-law all the same
+    if (r.half) {
+      l.en = `half${/cousin/.test(l.en) ? ' ' : '-'}${l.en}`;
+      if (r.dA === 1 && r.dB === 1) {
+        const t = pick(g(y), plain('Savko bhai', 'સાવકો ભાઈ'), plain('Savki bhen', 'સાવકી બહેન'));
+        if (t) { l.gu = t.gu; l.guShort = t.guShort; }
+      }
+    }
+    return Object.assign(r, l, { chain: c });
   };
+  // A husband or wife who has died is still Kaka or Kaki. After a divorce, or when nobody said, they aren't.
+  const over = (x, y) => isPrevious(kg, x, y) && ((nodeMap[x].partners || {})[y] !== undefined
+    ? nodeMap[x].partners[y] !== 'widowed' : [x, y].every(id => nodeMap[id].is_living !== false));
+  // Someone's parent besides `known`, when it isn't `not`
+  const hasOtherParent = (id, known, not) => [...(kg.parents.get(id) || [])].some(p => p !== known && p !== not && !isVirtual(p) && !kg.unnamed.has(p));
 
   const direct = blood(a, b);
   if (direct) return { kind: 'blood', en: direct.en, gu: direct.gu, guShort: direct.guShort, chain: direct.chain,
@@ -237,18 +282,29 @@ function findRelationship(kg, nodeMap, a, b) {
   // By marriage
   if ((kg.spouses.get(a) || new Set()).has(b)) {
     const gB = g(b);
+    if (isPrevious(kg, a, b)) return { kind: 'marriage', en: pick(gB, 'previous husband', 'previous wife', 'previous spouse'),
+             gu: pick(gB, 'Pahela na pati (પહેલાંના પતિ)', 'Pahela ni patni (પહેલાંની પત્ની)'), guShort: pick(gB, 'પહેલાંના પતિ', 'પહેલાંની પત્ની'),
+             chain: [a, b], steps: describe(kg, nodeMap, [a, b]) };
     return { kind: 'marriage', en: pick(gB, 'husband', 'wife', 'spouse'), gu: pick(gB, 'Pati (પતિ)', 'Patni (પત્ની)'), guShort: pick(gB, 'પતિ', 'પત્ની'),
              chain: [a, b], steps: describe(kg, nodeMap, [a, b]) };
   }
   const options = [];
   (kg.spouses.get(b) || []).forEach(s => {           // B married into A's family
     const r = blood(a, s);
-    if (r) { const l = spouseOfLabel(r, g(b)); options.push({ cost: r.dA + r.dB + 1, en: l.en, gu: l.gu, guShort: l.guShort, chain: r.chain.concat(b) }); }
+    const parent = r && r.dA === 1 && r.dB === 0;
+    if (r) { const l = spouseOfLabel(r, g(b), parent ? isPrevious(kg, s, b) : over(s, b), parent && hasOtherParent(a, s, b)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, s, b) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, chain: r.chain.concat(b) }); }
   });
   (kg.spouses.get(a) || []).forEach(s => {           // B is in A's spouse's family
     const r = blood(s, b);
-    if (r) { const l = spousesRelLabel(r, g(b), g(s)); options.push({ cost: r.dA + r.dB + 1, en: l.en, gu: l.gu, guShort: l.guShort, chain: [a].concat(r.chain) }); }
+    const child = r && r.dA === 0 && r.dB === 1;
+    if (r) { const l = spousesRelLabel(r, g(b), g(s), child ? isPrevious(kg, a, s) : over(a, s), child && hasOtherParent(b, s, a)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, a, s) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, chain: [a].concat(r.chain) }); }
   });
+  (kg.parents.get(a) || []).forEach(p => (kg.spouses.get(p) || []).forEach(s => {     // their parents are married to each other
+    if (isPrevious(kg, p, s) || !(kg.parents.get(b) || new Set()).has(s)) return;
+    if (!hasOtherParent(a, p, s) || !hasOtherParent(b, s, p)) return;
+    const t = pick(g(b), plain('Savko bhai', 'સાવકો ભાઈ'), plain('Savki bhen', 'સાવકી બહેન'));
+    options.push({ cost: 3, en: pick(g(b), 'step-brother', 'step-sister', 'step-sibling'), gu: t ? t.gu : null, guShort: t ? t.guShort : null, chain: [a, p, s, b] });
+  }));
   if (options.length) {
     const o = options.sort((x, y) => x.cost - y.cost)[0];
     return { kind: 'marriage', en: o.en, gu: o.gu, guShort: o.guShort, chain: o.chain, steps: describe(kg, nodeMap, o.chain) };
@@ -285,7 +341,7 @@ function describe(kg, nodeMap, chain) {
     let rel;
     if (has(kg.parents, x, y)) rel = pick(gy, 'father', 'mother', 'parent');
     else if (has(kg.children, x, y)) rel = pick(gy, 'son', 'daughter', 'child');
-    else if (has(kg.spouses, x, y)) rel = pick(gy, 'husband', 'wife', 'spouse');
+    else if (has(kg.spouses, x, y)) rel = (isPrevious(kg, x, y) ? 'previous ' : '') + pick(gy, 'husband', 'wife', 'spouse');
     else rel = pick(gy, 'brother', 'sister', 'sibling');   // via a shared or stand-in parent
     steps.push({ from: x, to: y, rel });
   }
@@ -409,4 +465,4 @@ function generationsAround(kg, rootId, n) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { buildKinGraph, findRelationship, bloodLabel, familySides, generationsAround };
+if (typeof module !== 'undefined') module.exports = { buildKinGraph, areHalfSiblings, isPrevious, findRelationship, bloodLabel, familySides, generationsAround };
