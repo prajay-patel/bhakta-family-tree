@@ -190,7 +190,7 @@ const LEUVA_VILLAGES = [
 
   // ── O ──
   { name: 'Orgam',           aliases: [],                           district: 'Valsad'  },
-  { name: 'Orna',            aliases: [],                           district: 'Navsari' },
+  { name: 'Orna',            aliases: [],                           district: 'Surat'   },
 
   // ── P ──
   { name: 'Padaria',         aliases: [],                           district: 'Surat'   },
