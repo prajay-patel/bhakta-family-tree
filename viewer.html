@@ -1206,6 +1206,7 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
       return { id, k: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : centre + 0.5 + i * 0.01 };
     });
     grp.members = besidePartners(keyed.sort((a, b) => a.k - b.k).map(m => m.id), grp.couples);
+    if (!grp.members.some(id => Number.isFinite(own[id])) && !chosenChildren(grp.members) && youngerMarriageFirst(grp.members, parentsOf)) grp.members.reverse();
   });
 
   if (!hasShared) sortByMarriage(parentsOf);
@@ -1217,16 +1218,17 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
 
   const slot = (grp, id) => memberOffset(grp, grp.members.indexOf(id));
   layoutGroups.forEach(grp => { grp.trunkX = grp.home = undefined; });
+  const sideOf = (grp, parents) => {
+    const i = grp.members.findIndex(id => (parentsOf[id] || []).includes(parents.key));
+    return i - (grp.members.length - 1) / 2;
+  };
+  const older = olderFirst(parentKeys);
   if (layoutStacked) {
     const order = layoutArranged ? Object.assign({}, sharedLayout.order, loadManualOrder()) : {};
-    const sideOf = (grp, parents) => {
-      const i = grp.members.findIndex(id => (parentsOf[id] || []).includes(parents.key));
-      return i - (grp.members.length - 1) / 2;
-    };
     // A large tree takes a second or more, so coming back to the same people uses the same places
-    const same = JSON.stringify([layoutGroups.map(grp => grp.members), order, saved, NODE_W, posterAspect]);
+    const same = JSON.stringify([layoutGroups.map(grp => grp.members), order, saved, older, NODE_W, posterAspect]);
     const places = remember(stackedBefore, same, () => {
-      stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved), sideOf, GROUP_GAP, ROW_STEP, posterAspect || PAGE_ASPECT);
+      stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, order, saved, own), sideOf, GROUP_GAP, ROW_STEP, posterAspect || PAGE_ASPECT, { older });
       return layoutGroups.map(({ x, row, trunkX, home, turned }) => ({ x, row, trunkX, home, turned }));
     });
     layoutGroups.forEach((grp, i) => Object.assign(grp, places[i]));
@@ -1239,6 +1241,8 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
       grp.want = at.length ? at.reduce((a, b) => a + b, 0) / at.length : grp.autoX;
     });
     spreadRows(layoutGroups, {}, GROUP_GAP);
+    const at = Object.fromEntries(layoutGroups.map(grp => [grp.key, grp.x]));
+    if (!Object.keys(own).length && older.some(([a, b]) => at[a] > at[b])) layOutByAge(parentKeys, sideOf, older);
   }
 
   // ── 3. Expand each couple back into individual people ──
@@ -1332,9 +1336,27 @@ function marriageOf(grp, home = grp.home && layoutGroups.find(g => g.key === grp
   return at.length ? at.reduce((a, b) => a + b, 0) / at.length : null;
 }
 
+// Someone who married more than once has the children of each marriage on that
+// partner's side. Whether the oldest child, where birth years are known, would be
+// further left with the partners the other way round. Partners whose own parents
+// are shown stay on the side nearest to them.
+function youngerMarriageFirst(members, parentsOf) {
+  if (members.length < 3 || members.filter(id => parentsOf[id]).length > 1) return false;
+  const kids = [...new Set(members.flatMap(id => [...(kinGraph.children.get(id) || [])]))].filter(k => groupOf[k] && birthYearOf(nodeMap[k]));
+  if (!kids.length) return false;
+  const eldest = kids.reduce((a, b) => (birthYearOf(nodeMap[b]) < birthYearOf(nodeMap[a]) ? b : a));
+  const at = k => { const ps = members.map((id, i) => i).filter(i => kinGraph.parents.get(k).has(members[i])); return ps.reduce((a, b) => a + b, 0) / ps.length; };
+  return kids.some(k => at(k) < at(eldest)) && at(eldest) > (members.length - 1) / 2;
+}
+
+// Whether someone chose the order of a couple's children
+const chosenChildren = members => layoutArranged && orderChosen(members.flatMap(id => [...(kinGraph.children.get(id) || [])]));
+
 // Brothers and sisters, left to right: as arranged, else as saved when each
-// generation was one row, then anyone new. Birth order when that's all there is.
-function siblingOrder(list, order, saved) {
+// generation was one row, then anyone new. Unless this visitor dragged one of
+// them (own = their places) or an order was chosen, those with a birth year then
+// go oldest to youngest, and the others keep their places.
+function siblingOrder(list, order, saved, own = {}) {
   // A partner's number is their place in their own parents' family
   const ofHome = grp => { const own = grp.home ? bloodOf(grp) : []; return own.length ? own : grp.members; };
   const mean = (grp, from) => {
@@ -1344,12 +1366,41 @@ function siblingOrder(list, order, saved) {
   const from = list.some(g => mean(g, order) !== null) ? order : saved;
   const placed = list.filter(g => mean(g, from) !== null).sort((a, b) => mean(a, from) - mean(b, from));
   const rest = list.filter(g => mean(g, from) === null);
-  const born = g => birthYearOf(nodeMap[g.members.find(id => (kinGraph.parents.get(id) || new Set()).size) || g.members[0]]);
-  const allBorn = rest.every(born);
-  if (allBorn) rest.sort((a, b) => born(a) - born(b));
+  const born = g => birthYearOf(nodeMap[(g.home && bloodOf(g)[0]) || g.members.find(id => (kinGraph.parents.get(id) || new Set()).size) || g.members[0]]);
   const all = placed.concat(rest), byMarriage = from !== order && all.some(g => marriageOf(g) !== null);
   if (byMarriage) all.sort((a, b) => (marriageOf(a) ?? 0) - (marriageOf(b) ?? 0));
-  return Object.assign(all, { fixed: from === order, keepOrder: byMarriage || from === order || !rest.length || (!placed.length && allBorn) });
+  const chosen = from === order || list.some(g => g.members.some(id => Number.isFinite(own[id])));
+  const byAge = !chosen && all.filter(born).length > 1 ? l => oldestFirst(l, born, g => marriageOf(g) ?? 0) : null;
+  return Object.assign(byAge ? byAge(all) : all, { byAge, fixed: from === order, keepOrder: byMarriage || from === order || !rest.length || !!byAge });
+}
+
+// Brothers and sisters whose birth years are known: [[older, younger]…], as the
+// keys of their groups. Leaves out those whose order someone chose, and children
+// of different marriages, who stay with their own.
+function olderFirst(parentKeys) {
+  const kids = {}, pairs = [];
+  layoutGroups.forEach(g => (parentKeys[g.key] || []).forEach(p => (kids[p] = kids[p] || []).push(g)));
+  layoutGroups.filter(home => (kids[home.key] || []).length > 1).forEach(home => {
+    const dated = kids[home.key].map(g => {
+      const id = g.members.find(x => [...(kinGraph.parents.get(x) || [])].some(p => home.members.includes(p)));
+      return { id, key: g.key, born: id && birthYearOf(nodeMap[id]), part: marriageOf(g, home) };
+    }).filter(k => k.born);
+    dated.forEach(a => dated.forEach(b => {
+      if (a.born < b.born && a.part === b.part && !(layoutArranged && orderChosen([a.id, b.id]))) pairs.push([a.key, b.key]);
+    }));
+  });
+  return pairs;
+}
+
+// A tree of one row per generation, built family by family so that brothers and
+// sisters can go oldest to youngest. If that would move anyone to another
+// generation's row, everything stays as it was.
+function layOutByAge(parentKeys, sideOf, older) {
+  const was = layoutGroups.map(({ x, row, trunkX, home }) => ({ x, row, trunkX, home }));
+  const places = Object.fromEntries(layoutGroups.flatMap(grp => grp.members.map(id => [id, grp.x])));
+  stackToFitPage(layoutGroups, parentKeys, list => siblingOrder(list, {}, places), sideOf, GROUP_GAP, ROW_STEP, PAGE_ASPECT, { older, oneRow: true });
+  if (layoutGroups.some((grp, i) => grp.row !== was[i].row)) { layoutGroups.forEach((grp, i) => Object.assign(grp, was[i])); return; }
+  layoutGroups.forEach(grp => { if (grp.turned) grp.members.reverse(); });
 }
 
 // How far a couple's i-th member sits from the couple's centre
@@ -3087,7 +3138,7 @@ function makeDrawing(visible) {
 }
 
 function familyDrawing(more) {
-  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, ...more,
+  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, born: id => birthYearOf(nodeMap[id]), ...more,
     ...(generationsLimited() ? { near: generationsAround(kinGraph, genFromId, currentGenDepth), hues: nearHues() } : { hues: branchHues }) }));
 }
 
@@ -3632,11 +3683,12 @@ function chartCell(id) {
   return { name, under: [...rest, num(years)].filter(Boolean).join(' '), stub: !!n.is_stub };
 }
 
-// Brothers and sisters in the order they were arranged
+// Brothers and sisters in the order they were arranged, or else oldest first
 function arrangedOrder(ids) {
   const order = Object.assign({}, sharedLayout.order, loadManualOrder());
-  const saved = Object.assign({}, sharedLayout.positions, loadManualLayout());
-  return siblingOrder(ids.map(id => ({ members: [id] })), order, saved).map(g => g.members[0]);
+  const own = loadManualLayout();
+  const saved = Object.assign({}, sharedLayout.positions, own);
+  return siblingOrder(ids.map(id => ({ members: [id] })), order, saved, own).map(g => g.members[0]);
 }
 
 // Whether a chart is of the family in Family view. The people who married into
