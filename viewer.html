@@ -3080,7 +3080,11 @@ function makeDrawing(visible) {
       needsCenter = true;
     }
   }
-  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen,
+  return familyDrawing();
+}
+
+function familyDrawing(more) {
+  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, ...more,
     ...(generationsLimited() ? { near: generationsAround(kinGraph, genFromId, currentGenDepth), hues: nearHues() } : { hues: branchHues }) }));
 }
 
@@ -3516,7 +3520,7 @@ function openExport() {
 
   // Counts and the branch option
   const people = n => `(${num(n)} ${T(n === 1 ? 'person' : 'people', 'વ્યક્તિ')})`;
-  q('#exCountView').textContent = people(layoutNodes.length);
+  q('#exCountView').textContent = people(shownIds({ scope: 'view' }).size);
   q('#exCountAll').textContent = people(G.nodes.length);
   const branch = q('#exScopeBranch');
   if (focusNodeId && nodeMap[focusNodeId]) {
@@ -3632,21 +3636,39 @@ function arrangedOrder(ids) {
 // Whether a chart is of the family in Family view. The people who married into
 // it are then only partners: the families they come from are left out.
 const oneFamilyOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family';
-const marriedInto = id => familyOf(id) !== familyShown();
+
+// What's on screen, for a download. In Family view a couple's children are there
+// even when the screen has them in the other parent's family, and nothing else
+// leads to other families.
+const paperDrawings = new WeakMap();   // drawing on screen → the one to download
+function paperDrawing() {
+  if (!paperDrawings.has(drawing)) {
+    const more = styleShown() === 'family' && !mapShown && drawing.links.some(k => k.other);
+    paperDrawings.set(drawing, ownFamilyOnly(more ? familyDrawing({ whole: true }) : drawing));
+  }
+  return paperDrawings.get(drawing);
+}
+const shownIds = opts => new Set(oneFamilyOnly(opts) ? paperDrawing().nodes.keys() : layoutNodes.map(n => n.id));
+// Everyone who isn't there as somebody's child
+function marriedInto() {
+  const born = new Set(paperDrawing().limbs.map(l => l.child));
+  return id => !born.has(id);
+}
 
 // The relationships without the parents of those who married in. A couple known
 // only from their child stay a couple.
 function withoutTheirParents(ids) {
+  const joinedIn = marriedInto();
   const parents = new Map(), spouses = new Map([...kinGraph.spouses].map(([id, all]) => [id, new Set(all)]));
   kinGraph.parents.forEach((ps, id) => {
-    if (ids.has(id) && !marriedInto(id)) { parents.set(id, ps); return; }
+    if (ids.has(id) && !joinedIn(id)) { parents.set(id, ps); return; }
     ps.forEach(a => ps.forEach(b => { if (a !== b) spouses.set(a, (spouses.get(a) || new Set()).add(b)); }));
   });
   return { ...kinGraph, parents, spouses };
 }
 
 function branchPages(opts, paper) {
-  const ids = exportIds(opts) || new Set(layoutNodes.map(n => n.id));
+  const ids = exportIds(opts) || shownIds(opts);
   const kin = oneFamilyOnly(opts) ? withoutTheirParents(ids) : kinGraph;
   const pages = planPages(familyIndex(ids, kin, { sort: arrangedOrder }), paper);
   // A unit is named after its couple, or after its brothers and sisters when their parents aren't included
@@ -3676,9 +3698,9 @@ function withPosterBoxes(aspect, fn) {
 function posterSVG(opts, paper) {
   const M = 40, head = opts.titleOn || opts.date ? 56 : 0;
   const W = paper.w - 2 * M, H = paper.h - 2 * M - head;
-  const chosen = exportIds(opts), ids = chosen || new Set(layoutNodes.map(n => n.id));
+  const chosen = exportIds(opts), ids = chosen || shownIds(opts);
   const joined = (!chosen && generationsLimited() ? offScreenParents(ids) : [])
-    .filter(children => !oneFamilyOnly(opts) || !children.every(marriedInto));
+    .filter(children => !oneFamilyOnly(opts) || !children.every(marriedInto()));
   return withPosterBoxes(W / H, () => withLayoutFor(ids, () => {
     const { width, height } = dGraph.graph();
     const k = Math.min(W / width, H / height, 1.6);
@@ -3749,7 +3771,7 @@ function exportColours(look) {
 // The picture, as an SVG to be drawn onto a canvas. Web fonts don't load
 // there, so it uses system ones.
 function buildPictureSVG(opts) {
-  const shown = opts.scope === 'view' && drawing ? ownFamilyOnly(drawing) : null;
+  const shown = opts.scope === 'view' && drawing ? paperDrawing() : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
     const C = exportColours(opts.look);
@@ -3852,7 +3874,7 @@ function downloadBlob(blob, name) {
 // key or background. Those programs read plain attributes best, so there is no
 // style sheet, marker or CSS, and everything is grouped and has a class.
 function buildPlainSVG(opts) {
-  const shown = opts.scope === 'view' && drawing ? ownFamilyOnly({ ...drawing, links: [] }) : null;
+  const shown = opts.scope === 'view' && drawing ? frameDrawing({ ...paperDrawing(), links: [] }) : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
     const C = exportColours('white'), PAD = 10;
