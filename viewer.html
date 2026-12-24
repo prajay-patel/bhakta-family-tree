@@ -3181,7 +3181,7 @@ function personDrawing(visible) {
   return frameDrawing(personBranches(ids, kinGraph, middleId, {
     up: 99, down: 99, near, above: near ? partners : currentFilter === 'inlaw' ? partners.slice(0, 1) : [],
     hueOf: id => familyOf(id).index, sort: arrangedOrder, say: drawingWords, text: drawingText,
-    isFather: id => (nodeMap[id].gender === 'male' ? 1 : 0),
+    isFather: id => (/^m/i.test(nodeMap[id].gender || '') ? 1 : 0),
   }));
 }
 

@@ -130,11 +130,14 @@ function nearUnits(index, family, near) {
  *              and sisters at every level then have their own branches, so that
  *              aunts, uncles and cousins are there too
  *   sort     = puts brothers and sisters in order; isFather(id) = 1 for men
+ * In a couple above, the one whose own family the branch goes on to is named
+ * first. If that's both of them, or neither, the father is. In the middle it's
+ * the person chosen, unless only their husband or wife's family is above.
  */
 function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort, say, text, isFather }) {
   const real = set => [...(set || [])].filter(x => ids.has(x));
   const isNear = x => !near || near.has(x);
-  const parentsOf = x => real(kin.parents.get(x)).slice(0, 2).sort((a, b) => isFather(b) - isFather(a));
+  const parentsOf = x => real(kin.parents.get(x)).slice(0, 2);
   const seen = new Set();
   const box = (people, depth, more) => ({ ids: people, own: () => true, depth, hue: hueOf(people[0]), kids: [], links: [], child: people[0], ...more });
 
@@ -154,8 +157,12 @@ function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort,
     shown.forEach(k => { if (!seen.has(k)) b.kids.push(below(k, depth + 1, left - 1)); });
     return b;
   };
+  const sharesParent = (a, b) => [...(kin.parents.get(a) || [])].some(p => (kin.parents.get(b) || new Set()).has(p));
+  // 2 = their parents are shown further out, 1 = they're on the tree but left out here
+  const carriesOn = (x, left) => (!parentsOf(x).length ? 0 : left > 1 && parentsOf(x).some(isNear) ? 2 : 1);
   const beyond = (x, depth, left, path) => {
-    const ps = parentsOf(x).filter(p => !path.includes(p) && isNear(p));
+    const ps = parentsOf(x).filter(p => !path.includes(p) && isNear(p))
+      .sort((a, b) => carriesOn(b, left) - carriesOn(a, left) || isFather(b) - isFather(a));
     if (!ps.length) return null;
     // Without a limit it's only the direct line, so a parent's other partners aren't there
     const others = near ? [...new Set(ps.flatMap(p => real(kin.spouses.get(p))))].filter(p => !ps.includes(p) && !path.includes(p) && isNear(p)) : [];
@@ -185,6 +192,8 @@ function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort,
     .flatMap(x => sort([...new Set([...(kin.parents.get(x) || [])].flatMap(p => real(kin.children.get(p))))].filter(k => k !== x && !seen.has(k) && isNear(k))))
     .filter(k => !seen.has(k)).map(k => (near ? below(k, 1, down) : box([k], 1)));
   root.up = elders.concat(loose);
+  const joins = [id, ...above].find(x => root.up.some(b => (b.child === x && b.above) || (!b.above && sharesParent(b.child, x))));
+  if (joins && joins !== id) root.ids = [joins, ...root.ids.filter(x => x !== joins)];
   root.solid = true;
   return settle(root, { text });
 }
