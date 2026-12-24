@@ -70,7 +70,13 @@
     .known-person .kp-facts { font-size: .78rem; color: var(--ink-soft); }
     .known-person a { font-size: .78rem; color: var(--forest); }
     .rel-fieldset [hidden] { display: none; }
-    #familyHint a { color: var(--forest); }
+    .known-person .kp-actions { display: flex; align-items: center; gap: .9rem; }
+    .known-person button { font: inherit; font-size: .78rem; color: var(--rust); text-decoration: underline; background: none; border: 0; padding: .35rem 0; cursor: pointer; }
+    .known-person .kp-note { flex-basis: 100%; font-size: .78rem; line-height: 1.45; color: var(--rust); }
+    .known-person .kp-note:empty { display: none; }
+    .known-person.removing { background: color-mix(in srgb,var(--rust) 6%,transparent); border-color: color-mix(in srgb,var(--rust) 30%,transparent); }
+    .known-person.removing .kp-name { text-decoration: line-through; }
+    .dyn-row[data-removed] .dyn-more { display: none; }
     .submitter-section {
       border-top: 1px solid var(--parchment-d);
       margin-top: 1.4rem;
@@ -350,7 +356,7 @@
 
       <!-- ── Parents ── -->
       <div class="section-divider" data-who="parents">Their parents</div>
-      <p class="field-hint" id="familyHint" style="margin:-.2rem 0 .7rem" hidden><span data-en="People already on the tree are listed here. To add or correct their details, open their own form. If someone is linked by mistake," data-gu="વૃક્ષ પર પહેલેથી હોય તે લોકો અહીં બતાવ્યા છે. તેમની વિગત ઉમેરવા કે સુધારવા તેમનું પોતાનું ફોર્મ ખોલો. કોઈ ભૂલથી જોડાયું હોય તો"></span> <a href="mailto:bhakta.family.tree@gmail.com" data-en="tell the curator" data-gu="સંચાલકને જણાવો"></a>.</p>
+      <p class="field-hint" id="familyHint" style="margin:-.2rem 0 .7rem" hidden><span data-en="People already on the tree are listed here. To add or correct their details, open their own form." data-gu="વૃક્ષ પર પહેલેથી હોય તે લોકો અહીં બતાવ્યા છે. તેમની વિગત ઉમેરવા કે સુધારવા તેમનું પોતાનું ફોર્મ ખોલો."></span> <span id="removeHint" data-en="If someone is linked by mistake, choose Remove beside their name. The curator checks it before anything changes." data-gu="કોઈ ભૂલથી જોડાયું હોય તો તેમના નામની બાજુમાં “કાઢી નાખો” પસંદ કરો. કંઈ બદલાય તે પહેલાં સંચાલક તપાસશે."></span></p>
       <fieldset class="rel-fieldset" id="parentPart" hidden>
         <legend data-en="Parent" data-gu="માતા કે પિતા">Parent</legend>
       </fieldset>
@@ -384,7 +390,7 @@
 
       <fieldset class="rel-fieldset" id="siblingPart" hidden>
         <legend data-en="Brothers and sisters" data-gu="ભાઈ-બહેન">Brothers and sisters</legend>
-        <p class="field-hint" id="siblingHint" style="margin:0 0 .5rem" data-en="To add another, open the form of a parent above and add a child." data-gu="બીજા ઉમેરવા, ઉપર માતા કે પિતાનું ફોર્મ ખોલો અને બાળક ઉમેરો."></p>
+        <p class="field-hint" id="siblingHint" style="margin:0 0 .5rem" data-en="To add another, open the form of a parent above and add a child. To remove one, open their form and remove the parent." data-gu="બીજા ઉમેરવા, ઉપર માતા કે પિતાનું ફોર્મ ખોલો અને બાળક ઉમેરો. કાઢવા માટે, તેમનું ફોર્મ ખોલીને માતા કે પિતાને કાઢો."></p>
       </fieldset>
 
       <!-- ── Spouse & children ── -->
@@ -588,11 +594,12 @@ function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 // People already on the tree are sent again only with something new about them
 const isNews = row => {
   const choice = row.querySelector('select').value;
+  if (row.hasAttribute('data-removed')) return false;
   return !row.dataset.known || isAdopted(row) || !!choice && choice !== row.dataset.before;
 };
 function collectFamily() {
   const children = collectDynRows('addChildList', isNews), others = children.map(c => c.parent);
-  return { children, spouses: collectDynRows('addSpouseList', row => isNews(row) || others.includes(row.querySelector('input').value.trim())) };
+  return { children, spouses: collectDynRows('addSpouseList', row => isNews(row) || !row.hasAttribute('data-removed') && others.includes(row.querySelector('input').value.trim())) };
 }
 
 // Warn before leaving with something typed but not sent
@@ -662,6 +669,7 @@ async function submitUpdate() {
     },
 
     ...collectFamily(),
+    removed:  KnownFields.removed(),   // links that are wrong; they wait for the curator
     notes:    v('aNotes') || null,
 
     // Submitter
@@ -678,7 +686,7 @@ async function submitUpdate() {
   // Nothing to send: everything on the form is on the tree already
   const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender,
                  dob, data.dobUnknown, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.currentLocation, dod, data.dodUnknown,
-                 ...Object.values(data.father), ...Object.values(data.mother), data.spouses.length, data.children.length, data.notes];
+                 ...Object.values(data.father), ...Object.values(data.mother), data.spouses.length, data.children.length, data.removed.length, data.notes];
   if (!about.some(Boolean)) {
     L('sendError', 'Everything here is on the tree already. Add or change something first, then press “Submit update”.',
       'અહીં બધું વૃક્ષ પર પહેલેથી છે. પહેલાં કંઈક ઉમેરો કે બદલો, પછી “સુધારો મોકલો” દબાવો.');
@@ -706,6 +714,9 @@ async function submitUpdate() {
     L('successMsg',
       `Thank you — your update for ${data.merge_target_name || 'this person'} was received. These changes will be applied after the next update.`,
       `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. આ ફેરફારો આગામી અપડેટ પછી લાગુ થશે.`);
+    if (data.removed.length) L('successMsg',
+      `Thank you — your update for ${data.merge_target_name || 'this person'} was received. It asks to remove a link between people, so the curator checks it before any of it is used.`,
+      `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. તેમાં કોઈનું જોડાણ કાઢવાનું છે, તેથી વાપરતા પહેલાં સંચાલક તે તપાસશે.`);
     showPhase('phase-success');
   } catch(e) {
     console.warn('Not confirmed:', e.message);

@@ -202,7 +202,7 @@ function refreshOtherParents(renamed = {}) {
   Object.entries(SPOUSES_OF).forEach(([kids, spouses]) => {
     const rows = document.querySelectorAll(`#${kids} .dyn-row`);
     if (!rows.length) return;
-    const names = [...new Set([...document.querySelectorAll(`#${spouses} input[type=text]`)].map(el => el.value.trim()).filter(Boolean))];
+    const names = [...new Set([...document.querySelectorAll(`#${spouses} .dyn-row:not([data-removed]) input[type=text]`)].map(el => el.value.trim()).filter(Boolean))];
     rows.forEach(row => {
       const sel = row.querySelector('select'), chosen = renamed[sel.value] || sel.value;
       const none = document.createElement('option');
