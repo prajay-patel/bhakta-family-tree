@@ -10,7 +10,7 @@
  *
  * A couple share one rounded box. A couple whose parents are both on the tree is
  * in two families. Their children are listed once, in the larger family, and the
- * other family has a link to it.
+ * other family has a link to it. A download has them in both.
  *
  * index = familyIndex() and kin = buildKinGraph() from js/kinship.js. A drawing is
  *   { boxes, limbs, ties, links, nodes, left, top, w, h }
@@ -39,8 +39,10 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
  *   hues    = Map(child of the oldest couple → colour), kept from one drawing to the next
  *   near    = Set of the people to show, if not everyone: it then grows from the
  *             couple they all come from, with a link where a branch is left out
+ *   paper   = for a download: no links or ties, and the children who are listed in
+ *             another family are here too, with everyone below them
  */
-function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near }) {
+function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near, paper }) {
   const { unitOf, parents } = index;
   const { top, kept } = nearUnits(index, family, near);
   const seen = new Set();
@@ -63,13 +65,17 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
         text: shared.length ? (same ? say.childUnder(o.main) : say.child(shared.length, o.family))
           : same ? say.alsoUnder(o.home && o.home.main || o.main) : say.from(o.family) });
     });
+    const elsewhere = paper ? u.others.filter(id => unitOf.get(id).family !== family || u.family !== family)
+      .flatMap(id => unitOf.get(id).kids.filter(k => parents.get(k).includes(id) && parents.get(k).some(p => u.members.includes(p)))) : [];
+    const all = [...new Set([...u.kids, ...elsewhere])];
+    const wanted = v => kept.has(v) || (v.family !== family && v.members.some(id => near.has(id)));
     // Children of the same partner side by side, on the side of that partner
     const place = k => Math.max(0, ...parents.get(k).map(p => mates.indexOf(p)));
-    const shown = kept ? u.kids.filter(k => kept.has(unitOf.get(k))) : u.kids;
+    const shown = kept ? all.filter(k => wanted(unitOf.get(k))) : all;
     const kids = mates.length > 1 ? shown.slice().sort((p, q) => place(p) - place(q)) : shown;
     const more = (words, person) => b.links.push({ quiet: true, text: words, go: { family: family.key, person, around: true } });
     if (lead && u === top && u.home) more(say.earlier(), lead);
-    if (lead && shown.length < u.kids.length) more(say.children(u.kids.length - shown.length), lead);
+    if (lead && shown.length < all.length) more(say.children(all.length - shown.length), lead);
     kids.forEach(k => {
       if (seen.has(unitOf.get(k))) return;
       const kid = grow(unitOf.get(k), depth + 1);
@@ -78,6 +84,7 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
       b.kids.push(kid);
     });
     b.child = lead;
+    if (paper) b.links = [];
     return b;
   };
   const root = grow(top, 0);
@@ -94,7 +101,7 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
   });
   // The larger the family, the more room its branches need to pass each other
   const loose = 1 + .45 * Math.min(1, Math.max(0, (seen.size - 110) / 140));
-  return settle(root, { text, between, ties, loose });
+  return settle(root, { text, between, ties: paper ? [] : ties, loose });
 }
 
 // The part of a family that has these people in it: the couple they all come
