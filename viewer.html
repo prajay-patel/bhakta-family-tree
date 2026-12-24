@@ -340,6 +340,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .rel-kind{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:10px;margin-top:.45rem;background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest)}
 .rel-kind.none{background:color-mix(in srgb,var(--rust) 12%,var(--surface));color:var(--rust)}
 .rel-note{font-size:.78rem;line-height:1.5;margin-top:.5rem;color:var(--ink-soft)}
+.rel-calls{margin-top:.5rem;padding:.45rem .6rem;border-radius:var(--radius);background:color-mix(in srgb,var(--gold) 8%,var(--surface))}
+.rel-call{font-size:.82rem;line-height:1.6}
+.rel-call .rel-title{color:var(--gold)}
+.rel-ext{display:inline-block;font-size:.68rem;padding:0 6px;margin-left:.25rem;border-radius:8px;border:1px solid var(--ink-soft);color:var(--ink-soft);vertical-align:1px}
+.rel-calls .rel-note{margin-top:.35rem}
 .rel-steps{list-style:none;margin:.7rem 0 .2rem;padding:0;border-left:2px solid var(--gold);margin-left:.4rem}
 .rel-steps li{position:relative;padding:.18rem 0 .18rem .75rem;font-size:.8rem}
 .rel-steps li::before{content:'';position:absolute;left:-5px;top:.55rem;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--gold)}
@@ -3003,6 +3008,7 @@ function renderRelated(r) {
       box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
       if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
     }
+    renderCalls(box, el, r, A, B);
     box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? T('Related by blood', 'લોહીનો સંબંધ') : T('Related by marriage', 'લગ્નથી સંબંધ')));
     if (r.commonAncestors && r.commonAncestors.length && !r.commonAncestors.includes(relSel.a) && !r.commonAncestors.includes(relSel.b))
       box.appendChild(el('p', 'rel-note', `${T(`Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}`, 'સમાન પૂર્વજ')}: ${r.commonAncestors.map(id => esc(relName(id))).join(T(' and ', ' અને '))}`));
@@ -3024,6 +3030,27 @@ function renderRelated(r) {
   const share = el('button', 'sp-btn', T('Copy link', 'લિંક કૉપિ કરો')); share.addEventListener('click', () => copyRelLink());
   acts.append(show, share);
   box.appendChild(acts);
+}
+
+// What they call each other, both ways: "Prajay calls Rishi Nana (Kaka)" and
+// "Rishi calls Prajay Bhatrijo". A title that comes from generation and side
+// rather than the exact relation (a father's cousin is Kaka, like his brother)
+// is marked "by generation".
+function renderCalls(box, el, r, A, B) {
+  const back = findRelationship(kinGraph, nodeMap, relSel.b, relSel.a);
+  const word = x => x && (isGu() ? (x.guShort || x.gu) : (x.call || (x.gu || '').replace(/\s*\([^)]*\)/g, '')));
+  const lines = [[A, B, r], [B, A, back]].filter(([, , x]) => word(x));
+  if (!lines.length) return;
+  const wrap = el('div', 'rel-calls');
+  lines.forEach(([who, whom, x]) => {
+    const tag = x.extended ? ` <span class="rel-ext">${T('by generation', 'પેઢી પ્રમાણે')}</span>` : '';
+    wrap.appendChild(el('div', 'rel-call', T(`<b>${who}</b> calls <b>${whom}</b> <b class="rel-title">${esc(word(x))}</b>`,
+                                              `<b>${who}</b> <b>${whom}</b>ને <b class="rel-title">${esc(word(x))}</b> કહે છે`) + tag));
+  });
+  if (lines.some(([, , x]) => x.extended))
+    wrap.appendChild(el('p', 'rel-note', T('“By generation” means the title isn’t for this exact relation: relatives of the same generation and side of the family are called the same, so a father’s cousin is called like his brother.',
+                                           '“પેઢી પ્રમાણે” એટલે આ ચોક્કસ સંબંધનું નામ નથી: કુટુંબની એ જ પેઢી અને એ જ પક્ષના સગાંને એ જ નામે બોલાવાય છે, જેમ પિતાના પિતરાઈને પિતાના ભાઈની જેમ.')));
+  box.appendChild(wrap);
 }
 
 function showRelPath(r) {
