@@ -171,7 +171,7 @@
         <summary data-en="Who sees what" data-gu="કોણ શું જુએ છે">Who sees what</summary>
         <ul>
           <li><strong data-en="Anyone viewing the tree:" data-gu="વૃક્ષ જોનાર કોઈ પણ:">Anyone viewing the tree:</strong> <span data-en="names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, how people are related, and which marriages are previous ones." data-gu="નામ અને ઉપનામ, જન્મ અને મૃત્યુનું વર્ષ (પૂરી તારીખ ક્યારેય નહીં), ગામ, ગોત્ર, જે દેશમાં ગયા કે રહે છે તે, સંબંધો, અને કયાં લગ્ન પહેલાંનાં છે.">names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, how people are related, and which marriages are previous ones.</span></li>
-          <li><strong data-en="Family with the passphrase:" data-gu="પાસફ્રેઝ ધરાવતા કુટુંબીજનો:">Family with the passphrase:</strong> <span data-en="full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, and notes." data-gu="પૂરી તારીખો, જન્મસ્થળ, વચલું અને પિયરનું નામ, રહેઠાણનું શહેર, લગ્ન કેવી રીતે પૂરું થયું, અને નોંધ.">full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, and notes.</span></li>
+          <li><strong data-en="Family with the passphrase:" data-gu="પાસફ્રેઝ ધરાવતા કુટુંબીજનો:">Family with the passphrase:</strong> <span data-en="full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, who was adopted, and notes." data-gu="પૂરી તારીખો, જન્મસ્થળ, વચલું અને પિયરનું નામ, રહેઠાણનું શહેર, લગ્ન કેવી રીતે પૂરું થયું, કોણ દત્તક છે, અને નોંધ.">full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, who was adopted, and notes.</span></li>
           <li><strong data-en="Only the curator:" data-gu="ફક્ત સંચાલક:">Only the curator:</strong> <span data-en="your own name and email." data-gu="તમારું પોતાનું નામ અને ઈ-મેઈલ.">your own name and email.</span></li>
         </ul>
         <p><span data-en="You can ask to see, correct or remove anything at any time." data-gu="તમે ક્યારેય પણ કંઈ પણ જોવા, સુધારવા કે કાઢી નાખવા કહી શકો છો.">You can ask to see, correct or remove anything at any time.</span>
@@ -370,6 +370,7 @@
           <div class="field-group"><label for="aFatherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aFatherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
           <div class="field-group"><label for="aFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="aFatherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
         </div>
+        <div data-adopted-by="aFatherAdopted"></div>
       </fieldset>
       <fieldset class="rel-fieldset" id="motherPart">
         <legend data-en="Mother" data-gu="માતા">Mother</legend>
@@ -384,6 +385,7 @@
         <div class="field-row">
           <div class="field-group"><label for="aMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="aMotherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
         </div>
+        <div data-adopted-by="aMotherAdopted"></div>
       </fieldset>
 
       <fieldset class="rel-fieldset" id="siblingPart" hidden>
@@ -400,6 +402,7 @@
       </fieldset>
       <fieldset class="rel-fieldset">
         <legend data-en="Children" data-gu="બાળકો">Children</legend>
+        <p class="field-hint" id="adoptedHint" style="margin:0 0 .5rem" hidden data-en="Whether someone was adopted isn’t shown here for privacy. It may already be recorded." data-gu="કોઈ દત્તક છે કે નહીં તે ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય."></p>
         <div id="addChildList"></div>
         <button type="button" class="btn-add-rel" onclick="addDynRow('addChildList','addChild','addChildName','addChildDOB')">+ <span data-en="Add child" data-gu="ઉમેરો">Add child</span></button>
       </fieldset>
@@ -592,7 +595,7 @@ function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 const isNews = row => {
   const choice = row.querySelector('select').value;
   if (row.hasAttribute('data-removed')) return false;
-  return !row.dataset.known || !!choice && choice !== row.dataset.before;
+  return !row.dataset.known || isAdopted(row) || !!choice && choice !== row.dataset.before;
 };
 function collectFamily() {
   const children = collectDynRows('addChildList', isNews), others = children.map(c => c.parent);
@@ -654,6 +657,7 @@ async function submitUpdate() {
       lastName:  v('aFatherLast')  || null,
       dob:       v('aFatherDOB')   || null,
       village:   v('aFatherVillage') || null,
+      adopted:   document.getElementById('aFatherAdopted').checked || null,
     },
     mother: {
       firstName:  v('aMotherFirst')  || null,
@@ -661,6 +665,7 @@ async function submitUpdate() {
       maidenName: v('aMotherMaiden') || null,
       dob:        v('aMotherDOB')    || null,
       village:    v('aMotherVillage') || null,
+      adopted:    document.getElementById('aMotherAdopted').checked || null,
     },
 
     ...collectFamily(),

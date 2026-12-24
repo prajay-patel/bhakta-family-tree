@@ -260,6 +260,7 @@ const KnownFields = (() => {
     siblings.forEach(id => $('siblingPart').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
     $('siblingPart').hidden = !siblings.size;
     $('siblingHint').hidden = !parents.length;
+    $('adoptedHint').hidden = !children.length;
     if (!may) L('removeHint', 'If someone is linked by mistake, open their form and remove the link there.', 'કોઈ ભૂલથી જોડાયું હોય તો તેમનું ફોર્મ ખોલીને ત્યાં જોડાણ કાઢો.');
     $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);
   }

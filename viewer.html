@@ -2358,7 +2358,9 @@ function renderPanelFamily(n) {
   // With more than one husband or wife, whose child each one is
   const withWhom = new Map();
   children.forEach(c => {
-    const other = real(kinGraph.parents.get(c)).find(p => p !== n.id) || '';
+    // Someone adopted can have their birth parents here too, so then only a husband or wife counts
+    const others = real(kinGraph.parents.get(c)).filter(p => p !== n.id);
+    const other = (others.length > 1 ? others.find(p => spouses.includes(p)) : others[0]) || '';
     withWhom.set(other, [...(withWhom.get(other) || []), c]);
   });
   const split = [...withWhom.keys()].filter(Boolean).length > 1 || (spouses.length > 1 && [...withWhom.keys()].some(Boolean));
@@ -2366,6 +2368,8 @@ function renderPanelFamily(n) {
     other ? T(`Children with ${firstNameOf(nodeMap[other])}`, `${firstNameOf(nodeMap[other])} સાથેનાં સંતાન`) : T('Children (other parent not recorded)', 'સંતાન (બીજા માતા/પિતા નોંધાયા નથી)'), ids]);
   // How a marriage ended is only there once family details are unlocked
   const ENDED = { divorced: T('divorced or separated', 'છૂટાછેડા કે અલગ'), widowed: T('until one of them died', 'એકના અવસાન સુધી'), unmarried: T('never married', 'લગ્ન નહોતાં થયાં') };
+  // …and so is who was adopted, and by whom
+  const adoptedBy = (child, parent) => (nodeMap[child].adopted_by || []).includes(parent);
   const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
   [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), now], [T('Previous spouse', 'પહેલાંના જીવનસાથી'), before],
    [T('Siblings', 'ભાઈ-બહેન'), full], [T('Half-siblings', 'સાવકાં ભાઈ-બહેન'), half], ...childRows].forEach(([label, ids]) => {
@@ -2376,7 +2380,8 @@ function renderPanelFamily(n) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pf-chip' + (nodeMap[id].is_stub ? ' is-stub' : '');
       const ended = spouses.includes(id) && ENDED[(n.partners || {})[id]];
-      b.textContent = nameApart(nodeMap[id], shownHere) + (ended ? ` · ${ended}` : '');
+      const adoption = adoptedBy(id, n.id) ? T('adopted', 'દત્તક') : adoptedBy(n.id, id) ? T('by adoption', 'દત્તક લેનાર') : '';
+      b.textContent = [nameApart(nodeMap[id], shownHere), ended, adoption].filter(Boolean).join(' · ');
       b.title = T('Show on the tree', 'વૃક્ષ પર બતાવો');
       b.onclick = () => focusOnNode(id);
       row.appendChild(b);

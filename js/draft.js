@@ -36,7 +36,7 @@ const Draft = (() => {
     const fields = {}, lists = {};
     controls().forEach(el => { const v = el.type === 'checkbox' ? el.checked : el.value; if (v) fields[el.id] = v; });
     Object.keys(LISTS).forEach(id => {
-      lists[id] = [...document.getElementById(id).children].map(row => [...row.querySelectorAll('input, select')].map(i => i.value));
+      lists[id] = [...document.getElementById(id).children].map(row => [...row.querySelectorAll('input, select')].map(i => (i.type === 'checkbox' ? i.checked : i.value)));
     });
     try {
       localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), step, session, relKey: selectedRelKey, fields, lists }));
@@ -57,10 +57,11 @@ const Draft = (() => {
     [['sDobUnknown', 'sDobFields'], ['sDodUnknown', 'sDodFields'], ['dobUnknown', 'dobFields'], ['dodUnknown', 'dodFields']]
       .forEach(([box, part]) => toggleHide(part, document.getElementById(box).checked));
     refreshLivesIn();
+    document.querySelectorAll('main .adopted-check input').forEach(showAdoptedHint);
     Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(values => {
       add();
-      const [name, dob, more] = values;
-      fillDynRow(document.getElementById(id).lastElementChild, { name, dob, status: more });
+      const [name, dob, ...rest] = values, more = rest.find(x => typeof x === 'string'), adopted = rest.includes(true);
+      fillDynRow(document.getElementById(id).lastElementChild, { name, dob, status: more, adopted });
     }));
     ['s', 'p'].forEach(prefix => NameGuField.set(prefix, d.fields[prefix + 'NameGu'] || ''));
     selectedRelKey = d.relKey;

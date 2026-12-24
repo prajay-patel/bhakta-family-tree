@@ -34,13 +34,15 @@ const RELATION_GROUPS = [
     { key:'jija',    terms:['Das','Banevi','Jija'], gujaratiTerm:'દાસ', label:"Sister's or cousin sister's husband", labelGu:'બહેન કે પિતરાઈ બહેનના પતિ', gender:'m', branch:'inlaw', generation:0, kin:'banevi' },
     { key:'bhabhi',  terms:['Bhabhi'],              gujaratiTerm:'ભાભી', label:"Brother's or cousin brother's wife", labelGu:'ભાઈ કે પિતરાઈ ભાઈની પત્ની', gender:'f', branch:'inlaw', generation:0  },
   ]},
-  { group:'Half and step family', groupGu:'સાવકું કુટુંબ', subtitle:'From another marriage', subtitleGu:'બીજા લગ્નથી', branch:'direct', relations:[
+  { group:'Half, step and adopted family', groupGu:'સાવકું અને દત્તક કુટુંબ', subtitle:'From another marriage, or adopted', subtitleGu:'બીજા લગ્નથી, અથવા દત્તક', branch:'direct', relations:[
     { key:'savko_bhai_baap', terms:['Savko bhai'], gujaratiTerm:'સાવકો ભાઈ', heading:'Half-brother — same father', label:'You share a father, not a mother', labelGu:'પિતા એક, માતા જુદી', gender:'m', branch:'direct', generation:0 },
     { key:'savko_bhai_maa',  terms:['Savko bhai'], gujaratiTerm:'સાવકો ભાઈ', heading:'Half-brother — same mother', label:'You share a mother, not a father', labelGu:'માતા એક, પિતા જુદા', gender:'m', branch:'direct', generation:0 },
     { key:'savki_bhen_baap', terms:['Savki bhen'], gujaratiTerm:'સાવકી બહેન', heading:'Half-sister — same father', label:'You share a father, not a mother', labelGu:'પિતા એક, માતા જુદી', gender:'f', branch:'direct', generation:0 },
     { key:'savki_bhen_maa',  terms:['Savki bhen'], gujaratiTerm:'સાવકી બહેન', heading:'Half-sister — same mother', label:'You share a mother, not a father', labelGu:'માતા એક, પિતા જુદા', gender:'f', branch:'direct', generation:0 },
     { key:'savka_baap', terms:['Savka pita'], gujaratiTerm:'સાવકા પિતા', heading:'Step-father', label:"Mother's husband, not your father", labelGu:'માતાના પતિ, પણ જન્મદાતા પિતા નહીં', gender:'m', branch:'direct', generation:-1 },
     { key:'savki_maa',  terms:['Savki maa'],  gujaratiTerm:'સાવકી મા', heading:'Step-mother', label:"Father's wife, not your mother", labelGu:'પિતાની પત્ની, પણ જન્મદાતા માતા નહીં', gender:'f', branch:'direct', generation:-1 },
+    { key:'adopted_son',      terms:['Dattak dikro'], gujaratiTerm:'દત્તક દીકરો', heading:'Adopted son',      label:'A son you adopted', labelGu:'દત્તક લીધેલો દીકરો', gender:'m', branch:'direct', generation:1 },
+    { key:'adopted_daughter', terms:['Dattak dikri'], gujaratiTerm:'દત્તક દીકરી', heading:'Adopted daughter', label:'A daughter you adopted', labelGu:'દત્તક લીધેલી દીકરી', gender:'f', branch:'direct', generation:1 },
   ]},
   { group:'Direct family', groupGu:'નજીકનું કુટુંબ', subtitle:null, branch:'direct', relations:[
     { key:'bhai', terms:['Bhai','Bhaiya','Dada(elder)'], gujaratiTerm:'ભાઈ',  label:'Brother', labelGu:'સગા ભાઈ',     gender:'m', branch:'direct', generation:0 },

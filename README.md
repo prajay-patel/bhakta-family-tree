@@ -29,14 +29,16 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Not a direct aunt or uncle?** — if you call your mother's cousin Masi, describe it in your own words instead (e.g. "Mom's cousin, called Masi"), then add her parents, so she isn't placed as your mother's sister
 - **Confirmation email** — if you give an email address, you'll receive a summary of what you submitted
 
-### Second marriages, half-siblings and step-parents
+### Second marriages, half-siblings, step-parents and adoption
 
 - **More than one husband or wife** — add a row for each, and choose whether they are still together, if you know: married, until one of them died, divorced or separated, or never married. Parents who never married go here too
 - **Whose child is whose** — once there are two spouses, each child's row asks who their other parent is
-- **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half and step family". For step-children and step-siblings, use your own words ("step-son")
+- **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half, step and adopted family". For step-children and step-siblings, use your own words ("step-son")
 - **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. To correct a relative's own details, use **Open their form** beside their name. If someone is linked by mistake, use **Remove** beside their name. The curator checks every removal first. It takes away that link, not the other person's entry. The curator checks a divorce or a different parent before it shows, unless you are that person or sent their entry
 
-Anyone viewing the tree sees only "previous marriage". Why it ended is for family with the passphrase.
+- **Adopted children** — add them like any other child and tick **Adopted**. On their own form, tick **Adoptive father** or **Adoptive mother** instead. Tick it only for a parent who adopted them, so a step-father who adopted his wife's son is ticked and she isn't. When adding relatives one by one, "Half, step and adopted family" has adopted son and daughter. The curator checks it first when it is about someone already on the tree, unless that person says it about their own parents
+
+Anyone viewing the tree sees only "previous marriage", and sees an adopted child like any other child. Why a marriage ended, and who was adopted, is for family with the passphrase: it is written beside the name in a person's details.
 
 ### If you already have a family tree
 
