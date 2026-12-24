@@ -34,7 +34,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **More than one husband or wife** — add a row for each, and choose whether they are still together, if you know: married, until one of them died, divorced or separated, or never married. Parents who never married go here too
 - **Whose child is whose** — once there are two spouses, each child's row asks who their other parent is
 - **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half and step family". For step-children and step-siblings, use your own words ("step-son")
-- **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. To correct a relative's own details, use **Open their form** beside their name. The curator checks a divorce or a different parent before it shows, unless you are that person or sent their entry
+- **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. To correct a relative's own details, use **Open their form** beside their name. If someone is linked by mistake, use **Remove** beside their name. The curator checks every removal first. It takes away that link, not the other person's entry. The curator checks a divorce or a different parent before it shows, unless you are that person or sent their entry
 
 Anyone viewing the tree sees only "previous marriage". Why it ended is for family with the passphrase.
 

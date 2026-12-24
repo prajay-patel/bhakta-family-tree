@@ -13,6 +13,8 @@
  *   KnownFields.news(field)  what was typed in a field, or null when it is empty
  *                              or only repeats what the tree has
  *   KnownFields.value(field) what the tree has for a field, or ''
+ *   KnownFields.removed()    relatives marked as linked by mistake, for the
+ *                              curator to check: [{ kind, id, name }]
  *
  * Needs treedata.js, kinship.js, names.js, translit.js, lang.js, namefield.js,
  * fieldhints.js, villages.js and L() from the page.
@@ -20,6 +22,7 @@
 const KnownFields = (() => {
   const CURATOR = 'mailto:bhakta.family.tree@gmail.com';
   const known = new Map();   // field id → the value the tree has
+  const removing = new Map();   // 'child:id' → { kind, id, name }
   const $ = id => document.getElementById(id);
 
   async function load(id) {
@@ -175,7 +178,40 @@ const KnownFields = (() => {
     return box;
   }
 
+  // "Remove" on a card asks for that one link to be taken away. Nothing is
+  // removed by the form itself: the curator checks it first. Only someone with an
+  // entry of their own can be changed this way; others hang on a relative's form.
+  function removable(box, kind, n, toggled) {
+    const key = `${kind}:${n.id}`, actions = make('div', 'kp-actions'), button = make('button'), note = make('div', 'kp-note');
+    const name = PersonName.en(n), nameGu = PersonName.gu(n);
+    button.type = 'button';
+    actions.append(box.querySelector('a'), button);
+    note.setAttribute('role', 'status');
+    const draw = () => {
+      const on = removing.has(key);
+      box.classList.toggle('removing', on);
+      L(button, on ? 'Keep' : 'Remove', on ? 'રહેવા દો' : 'કાઢી નાખો');
+      const [label, labelGu] = on ? [`Keep ${name}`, `${nameGu}: રહેવા દો`] : [`Remove ${name}`, `${nameGu}: કાઢી નાખો`];
+      button.setAttribute('data-en-label', label); button.setAttribute('data-gu-label', labelGu);
+      button.setAttribute('aria-label', SiteLang.t(label, labelGu));
+      const why = ['The curator checks this before the link is removed. Say why under Notes if you can.', 'જોડાણ કાઢતા પહેલાં સંચાલક આ તપાસશે. બની શકે તો કારણ નોંધમાં લખો.'];
+      const ended = kind === 'spouse' ? [' If they divorced or one of them died, keep them here instead.', ' છૂટાછેડા થયા હોય કે એકનું અવસાન થયું હોય, તો અહીં રહેવા દો.'] : ['', ''];
+      if (on) L(note, why[0] + ended[0], why[1] + ended[1]);
+      else ['data-en', 'data-gu'].forEach(a => note.removeAttribute(a)), note.textContent = '';
+    };
+    button.addEventListener('click', () => {
+      if (!removing.delete(key)) removing.set(key, { kind, id: n.id, name: plainName(n) });
+      draw();
+      toggled(removing.has(key));
+      button.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    box.append(actions, note);
+    draw();
+    return box;
+  }
+
   function fillFamily({ node, kin, byId }) {
+    const may = !node.is_stub;
     const people = ids => [...(ids || [])].filter(id => byId[id] && id !== node.id && !byId[id].unnamed && plainName(byId[id]));
     const parents = people(kin.parents.get(node.id)), spouses = people(kin.spouses.get(node.id)), children = people(kin.children.get(node.id));
     const siblings = new Set(people(kin.siblings.get(node.id)));
@@ -185,8 +221,15 @@ const KnownFields = (() => {
     parents.forEach(id => {
       const g = G_(byId[id].gender), part = $(g === 'm' ? 'fatherPart' : g === 'f' ? 'motherPart' : 'parentPart');
       part.hidden = false;
-      part.querySelectorAll('.field-row').forEach(row => { row.hidden = true; });
-      part.append(card(byId[id]));
+      const rows = part.querySelectorAll('.field-row'), box = card(byId[id]);
+      rows.forEach(row => { row.hidden = true; });
+      // With the wrong one gone, the empty boxes are there for the right one
+      if (may) removable(box, 'parent', byId[id], gone => {
+        const left = part.querySelectorAll('.known-person:not(.removing)').length;
+        rows.forEach(row => { row.hidden = !gone || left > 0; });
+        if (!gone) rows.forEach(row => row.querySelectorAll('input').forEach(el => { el.value = ''; }));
+      });
+      part.insertBefore(box, rows[0] || null);
     });
 
     const addRow = (listId, prefix, id, detail, ...extra) => {
@@ -196,7 +239,17 @@ const KnownFields = (() => {
       fillDynRow(row, { name: plainName(byId[id]), ...detail });
       row.dataset.before = row.querySelector('select').value;
       row.querySelectorAll('.field-group:not(.dyn-more), .btn-remove-rel').forEach(el => { el.hidden = true; });
-      row.prepend(card(byId[id], ...extra));
+      const box = card(byId[id], ...extra);
+      if (may) removable(box, listId === 'addSpouseList' ? 'spouse' : 'child', byId[id], gone => {
+        row.toggleAttribute('data-removed', gone);
+        refreshOtherParents();
+        // Bringing a wife or husband back brings back whose children they are
+        document.querySelectorAll('#addChildList .dyn-row[data-known]').forEach(r => {
+          const sel = r.querySelector('select');
+          if (!sel.value && [...sel.options].some(o => o.value === r.dataset.before)) sel.value = r.dataset.before;
+        });
+      });
+      row.prepend(box);
     };
     spouses.forEach(id => addRow('addSpouseList', 'addSpouse', id, {}, isPrevious(kin, node.id, id) && ['previous marriage', 'પહેલાંનું લગ્ન']));
     children.forEach(id => {
@@ -207,12 +260,13 @@ const KnownFields = (() => {
     siblings.forEach(id => $('siblingPart').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
     $('siblingPart').hidden = !siblings.size;
     $('siblingHint').hidden = !parents.length;
+    if (!may) L('removeHint', 'If someone is linked by mistake, open their form and remove the link there.', 'કોઈ ભૂલથી જોડાયું હોય તો તેમનું ફોર્મ ખોલીને ત્યાં જોડાણ કાઢો.');
     $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);
   }
 
   function fill(k) { fillPerson(k.node); fillFamily(k); refreshLivesIn(); }
 
-  return { load, fill, news, value };
+  return { load, fill, news, value, removed: () => [...removing.values()] };
 })();
 
 // The address of someone's update form. Only names go in it: links can end up
