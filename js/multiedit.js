@@ -123,8 +123,8 @@ const MultiEdit = (() => {
     $('meDiedNote').hidden = d !== 'died';
     const other = plans.filter(([, state]) => state === 'differs' || state === 'change').length;
     $('meChangeBox').hidden = !other;
-    $('meChangeText').textContent = T(`Also ask to change ${many(other)} with something else recorded. The curator checks these first.`,
-      `${many(other)} માટે બીજું કંઈ નોંધાયેલું છે, તે પણ બદલવા વિનંતી કરો. સંચાલક પહેલાં તપાસશે.`);
+    $('meChangeText').textContent = T(`Also ask to change ${many(other)} with something else recorded. Without your name, the curator checks these first.`,
+      `${many(other)} માટે બીજું કંઈ નોંધાયેલું છે, તે પણ બદલવા વિનંતી કરો. તમારા નામ વગર, સંચાલક પહેલાં તપાસશે.`);
     $('meSend').disabled = sending || !go.length;
     if (!sending) $('meSend').textContent = go.length ? T(`Send for ${many(go.length)}`, `${many(go.length)} માટે મોકલો`) : T('Send', 'મોકલો');
     ['meDetail', 'meVillage', 'meCountry', 'meHome', 'meGotra', 'meChange', 'meName', 'meBy', 'meAddMatches', 'meClear'].forEach(id => { $(id).disabled = sending; });

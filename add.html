@@ -680,6 +680,14 @@ async function submitUpdate() {
     document.getElementById('sendError').hidden = false;
     return;
   }
+  // Someone nobody has named yet can only be added with a name
+  if (UNNAMED && !data.firstName && !data.alias) {
+    L('sendError', 'Add their first name too. We can’t put these details on the tree without it.',
+      'તેમનું નામ પણ ઉમેરો. નામ વગર આ વિગતો વૃક્ષ પર મૂકી શકાતી નથી.');
+    document.getElementById('sendError').hidden = false;
+    document.getElementById('aFirst').focus();
+    return;
+  }
   showPhase('phase-submitting');
 
   const typed = JSON.stringify(data);
