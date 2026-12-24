@@ -41,8 +41,10 @@ body{display:flex;flex-direction:column}
 .search-adv .tb-count[hidden]{display:none}
 .search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.75rem;line-height:15px;text-align:center}
 /* Secondary controls: View, Tools and site menus */
-#btnView{display:flex;align-items:center;gap:.3em;max-width:260px;white-space:nowrap}
+#btnView{display:flex;align-items:center;gap:.3em;max-width:300px;white-space:nowrap}
 #viewName{overflow:hidden;text-overflow:ellipsis}
+#viewWord,#viewGen{flex:none}
+#viewGen[hidden]{display:none}
 .tb-menu{position:relative}
 .tb-icon{padding:.28rem .55rem}
 .tb-btn .tb-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle}
@@ -371,7 +373,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   #panel:not(.hidden) ~ .zoom-btns{right:244px}
   #panel:not(.hidden) ~ .connectors-toggle-btn{right:288px}
 }
-@media(min-width:601px) and (max-width:1180px){ #viewWord{display:none} #btnView{max-width:150px} }
+@media(min-width:601px) and (max-width:1180px){ #viewWord{display:none} #btnView{max-width:170px} }
 @media(max-width:600px){
   .topbar{flex-wrap:wrap;height:auto;padding:.5rem .7rem;gap:.4rem}
   .topbar-title{font-size:.95rem}
@@ -390,6 +392,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   .topbar>.tb-menu:not(:last-child),#btnRelated{order:4}
   #viewWrap{flex:1 1 0;min-width:0}
   #btnView{width:100%;max-width:none}
+  #btnView.active #viewWord{display:none}
   .tb-spacer{display:none}
   .tb-menu{position:static}
   .tb-pop,.tb-pop.right{left:8px;right:8px;top:calc(100% + 4px);min-width:0}
@@ -434,7 +437,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   </div>
   <div class="tb-spacer"></div>
   <div class="tb-menu" id="viewWrap">
-    <button class="tb-btn" id="btnView" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu"><span id="viewWord" data-en="View:" data-gu="દૃશ્ય:">View:</span><span id="viewName">Everyone</span> ▾<span class="tb-dot" id="viewDot" hidden></span></button>
+    <button class="tb-btn" id="btnView" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu"><span id="viewWord" data-en="View:" data-gu="દૃશ્ય:">View:</span><span id="viewName">Everyone</span><span id="viewGen">· All</span> ▾<span class="tb-dot" id="viewDot" hidden></span></button>
     <div class="tb-pop right" id="viewMenu" role="menu" hidden>
       <button class="mi" role="menuitemradio" aria-checked="true" data-view="all" onclick="pickView('all')"><span class="mi-ico"></span><span class="mi-text" data-en="Everyone" data-gu="બધા">Everyone</span></button>
       <!-- Sides are measured from the person selected in the tree; labels set by updateViewOptions() -->
@@ -445,13 +448,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
         <span id="genFor">Generations above and below the selected person</span>
         <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
       </div>
+      <div class="mi-sep"></div>
+      <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
     </div>
   </div>
   <div class="tb-menu">
     <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
     <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
-      <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
-      <div class="mi-sep"></div>
       <button class="mi" role="menuitem" id="btnMulti" onclick="MultiEdit.open()"><span class="mi-ico">☑</span><span data-en="Update several people…" data-gu="ઘણી વ્યક્તિઓ સુધારો…">Update several people…</span></button>
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
       <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
@@ -1615,11 +1618,11 @@ function updateArrangeUi() {
 // A dot on "Tools" when something in it isn't as it starts out
 function updateToolsDot() {
   const dot = document.getElementById('toolsDot');
-  if (dot) dot.hidden = !(arrangeMode || PersonName.nicknames());
+  if (dot) dot.hidden = !arrangeMode;
 }
-// …and on "View" while the generations slider is set
+// …and on "View" while all nicknames are shown (its button names the rest)
 function updateViewDot() {
-  document.getElementById('viewDot').hidden = currentGenDepth >= 6;
+  document.getElementById('viewDot').hidden = !PersonName.nicknames();
 }
 
 function attachDrag(sel) {
@@ -2490,7 +2493,6 @@ function setFilter(f, noLayout) {
 function onGenSlider(v) {
   currentGenDepth = parseInt(v);
   genFromId = currentGenDepth < 6 ? generationsPerson() : null;
-  updateViewDot();
   if (focusNodeId || genFromId) needsCenter = true;   // fit who's shown now…
   buildLayout();
   const at = focusNodeId && dGraph.node(focusNodeId);
@@ -2504,7 +2506,6 @@ function onGenSlider(v) {
 function resetGenerations() {
   currentGenDepth = 6;
   genFromId = null;
-  updateViewDot();
 }
 
 // Who the slider would count from now. In Family view that is the oldest couple
@@ -2525,6 +2526,10 @@ function updateGenRow() {
   // Without a limit, Person view has only ancestors and descendants
   document.getElementById('genVal').textContent = currentGenDepth < 6 ? `±${num(currentGenDepth)}`
     : styleShown() === 'person' ? T('Direct line', 'સીધી લીટી') : T('All', 'બધી');
+  // The View button says it too
+  const shown = document.getElementById('viewGen');
+  shown.textContent = `· ${document.getElementById('genVal').textContent}`;
+  shown.hidden = document.getElementById('genRow').hidden;
 }
 
 // ── Top-bar drop-down menus (View, Tools, ☰) ────────────────────────
@@ -2578,12 +2583,12 @@ function refreshNames() {
   }
 }
 
-// ── Nicknames on or off (Tools) ───────────────────────────────
+// ── Nicknames on or off (View) ────────────────────────────────
 function showNicknameState() {
   const btn = document.getElementById('btnNicknames'), on = PersonName.nicknames();
   btn.setAttribute('aria-checked', String(on));
   btn.querySelector('.mi-ico').textContent = on ? '☑' : '☐';
-  updateToolsDot();
+  updateViewDot();
 }
 function toggleNicknames() {
   PersonName.setNicknames(!PersonName.nicknames());
