@@ -35,14 +35,15 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
  *               words after a partner's name, where ids are everyone in the box }
  *   between = [start, end] angles to grow into, in radians; all round if left out
  *   fixed(ids) = whether someone chose the order of these brothers and sisters.
- *             Others are put in the order that keeps connecting lines short
+ *             Others are put in the order that keeps connecting lines short,
+ *             with the oldest first where born(id) = birth year is known
  *   hues    = Map(child of the oldest couple → colour), kept from one drawing to the next
  *   near    = Set of the people to show, if not everyone: it then grows from the
  *             couple they all come from, with a link where a branch is left out
  *   paper   = for a download: no links or ties, and the children who are listed in
  *             another family are here too, with everyone below them
  */
-function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near, paper }) {
+function familyBranches(index, family, { say, text, between, fixed, born, hues = new Map(), near, paper }) {
   const { unitOf, parents } = index;
   const { top, kept } = nearUnits(index, family, near);
   const seen = new Set();
@@ -92,7 +93,7 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
   // who married each other: a line joins the places
   const ties = [];
   meet.forEach(at => { for (let i = 1; i < at.length; i++) ties.push({ a: at[i - 1].b, b: at[i].b, ids: at.flatMap(p => p.ids) }); });
-  orderBranches(root, ties, fixed && (kids => fixed(kids.map(k => k.child))));
+  orderBranches(root, ties, fixed && (kids => fixed(kids.map(k => k.child))), born && (k => born(k.child)));
   // Colours go round in order, and stay with a branch that is moved
   root.kids.forEach((k, i) => {
     if (!hues.has(k.child)) hues.set(k.child, i === 9 && root.kids.length === 10 ? 5 : i + 1);

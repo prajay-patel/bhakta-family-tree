@@ -233,13 +233,27 @@ function freeSlot(b, row, want, w, gap) {
     .filter(fits).sort((x, y) => Math.abs(x - want) - Math.abs(y - want))[0];
 }
 
+// Put those with a birth year in order, oldest first, in the places that they
+// already have between them. The others, and children of another marriage
+// (another `partOf`), stay where they are.
+function oldestFirst(list, born, partOf = () => 0) {
+  const out = list.slice();
+  new Set(list.map(partOf)).forEach(part => {
+    const at = list.map((_, i) => i).filter(i => partOf(list[i]) === part && born(list[i]));
+    const sorted = at.map(i => list[i]).sort((a, b) => born(a) - born(b));
+    at.forEach((i, n) => { out[i] = sorted[n]; });
+  });
+  return out;
+}
+
 /**
  * Lay the groups out no wider than about `maxW`. Sets grp.x, grp.row, grp.home
  * (key of the parents it is drawn under), and grp.trunkX where the children
  * take more than one row.
  *   parentKeys = { groupKey: [keys of groups holding a member's parents] }
  *   inOrder(groups) = the same brothers and sisters, left to right; with
- *     .keepOrder set on the list when that order is more than a guess
+ *     .keepOrder set on the list when that order is more than a guess, and
+ *     .byAge = puts any order of them back to oldest first, where that's wanted
  *   sideOf(group, parents) = which partner's parents: < 0 the left one's, > 0 the right one's
  *   known = kept between calls for the same people, so that sizes are counted once
  * Also sets grp.besideOf, on the oldest of a family placed beside the couple who link it.
@@ -395,6 +409,7 @@ const LINE_COST = .3;       // a line as long as the tree is wide, against makin
 const CROSSED_COST = .02;   // each person a line runs through
 const LARGE = 150;          // couples and single people from which a tree counts as large
 const ORDER_COST = .03;     // brothers and sisters in the opposite order from before
+const AGE_COST = .1;       // someone to the left of an older brother or sister in the same row
 
 function marriageLines(groups, parentKeys, home) {
   const byKey = {};
@@ -406,8 +421,12 @@ function marriageLines(groups, parentKeys, home) {
 // Try several widths and keep the one that comes out largest on a landscape
 // page. Brothers and sisters, and partners, may change places where that brings
 // two linked families together, unless someone arranged them by hand (.fixed on
-// the list from inOrder). Sets grp.turned where partners should change places.
-function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) {
+// the list from inOrder). Those with birth years stay oldest first (.byAge).
+// Sets grp.turned where partners should change places.
+//   older  = [[older, younger]…], keys of brothers and sisters who may be drawn
+//            under different couples: the older one goes on the left if it can
+//   oneRow = never start a second row of brothers and sisters
+function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect, { older = [], oneRow = false } = {}) {
   const widest = Math.max(...groups.map(g => g.w));
   const total = groups.reduce((s, g) => s + g.w + gap, 0);
   const known = {}, byKey = {};
@@ -420,7 +439,8 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
     // Children of someone who married more than once stay with their own marriage
     if (at && byKey[at].members.length > 2) base.fixed = true;
     if (!mine || base.fixed) return base;
-    return Object.assign(base.slice().sort((a, b) => mine.indexOf(a.key) - mine.indexOf(b.key)), { keepOrder: true });
+    const planned = base.slice().sort((a, b) => mine.indexOf(a.key) - mine.indexOf(b.key));
+    return Object.assign(base.byAge ? base.byAge(planned) : planned, { keepOrder: true });
   };
   const side = (g, p) => sideOf(g, p) * (plan.turned[g.key] ? -1 : 1);
 
@@ -438,8 +458,10 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
     }, 0);
   };
 
-  const widths = [];
-  for (let w = Math.max(widest, Math.sqrt(total * rowH * aspect) * .7); !widths.length || widths[widths.length - 1] <= total; w *= 1.12) widths.push(w);
+  const ageCost = () => AGE_COST * older.filter(([a, b]) => byKey[a].row === byKey[b].row && byKey[a].x > byKey[b].x).length;
+
+  const widths = oneRow ? [Infinity] : [];
+  if (!oneRow) for (let w = Math.max(widest, Math.sqrt(total * rowH * aspect) * .7); !widths.length || widths[widths.length - 1] <= total; w *= 1.12) widths.push(w);
 
   // How much of the usual order a plan gives up, so that of two equally good ones
   // the tree changes least
@@ -459,7 +481,7 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
       const size = Math.max(right - left, (Math.max(...groups.map(g => g.row)) + 1) * rowH * aspect);
       lines = lines || marriageLines(groups, parentKeys, known.home);
       unit = unit || size;
-      const cost = size / unit + lineCost() + moved;
+      const cost = size / unit + lineCost() + ageCost() + moved;
       if (!best || cost < best.cost * .98) best = { cost, plan, w, at: groups.map(g => [g.x, g.row, g.trunkX, g.besideOf]) };
     }
     return best;
@@ -480,7 +502,7 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
     if (!lists[at] || lists[at].fixed) return;
     const l = (order[at] || lists[at].map(g => g.key)).filter(k => k !== key);
     l.splice(to === 'first' ? 0 : to === 'last' ? l.length : l.indexOf(to[0]) + to[1], 0, key);
-    order[at] = l;
+    order[at] = lists[at].byAge ? lists[at].byAge(l.map(k => byKey[k])).map(g => g.key) : l;
   };
   const turnTo = (turned, g, p, want) => {   // want = the side of the couple that p's family should be on
     if (g.members.length < 3 && sideOf(g, p) * (turned[g.key] ? -1 : 1) * want < 0) turned[g.key] = !turned[g.key];
@@ -514,6 +536,19 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
       turnTo(next.turned, to, from, -dir);
       out.push(next);
     })));
+    // Or either branch anywhere among its brothers and sisters, with the couple
+    // turned or not: birth order can rule out the places above. Not in a large
+    // tree, where there are too many to try.
+    if (groups.length > LARGE) return out;
+    const turns = to.members.length < 3 ? [plan.turned, { ...plan.turned, [to.key]: !plan.turned[to.key] }] : [plan.turned];
+    [a[ia - 1], b[ib - 1]].filter(g => g && meet && known.home[g.key] === meet).forEach(g => {
+      lists[meet.key].filter(s => s !== g).forEach(s => [0, 1].forEach(after => turns.forEach(turned => {
+        const order = { ...plan.order };
+        moved(order, meet.key, g.key, [s.key, after]);
+        out.push({ order, turned: { ...turned } });
+      })));
+    });
+    turns.slice(1).forEach(turned => out.push({ order: { ...plan.order }, turned }));
     return out;
   };
 
@@ -546,4 +581,4 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect) 
   return best.cost;
 }
 
-if (typeof module !== 'undefined') module.exports = { familyLinks, treeGenerations, spreadRow, placeFromSaved, spreadRows, stackFamilies, stackToFitPage };
+if (typeof module !== 'undefined') module.exports = { familyLinks, treeGenerations, spreadRow, placeFromSaved, spreadRows, oldestFirst, stackFamilies, stackToFitPage };

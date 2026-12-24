@@ -2,7 +2,7 @@
  * untangle.js — keeps the lines in Family view apart. Used by js/familyview.js.
  * Nothing here touches the page.
  *
- *   orderBranches(root, ties, fixed) → puts branches that connect again side by side
+ *   orderBranches(root, ties, fixed, born) → puts branches that connect again side by side
  *   tieRouter(boxes)                 → draws a line between two boxes around the others
  *
  * A box is as in js/familyview.js: { x, y, w, h, half, under, kids, parent, path }.
@@ -12,9 +12,10 @@
  * Brothers and sisters keep their order unless moving one brings together two
  * places joined by a tie. ties = [{ a, b }], boxes; fixed(kids) = whether someone
  * chose the order of these boxes. A box's `place` is whose child it is, where
- * there was more than one marriage: those children stay side by side.
+ * there was more than one marriage: those children stay side by side. born(box) =
+ * birth year, if known: of those, the oldest stays first.
  */
-function orderBranches(root, ties, fixed = () => false) {
+function orderBranches(root, ties, fixed = () => false, born = () => null) {
   if (!ties.length) return;
   const PER_SWAP = .004;   // how much nearer (1 = all the way round) is worth passing one sibling
   const size = new Map(), start = new Map();   // start = where a branch begins within its parents' share
@@ -44,7 +45,8 @@ function orderBranches(root, ties, fixed = () => false) {
     const was = p.kids.map(k => first.get(p).get(k));
     return was.reduce((n, v, i) => n + was.slice(i + 1).filter(w => w < v).length, 0) * PER_SWAP;
   };
-  const allowed = kids => kids.every((k, i) => !i || (k.place || 0) >= (kids[i - 1].place || 0));
+  const allowed = kids => kids.every((k, i) => !i || (k.place || 0) >= (kids[i - 1].place || 0))
+    && kids.filter(born).every((k, i, dated) => !i || (k.place || 0) > (dated[i - 1].place || 0) || born(k) >= born(dated[i - 1]));
 
   for (let pass = 0, better = true; better && pass < 5; pass++) {
     better = false;
