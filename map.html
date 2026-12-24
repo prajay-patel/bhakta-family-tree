@@ -13,6 +13,7 @@
 <style>
 :root{--forest:#2D4A3E;--forest-l:#3D6254;--rust:#8B3A2A;--gold:#C8973A;
   --surface:#FFFFFF;--forest-bg:#2D4A3E;--on-primary:#F5EFE0;--on-primary-soft:#A8B8A0;--on-accent:#1C1A14;
+  --sea:color-mix(in srgb,#6E9DB5 38%,var(--parchment-d));
   --parchment:#F5EFE0;--parchment-d:#E8DFC8;--ink:#1C1A14;--ink-soft:#4A4438;--mist:#A8B8A0;--radius:6px}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;font-family:'Inter','Noto Sans Gujarati',sans-serif;font-size:14px;color:var(--ink);background:var(--parchment)}
@@ -30,7 +31,7 @@ body{display:flex;flex-direction:column}
 .tb-link.current{color:var(--on-primary);font-weight:500}
 
 .layout{flex:1;min-height:0;display:flex}
-#map{flex:1;min-width:0;background:var(--parchment-d)}
+#map{flex:1;min-width:0;background:var(--sea)}
 .side{width:330px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--parchment-d);overflow-y:auto;padding:1rem 1.1rem 1.5rem;font-size:12.5px;color:var(--ink-soft)}
 .side h2{font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--ink);margin-bottom:.25rem}
 .lede{line-height:1.55;margin-bottom:.8rem}
@@ -87,7 +88,16 @@ select.ctl:focus{border-color:var(--forest)}
 .empty div{background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:1rem 1.2rem;max-width:320px;text-align:center;pointer-events:auto;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 
 /* Leaflet theming */
-.leaflet-container{font-family:'Inter','Noto Sans Gujarati',sans-serif;background:var(--parchment-d)}
+.leaflet-container{font-family:'Inter','Noto Sans Gujarati',sans-serif;background:var(--sea)}
+/* Background, drawn by js/basemap.js */
+.land{fill:color-mix(in srgb,var(--surface) 55%,var(--parchment));stroke:color-mix(in srgb,var(--ink-soft) 45%,transparent)}
+.lake{fill:var(--sea);stroke:none}
+.state-line{fill:none;stroke:color-mix(in srgb,var(--ink-soft) 38%,transparent);stroke-width:.6}
+.map-name{white-space:nowrap;text-align:center;line-height:1.45;font-size:10.5px;color:var(--ink);
+  text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 4px var(--surface)}
+.map-name.country{font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--ink-soft)}
+.map-name.place{font-size:11px;font-weight:600;color:var(--ink)}
+.city-dot{border-radius:50%;background:var(--ink)}
 .leaflet-tooltip.place-tip{background:var(--surface);color:var(--ink);border:1px solid var(--parchment-d);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:12px;padding:4px 8px}
 .leaflet-tooltip.place-tip::before{display:none}
 .leaflet-control-attribution{font-size:10px}
@@ -207,6 +217,7 @@ select.ctl:focus{border-color:var(--forest)}
 <script src="js/lang.js"></script>
 <script src="js/placehistory.js"></script>
 <script src="js/ancestry.js"></script>
+<script src="js/basemap.js"></script>
 <script src="js/translit.js"></script>
 <script src="js/names.js"></script>
 <script src="js/treelayout.js"></script>
@@ -284,8 +295,9 @@ const keyOf = p => p.precision === 'country' ? `c:${p.cc}`
 
 // ── Boundaries (data/geo) ────────────────────────────────────
 // countries.json and admin1/<CC>.json: Natural Earth (public domain).
+// lakes.json, cities.json: the same.
 // districts_south_gujarat.json: geoBoundaries IND ADM2 (ODbL 1.0).
-const GEO = { countries: [], regions: {}, districts: [] };
+const GEO = { countries: [], regions: {}, districts: [], cities: [] };
 
 async function fetchFeatures(url) {
   try { const r = await fetch(url); return r.ok ? prepFeatures((await r.json()).features || []) : []; }
@@ -374,8 +386,14 @@ const T = (en, gu) => SiteLang.t(en, gu);
 const num = v => isGu() ? Translit.digits(v) : String(v);
 const nameOf = n => (isGu() ? PersonName.gu(n) : PersonName.en(n)) || T('Unknown', 'અજ્ઞાત');   // js/names.js
 const pName = p => p.node ? nameOf(p.node) : p.name;
-const placeLabel = p => !isGu() ? p.label : (p.precision === 'country' ? Translit.country(p.label) : Translit.toGu(p.label));
-const areaName = name => isGu() ? Translit.country(name) : name;
+// A country's usual Gujarati name: the family's (js/translit.js), else the browser's own list
+const GU_COUNTRY = window.Intl && Intl.DisplayNames && Intl.DisplayNames.supportedLocalesOf('gu').length ? new Intl.DisplayNames('gu', { type: 'region' }) : null;
+function areaName(name) {
+  if (!isGu()) return name;
+  const ours = Translit.country(name), cc = countryCode(name);
+  return ours === Translit.toGu(name) && cc && GU_COUNTRY ? GU_COUNTRY.of(cc) : ours;
+}
+const placeLabel = p => p.precision === 'country' ? areaName(p.label) : isGu() ? Translit.toGu(p.label) : p.label;
 const villageLabel = v => isGu() ? Translit.toGu(v) : v;
 
 let people = [];   // { path: country codes, parents first (js/ancestry.js); id, name, living, born, village, stops:[{kind, p}] }
@@ -431,14 +449,11 @@ function buildPeople(raw) {
 // On a narrow (phone) map zoom 2 is wider than the screen, so the US-to-India
 // story didn't fit; allow zoom 1 there so the opening view shows every place.
 const NARROW = () => document.getElementById('map').clientWidth < 700;
-const map = L.map('map', { worldCopyJump: true, zoomSnap: 0.25, minZoom: NARROW() ? 1 : 2 }).setView([15, 30], NARROW() ? 1 : 2.5);
-const TILE = scheme => `https://{s}.basemaps.cartocdn.com/${scheme === 'dark' ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`;
-const tiles = L.tileLayer(TILE(getComputedStyle(document.documentElement).colorScheme), {
-  subdomains: 'abcd', maxZoom: 12,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a> · places: <a href="https://www.geonames.org/">GeoNames</a> · borders: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, districts &copy; <a href="https://www.geoboundaries.org/">geoBoundaries</a> (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)',
-}).addTo(map);
+const map = L.map('map', { worldCopyJump: true, zoomSnap: 0.25, maxZoom: 12, minZoom: NARROW() ? 1 : 2 }).setView([15, 30], NARROW() ? 1 : 2.5);
+map.attributionControl.addAttribution('map: <a href="https://www.naturalearthdata.com/">Natural Earth</a> · places: <a href="https://www.geonames.org/">GeoNames</a> · districts &copy; <a href="https://www.geoboundaries.org/">geoBoundaries</a> (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)');
+const base = BaseMap(map);
 map.createPane('areas').style.zIndex = 350;   // shaded areas sit under routes and circles
-const layers = { base: L.layerGroup().addTo(map), area: L.layerGroup().addTo(map), district: L.layerGroup().addTo(map),
+const layers = { area: L.layerGroup().addTo(map), district: L.layerGroup().addTo(map),
                  route: L.layerGroup().addTo(map), village: L.layerGroup().addTo(map),
                  birth: L.layerGroup().addTo(map), home: L.layerGroup().addTo(map) };
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -523,7 +538,7 @@ function draw() {
     home: homeGroups(list),
   };
   const style = {
-    village: { color: C.village, weight: 2.5, fillColor: C.village, fillOpacity: 0.18, base: 6 },
+    village: { color: C.village, weight: 2.5, fillColor: C.surface, fillOpacity: 0.45, base: 6 },
     birth:   { color: C.surface, weight: 1.2, fillColor: C.birth, fillOpacity: 0.9, base: 3 },
     home:    { color: C.surface, weight: 1.2, fillColor: C.home, fillOpacity: 0.9, base: 3.5 },
   };
@@ -532,7 +547,7 @@ function draw() {
     gs.sort((a, b) => b.people.length - a.people.length).forEach(g => {
       const s = style[kind], n = g.people.length;
       L.circleMarker([g.p.lat, g.p.lng], { radius: radius(n, s.base), color: s.color, weight: s.weight,
-                                          fillColor: s.fillColor, fillOpacity: s.fillOpacity })
+                                          fillColor: s.fillColor, fillOpacity: s.fillOpacity, place: g.p })
         .bindTooltip(`<b>${esc(placeLabel(g.p))}</b>${g.p.precision === 'district' ? T(' (approx.)', ' (અંદાજે)') : ''} · ${labels[kind]} ${num(n)}`, { className: 'place-tip', direction: 'top' })
         .on('click', () => select({ type: 'place', p: g.p }))
         .addTo(layers[kind]);
@@ -540,6 +555,7 @@ function draw() {
   });
 
   drawAreas(list, groups.home);
+  drawNames();
 
   // Layer visibility, counts, stats
   [['village', 'lyVillage'], ['birth', 'lyBirth'], ['home', 'lyHome'], ['route', 'lyRoute'],
@@ -564,8 +580,8 @@ function draw() {
 // Shaded areas: countries (and, zoomed in, states) by how many people settled
 // there; South Gujarat districts by how many people's village is there.
 function drawAreas(list, homes) {
-  layers.area.clearLayers(); layers.district.clearLayers(); layers.base.clearLayers();
-  const C = { area: css('--rust'), past: css('--forest'), district: css('--gold'), line: css('--ink-soft'), grey: css('--ink-soft') };
+  layers.area.clearLayers(); layers.district.clearLayers();
+  const C = { area: css('--rust'), past: css('--forest'), district: css('--gold'), line: css('--ink-soft') };
   const byCountry = {}, byRegion = {}, byDistrict = {};
   homes.forEach(g => g.people.forEach(person => {
     (byCountry[g.p.cc] = byCountry[g.p.cc] || []).push(person);
@@ -593,12 +609,6 @@ function drawAreas(list, homes) {
     }).addTo(layer);
     return fs.length;
   };
-  // Countries with no family connection at all: flat grey, no hover or click
-  const linked = new Set(list.flatMap(person => person.stops.map(s => s.p.cc)));
-  L.geoJSON({ type: 'FeatureCollection', features: GEO.countries.filter(f => !linked.has(f.properties.cc)) }, {
-    pane: 'areas', interactive: false,
-    style: { color: C.line, weight: 0.4, opacity: 0.3, fillColor: C.grey, fillOpacity: 0.2 },
-  }).addTo(layers.base);
   // Countries people were born or lived in before moving on (no one settled
   // there): a lighter tint of the theme's primary colour
   const byPast = {};
@@ -622,6 +632,31 @@ function drawAreas(list, homes) {
   const nd = add(GEO.districts, byDistrict, f => f.properties.name, C.district, layers.district, T('with their village (gaam) here', 'નું મૂળ ગામ અહીં'), 1, true);
   setCount('cArea', nc + nr);
   setCount('cDistrict', nd);
+}
+
+// Names on the map: the family's countries, then other countries, cities, and
+// the family's own places once there is room for them. Circles that are switched
+// off have no names and cover nothing.
+const PLACE_ZOOM = 7.5;   // from here villages are named, and countries aren't
+function drawNames() {
+  const z = map.getZoom(), circles = [], places = [], seen = new Set();
+  ['village', 'birth', 'home'].forEach(k => map.hasLayer(layers[k]) && layers[k].eachLayer(c => {
+    const { lat, lng } = c.getLatLng(), p = c.options.place, circle = { lat, lng, r: c.getRadius() };
+    circles.push(circle);
+    if (p.precision === 'country' || p.precision === 'region' || seen.has(keyOf(p))) return;
+    seen.add(keyOf(p));
+    places.push({ ...circle, text: placeLabel(p), kind: 'place' });
+  }));
+  const linked = new Set(people.flatMap(p => p.stops.map(s => s.p.cc)));
+  const width = f => (f.bbox[2] - f.bbox[0]) * 256 * 2 ** z / 360;      // on screen, in pixels
+  const countries = GEO.countries.map(f => ({ text: areaName((COUNTRY_POINTS[f.properties.cc] || [f.properties.name])[0]), lat: f.label[0], lng: f.label[1], kind: 'country', ours: linked.has(f.properties.cc), w: width(f) }))
+    .filter(c => c.ours || c.w > c.text.length * 6.5).sort((a, b) => b.ours - a.ours || b.w - a.w);
+  const near = map.getBounds();
+  const cities = GEO.cities.filter(f => f.properties.zoom <= z - 0.7 && near.contains([f.geometry.coordinates[1], f.geometry.coordinates[0]]))
+    .sort((a, b) => a.properties.zoom - b.properties.zoom)
+    .map(({ properties: { name, cc }, geometry: { coordinates: [lng, lat] } }) => ({ text: isGu() && cc === 'IN' ? Translit.toGu(name) : name, lat, lng, kind: 'city' }));
+  const named = new Set(z >= PLACE_ZOOM ? places.map(p => p.text) : []);
+  base.label(z >= PLACE_ZOOM ? places.concat(cities.filter(c => !named.has(c.text))) : countries.concat(cities), circles);
 }
 
 // ── Family paths ─────────────────────────────────────────────
@@ -721,10 +756,18 @@ function renderDetail(sel, list) {
 // ── Controls ─────────────────────────────────────────────────
 ['lyVillage', 'lyBirth', 'lyHome', 'lyRoute', 'lyArea', 'lyDistrict'].forEach(id => document.getElementById(id).addEventListener('change', draw));
 let lastZoomedIn = null;
+// Zoomed in, the states or provinces of the family's countries are outlined
+async function showStates() {
+  if (!lastZoomedIn) return base.states([]);
+  const ccs = [...new Set(people.flatMap(p => p.stops.map(s => s.p.cc)))];
+  await Promise.all(ccs.filter(cc => !GEO.regions[cc]).map(async cc => { GEO.regions[cc] = await fetchFeatures(`data/geo/admin1/${cc}.json`); }));
+  if (lastZoomedIn) base.states(ccs.flatMap(cc => GEO.regions[cc]));
+}
 map.on('zoomend', () => {
   const z = map.getZoom() >= REGION_ZOOM;
-  if (z !== lastZoomedIn) { lastZoomedIn = z; draw(); }
+  if (z !== lastZoomedIn) { lastZoomedIn = z; draw(); showStates(); }
 });
+map.on('moveend', drawNames);
 document.getElementById('villageSel').addEventListener('change', e => {
   state.village = e.target.value;
   draw();
@@ -753,7 +796,7 @@ document.getElementById('playBtn').addEventListener('click', () => {
     setYear(y, true);
   }, 450);
 });
-document.addEventListener('bft-theme-change', e => { tiles.setUrl(TILE(e.detail.scheme)); draw(); });
+document.addEventListener('bft-theme-change', draw);
 
 function fitTo(list) {
   const pts = list.flatMap(p => p.stops.map(s => [s.p.lat, s.p.lng]));
@@ -795,6 +838,7 @@ async function prepare() {
   lastZoomedIn = map.getZoom() >= REGION_ZOOM;
   state.selected = null; document.getElementById('detailSec').hidden = true;
   draw();
+  showStates();
 }
 
 SiteLang.init(document.getElementById('langToggle'));
@@ -817,9 +861,11 @@ SiteLang.onChange(() => {
 });
 
 (async () => {
-  const [{ nodes, edges }, countries, districts] = await Promise.all([
-    loadTreeData(), fetchFeatures('data/geo/countries.json'), fetchFeatures('data/geo/districts_south_gujarat.json')]);
-  GEO.countries = countries; GEO.districts = districts;
+  const file = name => fetchFeatures(`data/geo/${name}.json`);
+  const [{ nodes, edges }, countries, districts, lakes, cities] = await Promise.all([
+    loadTreeData(), file('countries'), file('districts_south_gujarat'), file('lakes'), file('cities')]);
+  base.draw({ countries, lakes });
+  GEO.countries = countries; GEO.districts = districts; GEO.cities = cities;
   NODES = nodes; EDGES = edges;
   PersonName.index(nodes, edges, treeGenerations(nodes.map(n => n.id), familyLinks(edges)));
   await prepare();
