@@ -30,16 +30,19 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
 
 /**
  * One family. opts:
- *   say     = words, from the viewer: { from(f), child(n, f), childUnder(id), alsoUnder(id) }
+ *   say     = words, from the viewer: { from(f), child(n, f), childUnder(id), alsoUnder(id), children(n), earlier() }
  *   text    = { name(id), width(text, size, bold), and partner(id, ids) =
  *               words after a partner's name, where ids are everyone in the box }
  *   between = [start, end] angles to grow into, in radians; all round if left out
  *   fixed(ids) = whether someone chose the order of these brothers and sisters.
  *             Others are put in the order that keeps connecting lines short
  *   hues    = Map(child of the oldest couple → colour), kept from one drawing to the next
+ *   near    = Set of the people to show, if not everyone: it then grows from the
+ *             couple they all come from, with a link where a branch is left out
  */
-function familyBranches(index, family, { say, text, between, fixed, hues = new Map() }) {
+function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near }) {
   const { unitOf, parents } = index;
+  const { top, kept } = nearUnits(index, family, near);
   const seen = new Set();
   const meet = new Map();   // family, or person in two places → the boxes that connect to it
   const connects = (key, b, ids) => meet.set(key, [...(meet.get(key) || []), { b, ids }]);
@@ -62,7 +65,11 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
     });
     // Children of the same partner side by side, on the side of that partner
     const place = k => Math.max(0, ...parents.get(k).map(p => mates.indexOf(p)));
-    const kids = mates.length > 1 ? u.kids.slice().sort((p, q) => place(p) - place(q)) : u.kids;
+    const shown = kept ? u.kids.filter(k => kept.has(unitOf.get(k))) : u.kids;
+    const kids = mates.length > 1 ? shown.slice().sort((p, q) => place(p) - place(q)) : shown;
+    const more = (words, person) => b.links.push({ quiet: true, text: words, go: { family: family.key, person, around: true } });
+    if (lead && u === top && u.home) more(say.earlier(), lead);
+    if (lead && shown.length < u.kids.length) more(say.children(u.kids.length - shown.length), lead);
     kids.forEach(k => {
       if (seen.has(unitOf.get(k))) return;
       const kid = grow(unitOf.get(k), depth + 1);
@@ -73,7 +80,7 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
     b.child = lead;
     return b;
   };
-  const root = grow(family.unit, 0);
+  const root = grow(top, 0);
   // Two marriages into the same family are a second way round, and so are cousins
   // who married each other: a line joins the places
   const ties = [];
@@ -90,15 +97,35 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
   return settle(root, { text, between, ties, loose });
 }
 
+// The part of a family that has these people in it: the couple they all come
+// from, and the units from there down to them
+function nearUnits(index, family, near) {
+  const paths = [];
+  if (near) index.units.forEach(u => {
+    if (u.family !== family || !u.members.some(id => near.has(id))) return;
+    const path = [];
+    for (let v = u; v; v = v.home) path.unshift(v);
+    paths.push(path);
+  });
+  if (!paths.length) return { top: family.unit, kept: null };
+  let at = 0;
+  while (paths.every(p => p[at + 1] && p[at + 1] === paths[0][at + 1])) at++;
+  return { top: paths[0][at], kept: new Set(paths.flatMap(p => p.slice(at))) };
+}
+
 /**
  * One person in the middle. Parents share a box above, with their other children
  * beside them and their own parents further out, and so on. opts as above, and:
  *   up, down = generations to show; hueOf(id) = colour of the family they're from
- *   above    = also show the ancestors of this partner (for the in-laws' side)
+ *   above    = partners whose ancestors to show as well (for the in-laws' side)
+ *   near     = Set of the people to show, instead of only the direct line: brothers
+ *              and sisters at every level then have their own branches, so that
+ *              aunts, uncles and cousins are there too
  *   sort     = puts brothers and sisters in order; isFather(id) = 1 for men
  */
-function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text, isFather }) {
+function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort, say, text, isFather }) {
   const real = set => [...(set || [])].filter(x => ids.has(x));
+  const isNear = x => !near || near.has(x);
   const parentsOf = x => real(kin.parents.get(x)).slice(0, 2).sort((a, b) => isFather(b) - isFather(a));
   const seen = new Set();
   const box = (people, depth, more) => ({ ids: people, own: () => true, depth, hue: hueOf(people[0]), kids: [], links: [], child: people[0], ...more });
@@ -107,20 +134,28 @@ function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text,
     seen.add(x);
     const children = real(kin.children.get(x));
     const mates = [...new Set([...real(kin.spouses.get(x)), ...children.flatMap(k => real(kin.parents.get(k)))])].filter(m => m !== x);
+    // A husband or wife's other partner, likewise
+    if (near) mates.push(...new Set(mates.flatMap(m => real(kin.spouses.get(m))).filter(m => m !== x && near.has(m) && !mates.includes(m))));
     const b = box([x, ...mates], depth);
     const place = k => Math.max(0, ...real(kin.parents.get(k)).map(p => mates.indexOf(p)));
-    const kids = sort(children).filter(k => !seen.has(k)).sort((p, q) => place(p) - place(q));
-    if (left > 0) kids.forEach(k => { if (!seen.has(k)) b.kids.push(below(k, depth + 1, left - 1)); });
-    else if (kids.length) b.links.push({ quiet: true, text: say.children(kids.length), go: { person: x } });
+    // Step-children, when they're among the people to show
+    const step = near ? mates.flatMap(m => real(kin.children.get(m))).filter(k => near.has(k) && !children.includes(k)) : [];
+    const kids = sort([...new Set([...children, ...step])]).filter(k => !seen.has(k)).sort((p, q) => place(p) - place(q));
+    const shown = left > 0 ? kids.filter(isNear) : [];
+    if (shown.length < kids.length) b.links.push({ quiet: true, text: say.children(kids.length - shown.length), go: { person: x } });
+    shown.forEach(k => { if (!seen.has(k)) b.kids.push(below(k, depth + 1, left - 1)); });
     return b;
   };
   const beyond = (x, depth, left, path) => {
-    const ps = parentsOf(x).filter(p => !path.includes(p));
+    const ps = parentsOf(x).filter(p => !path.includes(p) && isNear(p));
     if (!ps.length) return null;
-    const b = box(ps, depth, { above: true });
+    // Without a limit it's only the direct line, so a parent's other partners aren't there
+    const others = near ? [...new Set(ps.flatMap(p => real(kin.spouses.get(p))))].filter(p => !ps.includes(p) && !path.includes(p) && isNear(p)) : [];
+    const b = box([...ps, ...others], depth, { above: true });
     b.child = x;
-    const others = sort([...new Set(ps.flatMap(p => real(kin.children.get(p))))].filter(k => k !== x && !seen.has(k)));
-    const sides = others.map(k => {
+    const siblings = sort([...new Set(ps.flatMap(p => real(kin.children.get(p))))].filter(k => k !== x && !seen.has(k) && isNear(k)));
+    const sides = siblings.filter(k => !seen.has(k)).map(k => {
+      if (near) return Object.assign(below(k, depth + 1, down), { near: true });
       seen.add(k);
       const s = box([k], depth + 1, { near: true });
       const n = real(kin.children.get(k)).length;
@@ -128,17 +163,19 @@ function personBranches(ids, kin, id, { up, down, above, hueOf, sort, say, text,
       return s;
     });
     const further = left > 1 ? ps.map(p => beyond(p, depth + 1, left - 1, path.concat(ps))).filter(Boolean) : [];
-    if (left <= 1 && ps.some(p => parentsOf(p).length)) b.links.push({ quiet: true, text: say.earlier(), go: { person: ps.find(p => parentsOf(p).length) } });
+    const cut = ps.find(p => parentsOf(p).length && (left <= 1 || !parentsOf(p).some(isNear)));
+    if (cut) b.links.push({ quiet: true, text: say.earlier(), go: { person: cut } });
     const half = Math.ceil(sides.length / 2);
     b.kids = [...sides.slice(0, half), ...further, ...sides.slice(half)];
     return b;
   };
 
   const root = below(id, 0, down);
-  const elders = up > 0 ? [beyond(id, 1, up, [id]), above && beyond(above, 1, up, [id])].filter(Boolean) : [];
+  const elders = up > 0 ? [id, ...above].map(x => beyond(x, 1, up, [id])).filter(Boolean) : [];
   // Brothers and sisters with no parent on the tree
-  const loose = elders.length ? [] : sort([...new Set([...(kin.parents.get(id) || [])].flatMap(p => real(kin.children.get(p))))].filter(k => k !== id && !seen.has(k)))
-    .map(k => box([k], 1));
+  const loose = [id, ...above].filter(x => (near || !elders.length) && !parentsOf(x).length)
+    .flatMap(x => sort([...new Set([...(kin.parents.get(x) || [])].flatMap(p => real(kin.children.get(p))))].filter(k => k !== x && !seen.has(k) && isNear(k))))
+    .filter(k => !seen.has(k)).map(k => (near ? below(k, 1, down) : box([k], 1)));
   root.up = elders.concat(loose);
   root.solid = true;
   return settle(root, { text });
