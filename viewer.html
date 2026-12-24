@@ -441,7 +441,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
     <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
       <div class="mi-gen" id="genRow">
-        <span data-en="Generations above and below the selected person" data-gu="પસંદ કરેલ વ્યક્તિની ઉપર અને નીચેની પેઢીઓ">Generations above and below the selected person</span>
+        <span id="genFor">Generations above and below the selected person</span>
         <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
       </div>
       <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
@@ -834,7 +834,8 @@ function xorDecode(b64, key) {
 let G = { nodes: [], edges: [] };
 let nodeMap = {};
 let currentFilter = 'all';
-let currentGenDepth = 6;
+let currentGenDepth = 6;     // generations to show above and below genFromId; 6 = no limit
+let genFromId = null;        // who they're counted from
 let focusNodeId = null;
 let searchTerm = '';
 // Village drop-down + advanced search. Empty string = no filter.
@@ -1045,12 +1046,7 @@ function focusOnNode(id) {
     resetCriteria();
     relPathIds = null;
     document.getElementById('relChip').hidden = true;
-    currentGenDepth = 6;
-    const slider = document.getElementById('genSlider');
-    if (slider) slider.value = 6;
-    const genVal = document.getElementById('genVal');
-    if (genVal) genVal.textContent = SiteLang.t('All', 'બધી');
-    updateToolsDot();
+    resetGenerations();
     searchTerm = '';
     const search = document.getElementById('searchInput');
     if (search) search.value = '';
@@ -1622,7 +1618,7 @@ function redrawMoved(grp) {
 }
 // Whether the generations slider is narrowing the tree. Everyone left on
 // screen is then who was asked for, so nobody is faded.
-const generationsLimited = () => !!(focusNodeId && currentGenDepth < 6 && !relPathIds);
+const generationsLimited = () => !!(genFromId && currentGenDepth < 6 && !relPathIds);
 
 function getVisibleIds() {
   // "Are we related?" path mode: just the people on the path
@@ -1658,7 +1654,7 @@ function getVisibleIds() {
 
   // Generations above and below the selected person (js/kinship.js)
   if (generationsLimited()) {
-    const near = generationsAround(kinGraph, focusNodeId, currentGenDepth);
+    const near = generationsAround(kinGraph, genFromId, currentGenDepth);
     candidates = candidates.filter(n => near.has(n.id));
   }
 
@@ -2408,11 +2404,13 @@ function setFilter(f, noLayout) {
   }
 }
 
+// The slider counts from the person selected when it's moved, and goes on doing
+// so in every view, also once their details are closed.
 function onGenSlider(v) {
   currentGenDepth = parseInt(v);
-  document.getElementById('genVal').textContent = v >= 6 ? SiteLang.t('All', 'બધી') : `±${v}`;
+  genFromId = currentGenDepth < 6 ? generationsPerson() : null;
   updateToolsDot();
-  if (focusNodeId) needsCenter = true;   // fit who's shown now…
+  if (focusNodeId || genFromId) needsCenter = true;   // fit who's shown now…
   buildLayout();
   const at = focusNodeId && dGraph.node(focusNodeId);
   if (!at) return;
@@ -2420,6 +2418,29 @@ function onGenSlider(v) {
   const right = panel.classList.contains('hidden') ? svgEl.clientWidth : panel.getBoundingClientRect().left;
   const [x, y] = transform.apply([at.x, at.y]), mx = NODE_W / 2 * transform.k, my = NODE_H / 2 * transform.k;
   if (isPhone() || x < mx || y < my || x > right - mx || y > svgEl.clientHeight - my) panToNode(focusNodeId);
+}
+
+function resetGenerations() {
+  currentGenDepth = 6;
+  genFromId = null;
+  updateToolsDot();
+}
+
+// Who the slider would count from now
+const generationsPerson = () => (styleShown() === 'person' ? middleId : focusNodeId || genFromId);
+
+function updateGenRow() {
+  const person = nodeMap[generationsPerson()], name = person && firstNameOf(person);
+  const slider = document.getElementById('genSlider');
+  document.getElementById('genRow').hidden = styleShown() === 'family' && mapShown;
+  document.getElementById('genFor').textContent = person
+    ? T(`Generations above and below ${name}`, `${name}ની ઉપર અને નીચેની પેઢીઓ`)
+    : T('Generations above and below someone (select a person first)', 'કોઈની ઉપર અને નીચેની પેઢીઓ (પહેલા વ્યક્તિ પસંદ કરો)');
+  slider.disabled = !person || !!relPathIds;
+  slider.value = currentGenDepth;
+  // Without a limit, Person view has only ancestors and descendants
+  document.getElementById('genVal').textContent = currentGenDepth < 6 ? `±${num(currentGenDepth)}`
+    : styleShown() === 'person' ? T('Direct line', 'સીધી લીટી') : T('All', 'બધી');
 }
 
 // ── Top-bar drop-down menus (Tools, ☰) ────────────────────────
@@ -2482,8 +2503,6 @@ showNicknameState();
 
 SiteLang.onChange(() => {
   refreshNames();
-  const gv = document.getElementById('genVal');
-  if (gv && currentGenDepth >= 6) gv.textContent = SiteLang.t('All', 'બધી');
 });
 
 function onSearch(q) {
@@ -2491,6 +2510,7 @@ function onSearch(q) {
   const adv = document.getElementById('advName');
   if (adv && adv.value !== q) adv.value = q;
   needsCenter = true;      // bring the people found onto the screen
+  if (q) resetGenerations();   // look among everyone
   buildLayout();
   updateSearchResults();
   if (q && matchIds) toast(`Found ${matchIds.size} match${matchIds.size !== 1 ? 'es' : ''}`);
@@ -2609,6 +2629,7 @@ function onAdvancedInput() {
 
 function applyCriteria() {
   focusNodeId = null;
+  resetGenerations();      // look among everyone
   document.getElementById('panel').classList.add('hidden');
   needsCenter = true;      // re-fit the view around the filtered tree
   buildLayout();
@@ -3024,7 +3045,9 @@ const familyShown = () => families.families.find(f => f.key === familyKey) || fa
 function setTreeStyle(style) {
   if (style === styleShown()) return;
   if (relPathIds) { relPathIds = null; document.getElementById('relChip').hidden = true; }
-  const from = focusNodeId || middleId;   // stay with the same person
+  // Stay with the same person, and the same number of generations around them
+  const from = focusNodeId || (styleShown() === 'person' ? middleId : genFromId) || middleId;
+  if (currentGenDepth < 6) genFromId = from;
   treeStyle = style;
   try { localStorage.setItem(STYLE_KEY, style); } catch (e) { /* storage blocked */ }
   arrangeMode = false;
@@ -3057,7 +3080,8 @@ function makeDrawing(visible) {
       needsCenter = true;
     }
   }
-  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, hues: branchHues }));
+  return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen,
+    ...(generationsLimited() ? { near: generationsAround(kinGraph, genFromId, currentGenDepth), hues: nearHues() } : { hues: branchHues }) }));
 }
 
 // Whether someone has put these brothers and sisters in order. If not, Family
@@ -3067,6 +3091,13 @@ function orderChosen(ids) {
   return ids.some(id => chosen.some(from => Number.isFinite(from[id])));
 }
 const branchHues = new Map();   // a branch keeps its colour when it's moved
+// Fewer generations grow from another couple, so their branches have colours of their own
+let nearColours = { key: '', hues: null };
+function nearHues() {
+  const key = `${genFromId} ${currentGenDepth} ${familyShown().key}`;
+  if (nearColours.key !== key) nearColours = { key, hues: new Map() };
+  return nearColours.hues;
+}
 
 function sideFamily(side, id) {
   const real = set => [...(set || [])].filter(x => nodeMap[x]);
@@ -3085,10 +3116,12 @@ function personDrawing(visible) {
     const sides = sideMapFor(sidesFromId);
     ids = new Set([...ids].filter(id => id === middleId || (sides.get(id) && (sides.get(id).has(currentFilter) || sides.get(id).has('own')))));
   }
-  const partner = [...(kinGraph.spouses.get(middleId) || [])].find(id => ids.has(id) && (kinGraph.parents.get(id) || new Set()).size);
-  const far = currentGenDepth < 6 ? currentGenDepth : 99;
+  const partners = [...(kinGraph.spouses.get(middleId) || [])].filter(id => ids.has(id) && (kinGraph.parents.get(id) || new Set()).size);
+  // The same people as in the whole tree. Without a limit, only the direct line.
+  if (currentGenDepth < 6) genFromId = middleId;
+  const near = generationsLimited() ? generationsAround(kinGraph, middleId, currentGenDepth) : null;
   return frameDrawing(personBranches(ids, kinGraph, middleId, {
-    up: far, down: far, above: currentFilter === 'inlaw' ? partner : undefined,
+    up: 99, down: 99, near, above: near ? partners : currentFilter === 'inlaw' ? partners.slice(0, 1) : [],
     hueOf: id => familyOf(id).index, sort: arrangedOrder, say: drawingWords, text: drawingText,
     isFather: id => (nodeMap[id].gender === 'male' ? 1 : 0),
   }));
@@ -3292,7 +3325,8 @@ function moveBranchBy(id, step) {
   nodeBox(id)?.focus({ preventScroll: true });
 }
 
-function followLink({ family, person }) {
+function followLink({ family, person, around }) {
+  if (around && generationsLimited()) genFromId = person;   // on from there
   if (treeStyle === 'person' && person) { putInMiddle(person); return; }
   if (person) showInFamily(person, family); else showFamily(family);
 }
@@ -3307,6 +3341,8 @@ function showInFamily(id, key) {
   if (matchIds && !matchIds.has(id)) clearSearchOnly();
   familyKey = at;
   mapShown = false;
+  // Someone outside the generations on screen: count from them instead
+  if (generationsLimited() && !generationsAround(kinGraph, genFromId, currentGenDepth).has(id)) genFromId = id;
   focusNodeId = id;
   document.getElementById('panel').classList.add('hidden');
   buildLayout();
@@ -3365,7 +3401,7 @@ function updateStyleBar() {
   });
   document.querySelectorAll('.style-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
   const pick = document.getElementById('familyPick'), map = document.getElementById('btnFamilyMap'), note = document.getElementById('styleNote');
-  document.getElementById('genRow').hidden = family;
+  updateGenRow();
   pick.hidden = map.hidden = !family;
   note.hidden = now !== 'person';
   if (family) {
@@ -3415,10 +3451,10 @@ function openingPlace() {
 function startWith() {
   const here = ids => ids.filter(id => id && dGraph.node(id));
   if (drawing) {
-    const chosen = here([focusNodeId, styleShown() === 'person' ? middleId : null]).slice(0, 1);
+    const chosen = here([focusNodeId, styleShown() === 'person' ? middleId : generationsLimited() ? genFromId : null]).slice(0, 1);
     return chosen.length || mapShown ? chosen : here(familyShown().unit.members.slice(0, 1));
   }
-  const chosen = here([focusNodeId]);
+  const chosen = here([focusNodeId, generationsLimited() ? genFromId : null]).slice(0, 1);
   if (chosen.length) return chosen;
   const found = matchIds ? layoutNodes.filter(n => matchIds.has(n.id)).slice(0, 1).map(n => n.id) : [];
   if (found.length) return found;
