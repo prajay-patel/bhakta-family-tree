@@ -186,7 +186,7 @@ const KnownFields = (() => {
       const g = G_(byId[id].gender), part = $(g === 'm' ? 'fatherPart' : g === 'f' ? 'motherPart' : 'parentPart');
       part.hidden = false;
       part.querySelectorAll('.field-row').forEach(row => { row.hidden = true; });
-      part.append(card(byId[id]));
+      part.insertBefore(card(byId[id]), part.querySelector('[data-adopted-by]'));      // above the adoptive box
     });
 
     const addRow = (listId, prefix, id, detail, ...extra) => {
@@ -207,6 +207,7 @@ const KnownFields = (() => {
     siblings.forEach(id => $('siblingPart').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
     $('siblingPart').hidden = !siblings.size;
     $('siblingHint').hidden = !parents.length;
+    $('adoptedHint').hidden = !children.length;
     $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);
   }
 

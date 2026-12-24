@@ -253,6 +253,7 @@ function collectSelfRecord() {
       lastName:  v('sFatherLast')   || null,
       dob:       v('sFatherDOB')    || null,
       village:   v('sFatherVillage')|| null,
+      adopted:   document.getElementById('sFatherAdopted').checked || null,
     },
     mother: {
       firstName:  v('sMotherFirst')  || null,
@@ -260,6 +261,7 @@ function collectSelfRecord() {
       maidenName: v('sMotherMaiden') || null,
       dob:        v('sMotherDOB')    || null,
       village:    v('sMotherVillage') || null,
+      adopted:   document.getElementById('sMotherAdopted').checked || null,
     },
     spouses,
     children,
@@ -481,6 +483,7 @@ function clearPersonForm() {
     const el = document.getElementById(id);
     if (el) el.checked = false;
   });
+  ['fatherAdopted', 'motherAdopted'].forEach(id => setAdopted(id, false));
   toggleHide('dobFields', false);
   toggleHide('dodFields', false);
   clearErr('pFirstErr');
@@ -687,15 +690,17 @@ function buildPersonSummary() {
     const [, en, gu] = TOGETHER.find(([v]) => v && v !== 'married' && v === x.status) || [];
     const more = en ? { widowed: t('until one of them died', gu), divorced: t('divorced or separated', 'છૂટાછેડા કે અલગ'), unmarried: t('never married', 'લગ્ન નહોતાં થયાં') }[x.status]
       : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
-    return x.name + (more ? ` (${more})` : '');
+    const said = [x.adopted && t('adopted', 'દત્તક'), more].filter(Boolean).join(', ');
+    return x.name + (said ? ` (${said})` : '');
   }).join(', ');
+  const checked = id => document.getElementById(id).checked;
   const parent = (who, maiden) => {
     const name = [v(`${who}First`), v(`${who}Last`)].filter(Boolean).join(' ');
     if (!name) return '';
     return name + (maiden ? ` ${t('née', 'જન્મ અટક')} ${maiden}` : '') + (v(`${who}DOB`) ? ` (${t('b.', 'જન્મ')} ${v(`${who}DOB`)})` : '')
-      + (v(`${who}Village`) ? `, ${t('from', 'ગામ')} ${v(`${who}Village`)}` : '');
+      + (v(`${who}Village`) ? `, ${t('from', 'ગામ')} ${v(`${who}Village`)}` : '')
+      + (checked(`${who}Adopted`) ? t(', adoptive parent', ', દત્તક લેનાર') : '');
   };
-  const checked = id => document.getElementById(id).checked;
   const born = buildDate(v('dobDay'), v('dobMonth'), v('dobYear'));
 
   add('Name', 'નામ', [v('pFirst') || v('pAlias'), v('pMiddle'), v('pLast')].filter(Boolean).join(' '));
@@ -738,8 +743,8 @@ function collectPerson() {
     currentLocation:  v('currentLocation')||null,
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
-    father: { firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null },
-    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null },
+    father: { firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null, adopted: document.getElementById('fatherAdopted').checked||null },
+    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null, adopted: document.getElementById('motherAdopted').checked||null },
     spouses, children, notes: v('pNotes')||null,
     submitterName:    session.submitterName, submitterEmail: session.submitterEmail,
     submittedAt:      new Date().toISOString(), isStub: false,
@@ -761,6 +766,7 @@ function prefillPersonForm(p) {
   set('motherFirst',  p.mother?.firstName); set('motherLast',  p.mother?.lastName);
   set('motherMaiden', p.mother?.maidenName); set('motherDOB', p.mother?.dob);
   set('motherVillage', p.mother?.village);
+  setAdopted('fatherAdopted', p.father?.adopted); setAdopted('motherAdopted', p.mother?.adopted);
   if (p.dobUnknown) { document.getElementById('dobUnknown').checked = true; toggleHide('dobFields', true); }
   else if (p.dob) {
     const pts = p.dob.split('/');
@@ -888,6 +894,7 @@ function clearAllForms() {
   document.querySelectorAll('main .field-error').forEach(el => L(el, '', ''));
   ['selfSpouseList', 'selfChildList'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   ['sDobFields', 'sDodFields'].forEach(id => toggleHide(id, false));
+  ['sFatherAdopted', 'sMotherAdopted'].forEach(id => setAdopted(id, false));
   selectedRelKey = null;
   clearPersonForm();
   NameGuField.clear('s');

@@ -31,6 +31,7 @@ When you submit the form, the following may be collected:
 - Optionally, whether a couple is still together (married, divorced or
   separated, widowed, or never married), and which of someone's husbands or
   wives is each child's other parent
+- Optionally, whether a child was adopted, and by which parent
 - Any notes or stories you choose to add
 
 On the main form, only your own name and the first name of each person you add
@@ -85,13 +86,15 @@ The processed family tree is published on this website in two tiers:
   when parents were never married, the public tree shows only "previous
   marriage". It doesn't say why or when it ended. Which children belong to
   which marriage, and so who are half-brothers and half-sisters, can be seen
-  from the links to their parents. On the family map, homes appear by country
+  from the links to their parents. An adopted child is shown like any other
+  child. If their birth parents are on the tree as well, all of them are shown
+  as parents, without saying who adopted them. On the family map, homes appear by country
   only.
 - **Family details — only with the family passphrase.** This part is optional
   and is only on the site if the curator publishes it. Full dates of birth
   and death, middle and maiden names, birthplace, town-level current home,
   how a marriage ended (divorced or separated, one of them died, or never
-  married), and notes.
+  married), who was adopted and by whom, and notes.
   These are stored in a separate file encrypted with AES-256 (the same
   standard banks use); the key is derived from a passphrase the curator shares
   privately with a few family members. Without the passphrase the file cannot
