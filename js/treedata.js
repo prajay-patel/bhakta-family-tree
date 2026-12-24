@@ -21,7 +21,7 @@ async function loadTreeData() {
   ];
   for (const { url, encoded } of attempts) {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-cache' });
       if (!res.ok) continue;
       let data;
       if (encoded) {
