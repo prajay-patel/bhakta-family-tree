@@ -3638,13 +3638,13 @@ function arrangedOrder(ids) {
 const oneFamilyOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family';
 
 // What's on screen, for a download. In Family view a couple's children are there
-// even when the screen has them in the other parent's family, and nothing else
-// leads to other families.
+// even when the screen has them in the other parent's family. Their own partners
+// and children aren't, and nothing leads to other families, to keep it to one.
 const paperDrawings = new WeakMap();   // drawing on screen → the one to download
 function paperDrawing() {
   if (!paperDrawings.has(drawing)) {
     const more = styleShown() === 'family' && !mapShown && drawing.links.some(k => k.other);
-    paperDrawings.set(drawing, ownFamilyOnly(more ? familyDrawing({ whole: true }) : drawing));
+    paperDrawings.set(drawing, ownFamilyOnly(more ? familyDrawing({ shared: true }) : drawing));
   }
   return paperDrawings.get(drawing);
 }

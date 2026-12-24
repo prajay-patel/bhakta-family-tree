@@ -41,10 +41,10 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
  *   hues    = Map(child of the oldest couple → colour), kept from one drawing to the next
  *   near    = Set of the people to show, if not everyone: it then grows from the
  *             couple they all come from, with a link where a branch is left out
- *   whole   = also draw the children listed in another family, and everyone below
- *             them, instead of only linking there
+ *   shared  = also draw the children listed in another family, on their own: their
+ *             partners and children are only in that family
  */
-function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near, whole }) {
+function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near, shared: both }) {
   const { unitOf, parents } = index;
   const { top, kept } = nearUnits(index, family, near);
   const seen = new Set();
@@ -67,20 +67,19 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
         text: shared.length ? (same ? say.childUnder(o.main) : say.child(shared.length, o.family))
           : same ? say.alsoUnder(o.home && o.home.main || o.main) : say.from(o.family) });
     });
-    const elsewhere = whole ? u.others.filter(id => unitOf.get(id).family !== family || u.family !== family)
+    const elsewhere = both ? u.others.filter(id => unitOf.get(id).family !== family)
       .flatMap(id => unitOf.get(id).kids.filter(k => parents.get(k).includes(id) && parents.get(k).some(p => u.members.includes(p)))) : [];
     const all = [...new Set([...u.kids, ...elsewhere])];
-    const wanted = v => kept.has(v) || (v.family !== family && v.members.some(id => near.has(id)));
     // Children of the same partner side by side, on the side of that partner
     const place = k => Math.max(0, ...parents.get(k).map(p => mates.indexOf(p)));
-    const shown = kept ? all.filter(k => wanted(unitOf.get(k))) : all;
+    const shown = kept ? all.filter(k => (elsewhere.includes(k) ? near.has(k) : kept.has(unitOf.get(k)))) : all;
     const kids = mates.length > 1 ? shown.slice().sort((p, q) => place(p) - place(q)) : shown;
     const more = (words, person) => b.links.push({ quiet: true, text: words, go: { family: family.key, person, around: true } });
     if (lead && u === top && u.home) more(say.earlier(), lead);
     if (lead && shown.length < all.length) more(say.children(all.length - shown.length), lead);
     kids.forEach(k => {
       if (seen.has(unitOf.get(k))) return;
-      const kid = grow(unitOf.get(k), depth + 1);
+      const kid = elsewhere.includes(k) ? { ids: [k], own: () => true, depth: depth + 1, hue: 0, child: k, kids: [], links: [] } : grow(unitOf.get(k), depth + 1);
       kid.place = mates.length > 1 ? place(k) : 0;
       kid.parent = b;
       b.kids.push(kid);
