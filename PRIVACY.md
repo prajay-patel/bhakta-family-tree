@@ -9,7 +9,7 @@ how it is stored, who can see it, and what your rights are.
 
 ## Who is the data controller
 
-This family tree project is run by Prajay Patel, reachable at
+This family tree project is run by Prajay Patel, Ph.D., reachable at
 **[bhakta.family.tree@gmail.com]**. There is no company or organisation involved —
 this is a personal project for family use.
 
@@ -74,7 +74,7 @@ Google Sheet described above.
 
 ## Who can see your information
 
-Only the tree curator (Prajay Patel) can access the raw submissions.
+Only the tree curator (Prajay Patel, Ph.D.) can access the raw submissions.
 
 The processed family tree is published on this website in two tiers:
 

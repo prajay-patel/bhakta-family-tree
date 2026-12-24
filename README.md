@@ -174,7 +174,7 @@ Contact the tree curator at **bhakta.family.tree@gmail.com** or use the
 
 ## Legal & privacy
 
-Copyright (c) 2025-2026 Prajay Patel. **All Rights Reserved.** This project is
+Copyright (c) 2025-2026 Prajay Patel, Ph.D. **All Rights Reserved.** This project is
 not open source: you may not copy, redistribute, modify, or use it commercially
 without written permission. See [LICENSE](LICENSE) for the full terms. For
 licensing or partnership enquiries, please open an issue or get in touch.
