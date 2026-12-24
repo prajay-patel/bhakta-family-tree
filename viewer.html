@@ -3629,9 +3629,26 @@ function arrangedOrder(ids) {
   return siblingOrder(ids.map(id => ({ members: [id] })), order, saved).map(g => g.members[0]);
 }
 
+// Whether a chart is of the family in Family view. The people who married into
+// it are then only partners: the families they come from are left out.
+const oneFamilyOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family';
+const marriedInto = id => familyOf(id) !== familyShown();
+
+// The relationships without the parents of those who married in. A couple known
+// only from their child stay a couple.
+function withoutTheirParents(ids) {
+  const parents = new Map(), spouses = new Map([...kinGraph.spouses].map(([id, all]) => [id, new Set(all)]));
+  kinGraph.parents.forEach((ps, id) => {
+    if (ids.has(id) && !marriedInto(id)) { parents.set(id, ps); return; }
+    ps.forEach(a => ps.forEach(b => { if (a !== b) spouses.set(a, (spouses.get(a) || new Set()).add(b)); }));
+  });
+  return { ...kinGraph, parents, spouses };
+}
+
 function branchPages(opts, paper) {
   const ids = exportIds(opts) || new Set(layoutNodes.map(n => n.id));
-  const pages = planPages(familyIndex(ids, kinGraph, { sort: arrangedOrder }), paper);
+  const kin = oneFamilyOnly(opts) ? withoutTheirParents(ids) : kinGraph;
+  const pages = planPages(familyIndex(ids, kin, { sort: arrangedOrder }), paper);
   // A unit is named after its couple, or after its brothers and sisters when their parents aren't included
   const who = u => (u.members.length ? u.members.slice(0, 2) : u.kids.slice(0, 2)).map(id => firstNameOf(nodeMap[id])).join(T(' & ', ' અને '));
   const family = u => T(`${who(u)}’s family`, `${who(u)}નો પરિવાર`);
@@ -3660,7 +3677,8 @@ function posterSVG(opts, paper) {
   const M = 40, head = opts.titleOn || opts.date ? 56 : 0;
   const W = paper.w - 2 * M, H = paper.h - 2 * M - head;
   const chosen = exportIds(opts), ids = chosen || new Set(layoutNodes.map(n => n.id));
-  const joined = !chosen && generationsLimited() ? offScreenParents(ids) : [];
+  const joined = (!chosen && generationsLimited() ? offScreenParents(ids) : [])
+    .filter(children => !oneFamilyOnly(opts) || !children.every(marriedInto));
   return withPosterBoxes(W / H, () => withLayoutFor(ids, () => {
     const { width, height } = dGraph.graph();
     const k = Math.min(W / width, H / height, 1.6);
@@ -3731,13 +3749,13 @@ function exportColours(look) {
 // The picture, as an SVG to be drawn onto a canvas. Web fonts don't load
 // there, so it uses system ones.
 function buildPictureSVG(opts) {
-  const shown = opts.scope === 'view' ? drawing : null;
+  const shown = opts.scope === 'view' && drawing ? ownFamilyOnly(drawing) : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
     const C = exportColours(opts.look);
     const PAD = 40;
     const gs = dGraph.graph();
-    const treeW = gs.width || 0, treeH = gs.height || 0;
+    const treeW = shown ? shown.w : gs.width || 0, treeH = shown ? shown.h : gs.height || 0;
 
     // Header: title, then a line with the branch name and/or date
     const title = opts.titleOn ? opts.title : '';
@@ -3798,8 +3816,7 @@ function buildPictureSVG(opts) {
         { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.box}" stroke="${C.boxStroke}" stroke-width="0.8"/>`, label: T('Confirmed', 'પુષ્ટિ થયેલ') },
         { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.stubBox}" stroke="${C.stubStroke}" stroke-width="0.8" stroke-dasharray="3,2"/>`, label: T('Needs details (only name known)', 'વિગત બાકી (ફક્ત નામ જાણીતું)') },
         { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.line}" stroke-width="1.2"/>`, label: T('Parent–child', 'માતા-પિતા–સંતાન') },
-        shown ? { w: 22, draw: x => `<rect x="${x}" y="${ky - 5}" width="22" height="10" rx="5" fill="${mixHex(C.spouse, C.bg, 34)}"/>`, label: T('Link to another family', 'બીજા પરિવાર સાથે જોડાણ') } :
-        { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.spouse}" stroke-width="1.2" stroke-dasharray="4,3"/>`, label: T('Spouse', 'જીવનસાથી') },
+        ...(shown ? [] : [{ w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.spouse}" stroke-width="1.2" stroke-dasharray="4,3"/>`, label: T('Spouse', 'જીવનસાથી') }]),
         ...(!shown && layoutEdges.some(e => (e.type || '').includes('spouse') && isPrevious(kinGraph, e.source || e.from, e.target || e.to)) ? [{ w: 22, label: T('Previous marriage', 'પહેલાંનું લગ્ન'),
           draw: x => `<path d="M${x},${ky} h22" stroke="${C.line}" stroke-width="1" stroke-dasharray="1.5,3"/><path d="M${x + 8},${ky + 6} l6,-12" stroke="${C.line}" stroke-width="1.4"/>` }] : []),
       ];
@@ -3835,15 +3852,15 @@ function downloadBlob(blob, name) {
 // key or background. Those programs read plain attributes best, so there is no
 // style sheet, marker or CSS, and everything is grouped and has a class.
 function buildPlainSVG(opts) {
-  const shown = opts.scope === 'view' ? drawing : null;
+  const shown = opts.scope === 'view' && drawing ? ownFamilyOnly({ ...drawing, links: [] }) : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
     const C = exportColours('white'), PAD = 10;
-    const { width, height } = dGraph.graph();
+    const { width, height } = shown ? { width: shown.w, height: shown.h } : dGraph.graph();
     const W = Math.ceil(width + PAD * 2), H = Math.ceil(height + PAD * 2);
     const L = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter, 'Noto Sans Gujarati', Arial, sans-serif">`,
       `<g transform="translate(${PAD},${PAD})">`];
-    if (shown) L.push(drawingShapes({ ...shown, links: [] }, { card: cardOf, C: drawingColours(C), mix: mixHex, esc: escSVG }));
+    if (shown) L.push(drawingShapes(shown, { card: cardOf, C: drawingColours(C), mix: mixHex, esc: escSVG }));
     else {
       const kinds = { 'edge-spouse': 'marriage', 'edge-ended': 'marriage-ended', 'edge-sibling': 'siblings' };
       L.push(`<g id="lines" fill="none" stroke="${C.line}" stroke-width="1.2">`);
