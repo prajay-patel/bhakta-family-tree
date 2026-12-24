@@ -6,7 +6,6 @@
  *   familyBranches(index, family, opts) → one family, growing from the oldest couple
  *   personBranches(ids, kin, id, opts)  → one person: ancestors above, descendants below
  *   familyMap(index, opts)              → how one family connects to all the others
- *   ownFamilyOnly(drawing)              → the same, without what leads to other families, for a download
  *   drawingShapes(drawing, opts)        → any of these as SVG, for the page or a download
  *
  * A couple share one rounded box. A couple whose parents are both on the tree is
@@ -16,8 +15,7 @@
  * index = familyIndex() and kin = buildKinGraph() from js/kinship.js. A drawing is
  *   { boxes, limbs, ties, links, nodes, left, top, w, h }
  *   boxes = [{ x, y, w, h, rows: [{ id, y, h, size, lead, own }], hue, depth }], x, y the middle
- *   ties  = [{ d, points, ids, other }], the lines between places that are connected again
- *   other, on a link or tie = it leads to, or is there because of, another family
+ *   ties  = [{ d, points, ids }], the lines between places that are connected again
  *   trail, on a box, limb or link = the children whose branches lead there from the
  *           middle, itself last
  *   nodes = Map(id → { x, y, w, trail }), each person's own place, and the
@@ -41,10 +39,10 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
  *   hues    = Map(child of the oldest couple → colour), kept from one drawing to the next
  *   near    = Set of the people to show, if not everyone: it then grows from the
  *             couple they all come from, with a link where a branch is left out
- *   shared  = also draw the children listed in another family, on their own: their
- *             partners and children are only in that family
+ *   paper   = for a download: no links or ties, and the children who are listed in
+ *             another family are here too, with everyone below them
  */
-function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near, shared: both }) {
+function familyBranches(index, family, { say, text, between, fixed, hues = new Map(), near, paper }) {
   const { unitOf, parents } = index;
   const { top, kept } = nearUnits(index, family, near);
   const seen = new Set();
@@ -63,35 +61,37 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
       if (!shared.length && !same && !o.home) return;
       if (same) connects([u, o].map(v => v.index).sort().join('+'), b, [id, lead]);
       else connects(o.family, b, [id, lead]);
-      b.links.push({ other: !same, hue: o.family.index, go: { family: o.family.key, person: id },
+      b.links.push({ hue: o.family.index, go: { family: o.family.key, person: id },
         text: shared.length ? (same ? say.childUnder(o.main) : say.child(shared.length, o.family))
           : same ? say.alsoUnder(o.home && o.home.main || o.main) : say.from(o.family) });
     });
-    const elsewhere = both ? u.others.filter(id => unitOf.get(id).family !== family)
+    const elsewhere = paper ? u.others.filter(id => unitOf.get(id).family !== family || u.family !== family)
       .flatMap(id => unitOf.get(id).kids.filter(k => parents.get(k).includes(id) && parents.get(k).some(p => u.members.includes(p)))) : [];
     const all = [...new Set([...u.kids, ...elsewhere])];
+    const wanted = v => kept.has(v) || (v.family !== family && v.members.some(id => near.has(id)));
     // Children of the same partner side by side, on the side of that partner
     const place = k => Math.max(0, ...parents.get(k).map(p => mates.indexOf(p)));
-    const shown = kept ? all.filter(k => (elsewhere.includes(k) ? near.has(k) : kept.has(unitOf.get(k)))) : all;
+    const shown = kept ? all.filter(k => wanted(unitOf.get(k))) : all;
     const kids = mates.length > 1 ? shown.slice().sort((p, q) => place(p) - place(q)) : shown;
     const more = (words, person) => b.links.push({ quiet: true, text: words, go: { family: family.key, person, around: true } });
     if (lead && u === top && u.home) more(say.earlier(), lead);
     if (lead && shown.length < all.length) more(say.children(all.length - shown.length), lead);
     kids.forEach(k => {
       if (seen.has(unitOf.get(k))) return;
-      const kid = elsewhere.includes(k) ? { ids: [k], own: () => true, depth: depth + 1, hue: 0, child: k, kids: [], links: [] } : grow(unitOf.get(k), depth + 1);
+      const kid = grow(unitOf.get(k), depth + 1);
       kid.place = mates.length > 1 ? place(k) : 0;
       kid.parent = b;
       b.kids.push(kid);
     });
     b.child = lead;
+    if (paper) b.links = [];
     return b;
   };
   const root = grow(top, 0);
   // Two marriages into the same family are a second way round, and so are cousins
   // who married each other: a line joins the places
   const ties = [];
-  meet.forEach((at, key) => { for (let i = 1; i < at.length; i++) ties.push({ other: typeof key !== 'string', a: at[i - 1].b, b: at[i].b, ids: at.flatMap(p => p.ids) }); });
+  meet.forEach(at => { for (let i = 1; i < at.length; i++) ties.push({ a: at[i - 1].b, b: at[i].b, ids: at.flatMap(p => p.ids) }); });
   orderBranches(root, ties, fixed && (kids => fixed(kids.map(k => k.child))));
   // Colours go round in order, and stay with a branch that is moved
   root.kids.forEach((k, i) => {
@@ -101,7 +101,7 @@ function familyBranches(index, family, { say, text, between, fixed, hues = new M
   });
   // The larger the family, the more room its branches need to pass each other
   const loose = 1 + .45 * Math.min(1, Math.max(0, (seen.size - 110) / 140));
-  return settle(root, { text, between, ties, loose });
+  return settle(root, { text, between, ties: paper ? [] : ties, loose });
 }
 
 // The part of a family that has these people in it: the couple they all come
@@ -318,9 +318,9 @@ function settle(root, { text, between, ties = [], loose = 1 }) {
     route = route || tieRouter(all);
     return route(a, b);
   };
-  ties.forEach(({ a, b, ids, other }) => {
+  ties.forEach(({ a, b, ids }) => {
     let points = null;
-    d.ties.push({ ids, other, get points() { return points = points || way(a, b); }, get d() { return roundedPath(this.points); } });
+    d.ties.push({ ids, get points() { return points = points || way(a, b); }, get d() { return roundedPath(this.points); } });
   });
   all.forEach(b => {
     const top = b.y - b.h / 2;
@@ -449,10 +449,6 @@ function frameDrawing(d) {
   return Object.assign(d, { left: l, top: t, w: r - l, h: b - t });
 }
 
-// On paper there is no following a link to another family, so a download has
-// neither those nor the dotted lines between two marriages into the same one
-const ownFamilyOnly = d => frameDrawing({ ...d, links: d.links.filter(k => !k.other), ties: d.ties.filter(t => !t.other) });
-
 /**
  * The drawing as SVG text, moved so that it starts at 0,0. opts:
  *   card(id) → { full, years, stub }: the whole name, for the tooltip
@@ -514,4 +510,4 @@ function drawingShapes(d, { card, C, mix, esc, live, nodeAttrs, trace = new Set(
   return out.join('\n');
 }
 
-if (typeof module !== 'undefined') module.exports = { familyBranches, personBranches, familyMarriages, familyMap, frameDrawing, ownFamilyOnly, drawingShapes, LINK_H };
+if (typeof module !== 'undefined') module.exports = { familyBranches, personBranches, familyMarriages, familyMap, frameDrawing, drawingShapes, LINK_H };

@@ -2426,8 +2426,11 @@ function resetGenerations() {
   updateToolsDot();
 }
 
-// Who the slider would count from now
-const generationsPerson = () => (styleShown() === 'person' ? middleId : focusNodeId || genFromId);
+// Who the slider would count from now. In Family view that is the oldest couple
+// until someone is selected.
+const oldestShown = () => { const { members, kids } = familyShown().unit; return members[0] || kids[0]; };
+const generationsPerson = () => (styleShown() === 'person' ? middleId
+  : focusNodeId || genFromId || (styleShown() === 'family' && families && families.families.length ? oldestShown() : null));
 
 function updateGenRow() {
   const person = nodeMap[generationsPerson()], name = person && firstNameOf(person);
@@ -3365,7 +3368,10 @@ function bringIntoView(id) {
 function showFamily(key) {
   if (currentFilter !== 'all') setFilter('all', true);
   if (matchIds) clearSearchOnly();
+  const fromOldest = genFromId === oldestShown();
   familyKey = key;
+  // The slider goes on from the oldest couple here, unless it counts from someone near this family
+  if (generationsLimited() && (fromOldest || ![...generationsAround(kinGraph, genFromId, currentGenDepth)].some(id => nodeMap[id] && familyOf(id) === familyShown()))) genFromId = oldestShown();
   mapShown = false;
   focusNodeId = null;
   document.getElementById('panel').classList.add('hidden');
@@ -3637,14 +3643,15 @@ function arrangedOrder(ids) {
 // it are then only partners: the families they come from are left out.
 const oneFamilyOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family';
 
-// What's on screen, for a download. In Family view a couple's children are there
-// even when the screen has them in the other parent's family. Their own partners
-// and children aren't, and nothing leads to other families, to keep it to one.
+// What's on screen, for a download: without the links, and the dotted lines that
+// connect places again. Family view then has everyone below the oldest couple,
+// also those the screen lists in another family, or as many of them as the
+// generations slider allows.
 const paperDrawings = new WeakMap();   // drawing on screen → the one to download
 function paperDrawing() {
   if (!paperDrawings.has(drawing)) {
-    const more = styleShown() === 'family' && !mapShown && drawing.links.some(k => k.other);
-    paperDrawings.set(drawing, ownFamilyOnly(more ? familyDrawing({ shared: true }) : drawing));
+    const one = styleShown() === 'family' && !mapShown;
+    paperDrawings.set(drawing, one ? familyDrawing({ paper: true }) : frameDrawing({ ...drawing, links: [], ties: [] }));
   }
   return paperDrawings.get(drawing);
 }
@@ -3874,7 +3881,7 @@ function downloadBlob(blob, name) {
 // key or background. Those programs read plain attributes best, so there is no
 // style sheet, marker or CSS, and everything is grouped and has a class.
 function buildPlainSVG(opts) {
-  const shown = opts.scope === 'view' && drawing ? frameDrawing({ ...paperDrawing(), links: [] }) : null;
+  const shown = opts.scope === 'view' && drawing ? paperDrawing() : null;
   return withLayoutFor(exportIds(opts), () => {
     if (!layoutNodes.length) return null;
     const C = exportColours('white'), PAD = 10;
