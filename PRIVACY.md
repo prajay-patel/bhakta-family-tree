@@ -209,10 +209,8 @@ dimension and no disclosure to an indefinite number of persons.
 This site uses no cookies, no analytics, no advertising, and no tracking of
 any kind. The only external connection made when using this form is to
 Google's servers (to receive your submission) and to Google Fonts (to load
-the Playfair Display and Inter typefaces). The family map also loads map
-images from CARTO's map tile servers; those requests reveal only which part of
-the world is being viewed, never any family information. Country, state and
-district borders are stored on this site itself.
+the Playfair Display and Inter typefaces). The family map is drawn entirely
+from files stored on this site, so no map service sees what is being viewed.
 
 ---
 

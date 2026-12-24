@@ -153,8 +153,9 @@ village is there. Living relatives are only counted, never named; their homes
 show at town level only if at least 3 relatives share the town, otherwise by
 state or region if 3 share that, otherwise by country.
 
-Borders: [Natural Earth](https://www.naturalearthdata.com/) (public domain) and
-[geoBoundaries](https://www.geoboundaries.org/) districts (ODbL) — see
+Background map: [Natural Earth](https://www.naturalearthdata.com/) (public domain),
+stored on this site, so no outside map service is used. Districts:
+[geoBoundaries](https://www.geoboundaries.org/) (ODbL). See
 [`data/geo/README.md`](data/geo/README.md).
 
 ---
