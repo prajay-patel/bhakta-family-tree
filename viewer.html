@@ -40,9 +40,11 @@ body{display:flex;flex-direction:column}
 .search-adv:hover,.search-adv.active{background:color-mix(in srgb,var(--on-primary) 18%,transparent);color:var(--on-primary)}
 .search-adv .tb-count[hidden]{display:none}
 .search-adv .tb-count{min-width:15px;padding:0 3px;border-radius:8px;background:var(--gold);color:var(--on-accent);font-size:.75rem;line-height:15px;text-align:center}
-/* Secondary controls: View dropdown, Tools and site menus */
-.tb-view[hidden]{display:none!important}
-.tb-view{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:var(--on-primary-soft);white-space:nowrap}
+/* Secondary controls: View, Tools and site menus */
+#btnView{display:flex;align-items:center;gap:.3em;max-width:300px;white-space:nowrap}
+#viewName{overflow:hidden;text-overflow:ellipsis}
+#viewWord,#viewGen{flex:none}
+#viewGen[hidden]{display:none}
 .tb-menu{position:relative}
 .tb-icon{padding:.28rem .55rem}
 .tb-btn .tb-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle}
@@ -54,9 +56,10 @@ body{display:flex;flex-direction:column}
 .tb-pop .mi:hover,.tb-pop .mi:focus-visible{background:color-mix(in srgb,var(--forest) 10%,var(--surface));outline:none}
 .tb-pop .mi.active{color:var(--forest);font-weight:600}
 .tb-pop .mi[hidden]{display:none}
-.tb-pop .mi-ico{width:1.1rem;text-align:center;color:var(--forest)}
+.tb-pop .mi:disabled{color:var(--ink-soft);opacity:.7;cursor:default;background:none}
+.tb-pop .mi-ico{flex:none;width:1.1rem;text-align:center;color:var(--forest)}
 .tb-pop .mi-sep{height:1px;background:var(--parchment-d);margin:4px 2px}
-.tb-pop .mi-gen{padding:.45rem .6rem .35rem;font-size:.78rem;color:var(--ink-soft)}
+.tb-pop .mi-gen{border-top:1px solid var(--parchment-d);margin-top:4px;padding:.55rem .6rem .35rem;font-size:.78rem;color:var(--ink-soft)}
 .tb-pop .mi-gen div{display:flex;align-items:center;gap:.5rem;margin-top:.3rem}
 .tb-pop .mi-gen b{color:var(--ink);font-weight:600;min-width:2.2em;text-align:right}
 .tb-select{background:color-mix(in srgb,var(--on-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--on-primary) 20%,transparent);border-radius:var(--radius);color:var(--on-primary);font-size:.78rem;padding:.28rem .5rem;max-width:170px;outline:none;cursor:pointer;font-family:inherit}
@@ -370,7 +373,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   #panel:not(.hidden) ~ .zoom-btns{right:244px}
   #panel:not(.hidden) ~ .connectors-toggle-btn{right:288px}
 }
-@media(max-width:1180px){ .tb-view>span{display:none} }
+@media(min-width:601px) and (max-width:1180px){ #viewWord{display:none} #btnView{max-width:170px} }
 @media(max-width:600px){
   .topbar{flex-wrap:wrap;height:auto;padding:.5rem .7rem;gap:.4rem}
   .topbar-title{font-size:.95rem}
@@ -386,10 +389,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   #btnUnlock,#langToggle,[data-theme-slot],.topbar>.tb-menu:last-child{order:2}
   .tb-main .search-wrap{order:3;flex:1 1 100%}
   #villageFilter{display:none}
-  .tb-view,.topbar>.tb-menu:not(:last-child),#btnRelated{order:4}
-  .tb-view{flex:1 1 0;display:flex}
-  .tb-view .tb-select{width:100%}
-  .tb-view>span{display:none}
+  .topbar>.tb-menu:not(:last-child),#btnRelated{order:4}
+  #viewWrap{flex:1 1 0;min-width:0}
+  #btnView{width:100%;max-width:none}
+  #btnView.active #viewWord{display:none}
   .tb-spacer{display:none}
   .tb-menu{position:static}
   .tb-pop,.tb-pop.right{left:8px;right:8px;top:calc(100% + 4px);min-width:0}
@@ -433,24 +436,25 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <button class="tb-btn tb-primary" id="btnRelated" onclick="toggleRelated()" title="Find out how two people in the tree are related" data-en-title="Find out how two people in the tree are related" data-gu-title="વૃક્ષમાંના બે વ્યક્તિ કેવી રીતે સગાં છે તે જુઓ">⚭ <span data-en="Are we related?" data-gu="શું આપણે સગાં છીએ?">Are we related?</span></button>
   </div>
   <div class="tb-spacer"></div>
-  <label class="tb-view"><span data-en="View" data-gu="દૃશ્ય">View</span>
-    <select id="viewFilter" class="tb-select" onchange="setFilter(this.value)" aria-label="Which side of the family to show">
-      <option value="all" data-en="Everyone" data-gu="બધા">Everyone</option>
+  <div class="tb-menu" id="viewWrap">
+    <button class="tb-btn" id="btnView" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu"><span id="viewWord" data-en="View:" data-gu="દૃશ્ય:">View:</span><span id="viewName">Everyone</span><span id="viewGen">· All</span> ▾<span class="tb-dot" id="viewDot" hidden></span></button>
+    <div class="tb-pop right" id="viewMenu" role="menu" hidden>
+      <button class="mi" role="menuitemradio" aria-checked="true" data-view="all" onclick="pickView('all')"><span class="mi-ico"></span><span class="mi-text" data-en="Everyone" data-gu="બધા">Everyone</span></button>
       <!-- Sides are measured from the person selected in the tree; labels set by updateViewOptions() -->
-      <option value="paternal">Father's side</option>
-      <option value="maternal">Mother's side</option>
-      <option value="inlaw">In-laws</option>
-    </select>
-  </label>
-  <div class="tb-menu">
-    <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
-    <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-view="paternal" onclick="pickView('paternal')"><span class="mi-ico"></span><span class="mi-text">Father's side</span></button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-view="maternal" onclick="pickView('maternal')"><span class="mi-ico"></span><span class="mi-text">Mother's side</span></button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-view="inlaw" onclick="pickView('inlaw')"><span class="mi-ico"></span><span class="mi-text">In-laws</span></button>
       <div class="mi-gen" id="genRow">
         <span id="genFor">Generations above and below the selected person</span>
         <div><input type="range" id="genSlider" min="1" max="6" value="6" oninput="onGenSlider(this.value)" aria-label="Generations"/><b id="genVal">All</b></div>
       </div>
-      <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
       <div class="mi-sep"></div>
+      <button class="mi" role="menuitemcheckbox" aria-checked="false" id="btnNicknames" onclick="toggleNicknames()" title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-en-title="Use the nickname of everyone who has one. When off, only people who chose to go by their nickname are shown by it" data-gu-title="જેમનું ઘરનું નામ હોય તે બધાનું બતાવો. બંધ હોય ત્યારે ફક્ત જેમણે ઘરનું નામ પસંદ કર્યું હોય તેમનું જ દેખાય"><span class="mi-ico" aria-hidden="true">☐</span><span data-en="Show all nicknames" data-gu="બધાનાં ઘરનાં નામ બતાવો">Show all nicknames</span></button>
+    </div>
+  </div>
+  <div class="tb-menu">
+    <button class="tb-btn" id="btnTools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsMenu"><span data-en="Tools" data-gu="સાધનો">Tools</span> ▾<span class="tb-dot" id="toolsDot" hidden></span></button>
+    <div class="tb-pop right" id="toolsMenu" role="menu" hidden>
       <button class="mi" role="menuitem" id="btnMulti" onclick="MultiEdit.open()"><span class="mi-ico">☑</span><span data-en="Update several people…" data-gu="ઘણી વ્યક્તિઓ સુધારો…">Update several people…</span></button>
       <button class="mi" role="menuitem" id="btnArrange" onclick="toggleArrange()"><span class="mi-ico">✥</span><span data-en="Arrange (drag people)" data-gu="ગોઠવો (ખેંચીને)">Arrange (drag people)</span></button>
       <button class="mi" role="menuitem" id="btnSaveShared" onclick="saveSharedLayout()" hidden title="Download this arrangement as data/layout.json, the starting layout every visitor sees"><span class="mi-ico">⇪</span><span data-en="Save as everyone's layout" data-gu="બધા માટે આ ગોઠવણ સાચવો">Save as everyone's layout</span></button>
@@ -1614,7 +1618,11 @@ function updateArrangeUi() {
 // A dot on "Tools" when something in it isn't as it starts out
 function updateToolsDot() {
   const dot = document.getElementById('toolsDot');
-  if (dot) dot.hidden = !(arrangeMode || currentGenDepth < 6 || PersonName.nicknames());
+  if (dot) dot.hidden = !arrangeMode;
+}
+// …and on "View" while all nicknames are shown (its button names the rest)
+function updateViewDot() {
+  document.getElementById('viewDot').hidden = !PersonName.nicknames();
 }
 
 function attachDrag(sel) {
@@ -2421,34 +2429,50 @@ function closePanel() {
 // With nobody selected the sides can't be picked and say so; a side with
 // nobody on it yet is disabled rather than showing an empty tree.
 const GENERIC_SIDE = { paternal: ["Father's side", 'પિતૃ પક્ષ'], maternal: ["Mother's side", 'મોસાળ પક્ષ'], inlaw: ['In-laws', 'સાસરી પક્ષ'] };
+const viewItems = () => [...document.querySelectorAll('#viewMenu [data-view]')];
 function updateViewOptions() {
-  const sel = document.getElementById('viewFilter');
-  if (!sel) return;
+  const btn = document.getElementById('btnView');
   const pid = viewPersonId();
   const from = pid && nodeMap[pid];
   const sideMap = from ? sideMapFor(pid) : null;
   const count = side => [...sideMap.values()].filter(s => s.has(side)).length;
-  [...sel.options].forEach(o => {
-    if (o.value === 'all') return;
+  viewItems().forEach(o => {
+    const side = o.dataset.view, text = o.querySelector('.mi-text');
+    if (side === 'all') return;
     if (!from) {
       o.disabled = true;
-      o.textContent = T(GENERIC_SIDE[o.value][0], GENERIC_SIDE[o.value][1]) + T(' (select a person first)', ' (પહેલા વ્યક્તિ પસંદ કરો)');
+      text.textContent = T(GENERIC_SIDE[side][0], GENERIC_SIDE[side][1]) + T(' (select a person first)', ' (પહેલા વ્યક્તિ પસંદ કરો)');
       return;
     }
-    const c = count(o.value);
+    const c = count(side);
     o.disabled = c === 0;
-    const why = o.value !== 'inlaw' && sideMap.parentUnknown
+    const why = side !== 'inlaw' && sideMap.parentUnknown
       ? T(" (a parent's details are needed)", ' (માતા/પિતાની વિગત જોઈએ)')
       : T(' (none yet)', ' (હજુ કોઈ નથી)');
-    o.textContent = sideLabel(o.value, pid) + (c === 0 ? why : '');
+    text.textContent = sideLabel(side, pid) + (c === 0 ? why : '');
   });
   const who = from ? firstNameOf(from) : '';
   const tip = from
     ? T(`Sides of the family are measured from ${who}. To see someone else's, choose Everyone, then select them.`,
         `પક્ષ ${who}ના સંબંધમાં છે. બીજા કોઈના જોવા, "બધા" પસંદ કરો, પછી તે વ્યક્તિ પર ક્લિક કરો.`)
     : T('Select a person in the tree to see their father\'s side, mother\'s side or in-laws', 'પિતૃ પક્ષ, મોસાળ પક્ષ કે સાસરી પક્ષ જોવા, વૃક્ષમાં કોઈ વ્યક્તિ પસંદ કરો');
-  sel.title = tip;
-  sel.setAttribute('aria-label', from ? T(`Which side of ${who}'s family to show`, `${who}ના પરિવારનો કયો પક્ષ બતાવવો`) : tip);
+  btn.title = tip;
+  showViewState();
+}
+// The view in use, on the button and ticked in its menu
+function showViewState() {
+  viewItems().forEach(o => {
+    const on = o.dataset.view === currentFilter;
+    o.setAttribute('aria-checked', String(on));
+    o.querySelector('.mi-ico').textContent = on ? '✓' : '';
+  });
+  document.getElementById('viewName').textContent = currentFilter === 'all' ? T('Everyone', 'બધા') : sideLabel(currentFilter, viewPersonId());
+  document.getElementById('btnView').classList.toggle('active', currentFilter !== 'all');
+}
+function pickView(f) {
+  needsCenter = true;   // bring the people now shown onto the screen
+  setFilter(f);
+  document.getElementById('btnView').focus();
 }
 function setFilter(f, noLayout) {
   // A side is measured from the person selected when it's picked, and stays
@@ -2457,8 +2481,7 @@ function setFilter(f, noLayout) {
   else if (currentFilter === 'all' || !sidesFromId) sidesFromId = focusNodeId;
   if (f !== 'all' && !sidesFromId) f = 'all';
   currentFilter = f;
-  const sel = document.getElementById('viewFilter');
-  if (sel) { sel.value = f; sel.classList.toggle('active', f !== 'all'); }
+  showViewState();
   if (!noLayout) {
     buildLayout();
     if (focusNodeId && nodeMap[focusNodeId]) openPanel(nodeMap[focusNodeId]);   // refresh its "Family side" row
@@ -2470,7 +2493,6 @@ function setFilter(f, noLayout) {
 function onGenSlider(v) {
   currentGenDepth = parseInt(v);
   genFromId = currentGenDepth < 6 ? generationsPerson() : null;
-  updateToolsDot();
   if (focusNodeId || genFromId) needsCenter = true;   // fit who's shown now…
   buildLayout();
   const at = focusNodeId && dGraph.node(focusNodeId);
@@ -2484,7 +2506,6 @@ function onGenSlider(v) {
 function resetGenerations() {
   currentGenDepth = 6;
   genFromId = null;
-  updateToolsDot();
 }
 
 // Who the slider would count from now. In Family view that is the oldest couple
@@ -2505,11 +2526,15 @@ function updateGenRow() {
   // Without a limit, Person view has only ancestors and descendants
   document.getElementById('genVal').textContent = currentGenDepth < 6 ? `±${num(currentGenDepth)}`
     : styleShown() === 'person' ? T('Direct line', 'સીધી લીટી') : T('All', 'બધી');
+  // The View button says it too
+  const shown = document.getElementById('viewGen');
+  shown.textContent = `· ${document.getElementById('genVal').textContent}`;
+  shown.hidden = document.getElementById('genRow').hidden;
 }
 
-// ── Top-bar drop-down menus (Tools, ☰) ────────────────────────
+// ── Top-bar drop-down menus (View, Tools, ☰) ────────────────────────
 function initMenus() {
-  const pairs = [['btnTools', 'toolsMenu'], ['btnMenu', 'navMenu']];
+  const pairs = [['btnView', 'viewMenu'], ['btnTools', 'toolsMenu'], ['btnMenu', 'navMenu']];
   const closeAll = except => pairs.forEach(([b, m]) => {
     if (m === except) return;
     document.getElementById(m).hidden = true;
@@ -2523,13 +2548,21 @@ function initMenus() {
       closeAll(m);
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
-      if (open) (menu.querySelector('input,button,a') || menu).focus();
+      if (open) (menu.querySelector('[role=menuitemradio][aria-checked=true]') || menu.querySelector('input,button,a') || menu).focus();
     });
     menu.addEventListener('click', e => {
       e.stopPropagation();
       if (e.target.closest('button.mi,a.mi')) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
     });
     menu.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); } });
+    // Up and down go from item to item; on the slider they change it
+    menu.addEventListener('keydown', e => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step || e.target.matches('input')) return;
+      e.preventDefault();
+      const items = [...menu.querySelectorAll('.mi')].filter(i => !i.hidden && !i.disabled);
+      items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+    });
   });
   document.addEventListener('click', () => closeAll());
 }
@@ -2550,12 +2583,12 @@ function refreshNames() {
   }
 }
 
-// ── Nicknames on or off (Tools) ───────────────────────────────
+// ── Nicknames on or off (View) ────────────────────────────────
 function showNicknameState() {
   const btn = document.getElementById('btnNicknames'), on = PersonName.nicknames();
   btn.setAttribute('aria-checked', String(on));
   btn.querySelector('.mi-ico').textContent = on ? '☑' : '☐';
-  updateToolsDot();
+  updateViewDot();
 }
 function toggleNicknames() {
   PersonName.setNicknames(!PersonName.nicknames());

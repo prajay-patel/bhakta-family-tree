@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────
  * Shown as "First Last", without middle names. The home name (alias) takes the
  * first name's place for people who chose that on the form (show_as is
- * "nickname"), and for everyone who has one while Tools → Show all nicknames is
+ * "nickname"), and for everyone who has one while View → Show all nicknames is
  * on. That switch is off to begin with and remembered on this device; the map
  * follows it. The public data has no middle or maiden
  * names (they are common security answers); family details add them.
