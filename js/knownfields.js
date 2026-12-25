@@ -3,8 +3,8 @@
  * shows about someone, so nobody has to guess what is missing.
  * ─────────────────────────────────────────────────────────────
  * Everything here comes from the public file (js/treedata.js). Middle and
- * maiden names, full dates, birthplaces, towns and notes are not in it; those
- * fields say that they may already be recorded.
+ * maiden names, full dates, birthplaces, towns and notes are not in it. It only
+ * says which of them are on file (on_file, dob_full), and so do those fields.
  *
  *   KnownFields.load(id)     → { node, kin, byId }, or null if it can't be loaded
  *                              or the person isn't on the tree
@@ -16,7 +16,7 @@
  *   KnownFields.removed()    relatives marked as linked by mistake, for the
  *                              curator to check: [{ kind, id, name }]
  *
- * Needs treedata.js, kinship.js, names.js, translit.js, lang.js, namefield.js,
+ * Needs treepick.js, treedata.js, kinship.js, names.js, translit.js, lang.js, namefield.js,
  * fieldhints.js, villages.js and L() from the page.
  */
 const KnownFields = (() => {
@@ -27,10 +27,9 @@ const KnownFields = (() => {
 
   async function load(id) {
     if (!id) return null;
-    const late = new Promise(done => setTimeout(done, 10000, { nodes: [], edges: [] }));
-    const { nodes, edges } = await Promise.race([loadTreeData(), late]);
-    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-    return byId[id] ? { node: byId[id], kin: buildKinGraph(nodes, edges), byId } : null;
+    const late = new Promise(done => setTimeout(done, 10000, { byId: {} }));
+    const { byId, kin } = await Promise.race([TreePick.load(), late]);
+    return byId[id] ? { node: byId[id], kin, byId } : null;
   }
 
   // ── One field ───────────────────────────────────────────────
@@ -137,20 +136,32 @@ const KnownFields = (() => {
     set('aGotra', n.gotra);
     set('aDodYear', died);
     if (!died && (n.dod_unknown || n.is_living === false)) dateUnknown('aDodUnknown', 'aDodFields');
-    if (n.is_stub) return;       // only mentioned by a relative: nothing more is recorded
 
-    const hidden = (el, en, gu) => noteAfter(el, make('span', 'not-shown', en, gu));
-    const may = ['Not shown here for privacy. It may already be recorded.', 'ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય.'];
-    for (const id of ['aMiddle', 'aMaiden', 'aBirthPlace', 'aNotes']) hidden($(id), ...may);
-    if (home && !dead) hidden($('aCurrentLocation-on-tree'), 'Only the country is shown here. The town may already be recorded.', 'અહીં ફક્ત દેશ બતાવ્યો છે. શહેર કદાચ પહેલેથી નોંધાયેલું હોય.');
-    else if (!dead) hidden($('aCurrentLocation'), ...may);
-    // dob_full says whether the day and month of birth are recorded, never what
-    // they are. Files from before it was added don't have it.
-    const bornRow = $('aDobYear').closest('.field-row');
-    if (n.dob_full) hidden(bornRow, '✓ Full birthday already on file (kept private). Fill in the day, month and year only to correct it.', '✓ પૂરી જન્મ તારીખ પહેલેથી નોંધાયેલી છે (ખાનગી રાખી છે). સુધારવી હોય તો જ દિવસ, મહિનો અને વર્ષ ભરો.');
-    else if (born && n.dob_full === false) hidden(bornRow, 'Only the year is on file. Add the day and month if you know them. They are kept private.', 'ફક્ત વર્ષ નોંધાયેલું છે. દિવસ અને મહિનો ખબર હોય તો ઉમેરો. તે ખાનગી રહેશે.');
-    for (const [year, has] of [['aDobYear', born && n.dob_full === undefined], ['aDodYear', died]])
-      if (has) hidden($(year).closest('.field-row'), 'Only the year is shown here. The day and month may already be recorded.', 'અહીં ફક્ત વર્ષ બતાવ્યું છે. દિવસ અને મહિનો કદાચ પહેલેથી નોંધાયેલા હોય.');
+    // On file or not: said for every detail, also for those that aren't shown
+    const say = (el, state, en, gu) => noteAfter(el, make('span', { yes: 'on-tree', no: 'not-yet', maybe: 'not-shown' }[state], en, gu));
+    const missing = ['Not on file yet. Please add it if you know it.', 'હજુ નોંધાયેલું નથી. ખબર હોય તો ઉમેરો.'];
+    const hidden = (el, field, yes, no = missing) => {
+      const state = TreePick.onFile(n, field);
+      say(el, state, ...{ yes, no, maybe: ['Not shown here for privacy. It may already be recorded.', 'ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય.'] }[state]);
+    };
+    const kept = ['✓ Already on file, but kept private. Fill this in only to correct it.', '✓ પહેલેથી નોંધાયેલું છે, પણ ખાનગી રાખ્યું છે. સુધારવું હોય તો જ ભરો.'];
+    for (const id of ['aAlias', 'aGender', 'aVillageOrigin', 'aCountryEmigrated', 'aGotra']) if (!known.has(id)) say($(id), 'no', ...missing);
+    hidden($('aMiddle'), 'middle_name', kept);
+    hidden($('aMaiden'), 'maiden_name', kept);
+    hidden($('aBirthPlace'), 'birth_place', kept);
+    hidden($('aNotes'), 'notes', ['✓ There are notes on file, kept private. What you write here is added to them.', '✓ નોંધ પહેલેથી છે, ખાનગી રાખી છે. તમે અહીં લખશો તે તેમાં ઉમેરાશે.'],
+      ['No notes on file yet.', 'હજુ કોઈ નોંધ નથી.']);
+    if (home && !dead) hidden($('aCurrentLocation-on-tree'), 'home_town', ['✓ Their town is already on file, but kept private. Fill this in only to correct it.', '✓ શહેર પહેલેથી નોંધાયેલું છે, પણ ખાનગી રાખ્યું છે. સુધારવું હોય તો જ ભરો.'],
+      ['Only the country is on file. Please add the town if you know it.', 'ફક્ત દેશ નોંધાયેલો છે. ખબર હોય તો શહેર ઉમેરો.']);
+    else if (!dead) hidden($('aCurrentLocation'), 'current_location', kept);
+    // dob_full says whether the day and month of birth are on file, never what they are
+    const bornRow = $('aDobYear').closest('.field-row'), diedRow = $('aDodYear').closest('.field-row');
+    if (n.dob_full) say(bornRow, 'yes', '✓ The full birthday is already on file, but kept private. Fill in the day, month and year only to correct it.', '✓ પૂરી જન્મ તારીખ પહેલેથી નોંધાયેલી છે, પણ ખાનગી રાખી છે. સુધારવી હોય તો જ દિવસ, મહિનો અને વર્ષ ભરો.');
+    else if (!born) say(bornRow, 'no', 'No birthday on file yet. A year alone helps.', 'જન્મ તારીખ હજુ નોંધાયેલી નથી. ફક્ત વર્ષ પણ ઉપયોગી છે.');
+    else if (n.dob_full === false) say(bornRow, 'no', 'Only the year is on file. Please add the day and month if you know them. They are kept private.', 'ફક્ત વર્ષ નોંધાયેલું છે. દિવસ અને મહિનો ખબર હોય તો ઉમેરો. તે ખાનગી રહેશે.');
+    else say(bornRow, 'maybe', 'Only the year is shown here. The day and month may already be recorded.', 'અહીં ફક્ત વર્ષ બતાવ્યું છે. દિવસ અને મહિનો કદાચ પહેલેથી નોંધાયેલા હોય.');
+    if (died) hidden(diedRow, 'dod', ['✓ The full date is already on file, but kept private. Fill this in only to correct it.', '✓ પૂરી તારીખ પહેલેથી નોંધાયેલી છે, પણ ખાનગી રાખી છે. સુધારવી હોય તો જ ભરો.'],
+      ['Only the year is on file. Please add the day and month if you know them. They are kept private.', 'ફક્ત વર્ષ નોંધાયેલું છે. દિવસ અને મહિનો ખબર હોય તો ઉમેરો. તે ખાનગી રહેશે.']);
   }
 
   // ── Their family ────────────────────────────────────────────
@@ -227,7 +238,7 @@ const KnownFields = (() => {
       if (may) removable(box, 'parent', byId[id], gone => {
         const left = part.querySelectorAll('.known-person:not(.removing)').length;
         rows.forEach(row => { row.hidden = !gone || left > 0; });
-        if (!gone) rows.forEach(row => row.querySelectorAll('input').forEach(el => { el.value = ''; }));
+        if (!gone) { part.querySelectorAll('input[type=hidden]').forEach(el => { el.value = ''; }); rows.forEach(row => row.querySelectorAll('input').forEach(el => { el.value = ''; })); TreePick.refresh(); }
       });
       part.insertBefore(box, rows[0] || null);
     });
@@ -257,9 +268,10 @@ const KnownFields = (() => {
       addRow('addChildList', 'addChild', id, { parent: other && plainName(byId[other]) });
     });
 
-    siblings.forEach(id => $('siblingPart').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
-    $('siblingPart').hidden = !siblings.size;
-    $('siblingHint').hidden = !parents.length;
+    // Not offered again under parents, spouses, children or brothers and sisters
+    window.notRelatives = () => [node.id, ...parents, ...spouses, ...children, ...siblings];
+    siblings.forEach(id => $('siblingCards').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
+    $('siblingHint').hidden = !siblings.size;
     $('adoptedHint').hidden = !children.length;
     if (!may) L('removeHint', 'If someone is linked by mistake, open their form and remove the link there.', 'કોઈ ભૂલથી જોડાયું હોય તો તેમનું ફોર્મ ખોલીને ત્યાં જોડાણ કાઢો.');
     $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);

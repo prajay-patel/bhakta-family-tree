@@ -82,6 +82,7 @@
         <div class="field-group">
           <label for="anchorFirst"><span data-en="Your first name" data-gu="તમારું પ્રથમ નામ">Your first name</span> <span class="req">*</span></label>
           <input type="text" id="anchorFirst" autocomplete="given-name"/>
+          <input type="hidden" id="anchorPick"/>
           <span class="field-error" id="anchorFirstErr"></span>
         </div>
         <div class="field-group">
@@ -110,6 +111,7 @@
           <div class="field-group">
             <label for="proxyFirst"><span data-en="Their first name" data-gu="તેઓનું નામ">Their first name</span> <span class="req">*</span></label>
             <input type="text" id="proxyFirst" autocomplete="off"/>
+            <input type="hidden" id="proxyPick"/>
             <span class="field-error" id="proxyFirstErr"></span>
           </div>
           <div class="field-group">
@@ -149,7 +151,8 @@
         <div class="field-row">
           <div class="field-group">
             <label for="sFirst" data-en="First name" data-gu="પ્રથમ નામ">First name</label>
-            <input type="text" id="sFirst" autocomplete="given-name"/>
+            <input type="text" id="sFirst" autocomplete="off"/>
+            <input type="hidden" id="sPick"/>
           </div>
           <div class="field-group">
             <label for="sAlias" data-en="Home / nickname" data-gu="ઘરનું નામ">Home / nickname</label>
@@ -324,6 +327,7 @@
       <div class="sub" id="self-sub-3">
         <div class="sub-label" id="selfSub3Label" data-en="Your immediate family" data-gu="તમારું તાત્કાલિક કુટુંબ">Your immediate family</div>
         <p class="sub-hint" id="selfSub3Hint" data-en="Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step." data-gu="તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.">Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.</p>
+        <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
@@ -352,6 +356,12 @@
             <div class="field-group"><label for="sMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="sMotherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
           </div>
           <div data-adopted-by="sMotherAdopted"></div>
+        </fieldset>
+
+        <fieldset class="rel-fieldset">
+          <legend data-en="Brothers and sisters" data-gu="ભાઈ-બહેન">Brothers and sisters</legend>
+          <div id="selfSiblingList"></div>
+          <button type="button" class="btn-add-rel" onclick="addSelfSibling()">+ <span data-en="Add brother or sister" data-gu="ભાઈ કે બહેન ઉમેરો">Add brother or sister</span></button>
         </fieldset>
 
         <fieldset class="rel-fieldset">
@@ -475,6 +485,28 @@
           <span class="inferred-icon">ℹ</span><span id="inferredText"></span>
         </div>
 
+        <!-- The steps between them on the tree, and who is in between -->
+        <div class="through-box" id="throughBox" hidden>
+          <p class="rel-steps" id="relSteps"></p>
+          <div id="throughAsk">
+            <div class="field-group">
+              <label for="pThrough" id="throughLabel"></label>
+              <input type="text" id="pThrough" autocomplete="off"/>
+              <input type="hidden" id="pThroughPick"/>
+              <div class="through-known" id="throughKnown"></div>
+              <span class="field-hint" id="throughHint"></span>
+            </div>
+            <div class="field-group" id="throughAsBox">
+              <label for="pThroughAs" id="throughAsLabel"></label>
+              <select id="pThroughAs">
+                <option value="" data-en="Choose, if you know" data-gu="ખબર હોય તો પસંદ કરો">Choose, if you know</option>
+                <option value="sibling" data-en="Brother or sister" data-gu="સગાં ભાઈ કે બહેન">Brother or sister</option>
+                <option value="cousin" data-en="Cousin" data-gu="પિતરાઈ, મામા, માસી કે ફોઈનાં">Cousin</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div class="sub-nav"><div></div>
           <button type="button" class="btn-primary" onclick="nextSub(1)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
         </div>
@@ -483,6 +515,8 @@
       <!-- Sub 2: Identity -->
       <div class="sub" id="sub-2">
         <div class="sub-label" data-en="Their name" data-gu="નામ">Their name</div>
+        <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
+        <input type="hidden" id="pPick"/>
         <div class="field-row">
           <div class="field-group">
             <label for="pFirst"><span data-en="First name" data-gu="નામ">First name</span> <span class="req">*</span></label>
@@ -502,6 +536,10 @@
           <div class="field-group"><label for="pLast" data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="pLast" autocomplete="off"/></div>
         </div>
         <div id="pNameGuField"></div>
+        <div class="quick-save" id="quickSave" hidden>
+          <span data-en="Nothing to add about them? The relationship is enough." data-gu="તેમના વિશે કંઈ ઉમેરવું નથી? સંબંધ પૂરતો છે.">Nothing to add about them? The relationship is enough.</span>
+          <button type="button" class="btn-secondary btn-sm" onclick="saveAndReturn()" data-en="Save &amp; return" data-gu="સેવ &amp; પાછળ">Save &amp; return</button>
+        </div>
         <div class="field-row">
           <div class="field-group"><label for="pMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label><input type="text" id="pMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/></div>
           <div class="field-group">
@@ -640,6 +678,7 @@
       <div class="sub" id="sub-4">
         <div class="sub-label" id="personFamLabel">Their immediate family</div>
         <p class="sub-hint" id="personFamHint">This person's own parents, spouse(s) and children. Add what you know — it helps connect branches.</p>
+        <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
@@ -668,6 +707,12 @@
             <div class="field-group"><label for="motherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="motherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
           </div>
           <div data-adopted-by="motherAdopted"></div>
+        </fieldset>
+
+        <fieldset class="rel-fieldset">
+          <legend data-en="Brothers and sisters" data-gu="ભાઈ-બહેન">Brothers and sisters</legend>
+          <div id="siblingList"></div>
+          <button type="button" class="btn-add-rel" onclick="addSibling()">+ <span data-en="Add brother or sister" data-gu="ભાઈ કે બહેન ઉમેરો">Add brother or sister</span></button>
         </fieldset>
 
         <fieldset class="rel-fieldset">
@@ -720,7 +765,7 @@
     <div id="shiftList" class="shift-list"></div>
     <div class="shift-or" data-en="or type a new name" data-gu="અથવા નવું નામ">or type a new name</div>
     <div class="field-row">
-      <div class="field-group"><label for="shiftFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="shiftFirst"/></div>
+      <div class="field-group"><label for="shiftFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="shiftFirst"/><input type="hidden" id="shiftPick"/></div>
       <div class="field-group"><label for="shiftLast"  data-en="Last name"  data-gu="અટક">Last name</label><input type="text" id="shiftLast"/></div>
     </div>
     <div class="phase-nav">
@@ -769,6 +814,10 @@
 <script src="js/villages.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/translit.js"></script>
+<script src="js/names.js"></script>
+<script src="js/treedata.js"></script>
+<script src="js/kinship.js"></script>
+<script src="js/treepick.js"></script>
 <script src="js/namefield.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/session.js"></script>

@@ -17,7 +17,7 @@ window.addEventListener('DOMContentLoaded', () => SiteLang.init(document.getElem
 SiteLang.onChange(() => {
   if (!session.submitterName) return;
   refreshSessionUI();
-  if (selectedRelKey) describeRelation();
+  if (selectedRelKey) { describeRelation(); describeSteps(); }
   if (document.getElementById('sub-5').classList.contains('active')) buildPersonSummary();
 });
 
@@ -26,7 +26,9 @@ const session = {
   submitterName:  '',
   submitterEmail: '',
   mode:           'self',
-  anchor:         { firstName: '', lastName: '', nodeHint: null },
+  // Whose relatives are being added. key: their own entry on this form ('self' or
+  // the _key of someone in people). id: them on the tree, when they were chosen there
+  anchor:         { firstName: '', lastName: '', key: null, id: null },
   subject:        { firstName: '', lastName: '' },  // whose details the Step 1 form holds (you, or the person you're filling in for)
   selfRecord:     null,   // the submitter's own person record (may be null if skipped)
   people:         [],     // relatives added after self
@@ -39,7 +41,8 @@ let spouseCount     = 0;
 let childCount      = 0;
 let selfSpouseCount = 0;
 let selfChildCount  = 0;
-let shiftSelectedIdx = null;
+let siblingCount    = 0;
+let shiftSelected   = null;   // who was tapped under “Switch person”: { key, firstName, lastName }
 let relGridVisible   = false;
 
 // ── Phase management ──────────────────────────────────────────
@@ -100,7 +103,21 @@ window.addEventListener('DOMContentLoaded', () => {
   if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   NameGuField.attach('sNameGuField', 's', ['sFirst', 'sMiddle', 'sLast']);
   NameGuField.attach('pNameGuField', 'p', ['pFirst', 'pMiddle', 'pLast']);
+  attachPicks();
 });
+
+// Anyone already on the tree can be chosen instead of typed (js/treepick.js)
+function attachPicks() {
+  const $ = id => document.getElementById(id);
+  const name = (prefix, more) => TreePick.attach({ first: $(`${prefix}First`), last: $(`${prefix}Last`), id: $(`${prefix}Pick`), ...more });
+  name('anchor'); name('proxy'); name('shift');
+  name('s', { gender: $('sGender'), about: true, after: $('sNameGuField') });
+  name('p', { gender: $('pGender'), about: true, after: $('pNameGuField'), onChange: showQuickSave });
+  for (const who of ['sFather', 'father']) TreePick.attachPart(who, 'm');
+  for (const who of ['sMother', 'mother']) TreePick.attachPart(who, 'f');
+  TreePick.attach({ first: $('pThrough'), id: $('pThroughPick') });
+  $('pThrough').addEventListener('input', drawSteps);
+}
 
 function attachVillageHint(inputId) {
   const el = document.getElementById(inputId);
@@ -141,7 +158,7 @@ function startSession() {
   session.submitterName  = `${first} ${last}`.trim();
   session.submitterEmail = v('anchorEmail');
 
-  const prevSubject = { ...session.subject };
+  const prevSubject = { ...session.subject }, pick = v(session.mode === 'proxy' ? 'proxyPick' : 'anchorPick');
   if (session.mode === 'proxy') {
     session.anchor.firstName = v('proxyFirst');
     session.anchor.lastName  = v('proxyLast');
@@ -149,6 +166,7 @@ function startSession() {
     session.anchor.firstName = first;
     session.anchor.lastName  = last;
   }
+  Object.assign(session.anchor, { key: 'self', id: pick || null });
   session.subject = { firstName: session.anchor.firstName, lastName: session.anchor.lastName };
 
   // Pre-fill the Step 1 name with the subject's name (and keep it in step if
@@ -157,6 +175,12 @@ function startSession() {
   const sl = document.getElementById('sLast');
   if (sf && (!sf.value || sf.value === prevSubject.firstName)) sf.value = session.subject.firstName;
   if (sl && (!sl.value || sl.value === prevSubject.lastName))  sl.value = session.subject.lastName;
+  if (sameName({ firstName: sf.value, lastName: sl.value }, session.subject)) {
+    document.getElementById('sPick').value = pick;
+    const g = pick && G_((TreePick.person(pick) || {}).gender);
+    if (g && !v('sGender')) document.getElementById('sGender').value = g === 'f' ? 'female' : 'male';
+  }
+  TreePick.refresh();
 
   applySelfCopy();
   showSelfSub(1);
@@ -181,10 +205,10 @@ function applySelfCopy() {
                      me ? 'નામ અને ઓળખ'           : `${n} નું નામ અને ઓળખ`);
   L('selfSub3Label', me ? 'Your immediate family' : `${nP} immediate family`,
                      me ? 'તમારું તાત્કાલિક કુટુંબ' : `${n} નું તાત્કાલિક કુટુંબ`);
-  L('selfSub3Hint',  me ? 'Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.'
-                        : `${nP} parents, spouse(s) and children (not yours). Add what you know — you can add more relatives with full details on the next step.`,
-                     me ? 'તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.'
-                        : `${n} ના માતા-પિતા, જીવનસાથી અને બાળકો (તમારા નહીં). જે ખ્યાલ હોય તે ઉમેરો.`);
+  L('selfSub3Hint',  me ? 'Your parents, brothers and sisters, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.'
+                        : `${nP} parents, brothers and sisters, spouse(s) and children (not yours). Add what you know — you can add more relatives with full details on the next step.`,
+                     me ? 'તમારા માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.'
+                        : `${n} ના માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો (તમારા નહીં). જે ખ્યાલ હોય તે ઉમેરો.`);
   L('skipSelfBtn',   me ? 'Skip my details — go straight to adding relatives'
                         : `Skip ${nP} details — go straight to adding relatives`,
                      me ? 'મારી વિગત છોડો — સીધા સ્વજન ઉમેરો'
@@ -215,10 +239,16 @@ function addSelfChild() {
   appendDynRow('selfChildList', `sch-${selfChildCount}`, 'selfChildName', 'selfChildDOB');
 }
 
+function addSelfSibling() {
+  siblingCount++;
+  appendDynRow('selfSiblingList', `ssb-${siblingCount}`, 'selfSiblingName', 'selfSiblingDOB');
+}
+
 function collectSelfRecord() {
   const spouses = collectDynRows('selfSpouseList'), children = collectDynRows('selfChildList');
 
   return {
+    merge_target_node_id: v('sPick')       || null,   // already on the tree: this adds to their entry
     firstName:        v('sFirst')          || session.subject.firstName || null,
     alias:            v('sAlias')          || null,
     showAs:           !v('sAlias') ? null : document.getElementById('sShowAlias').checked ? 'nickname' : 'first name',   // the name on the tree
@@ -249,6 +279,7 @@ function collectSelfRecord() {
                         : buildDate(v('sDodDay'), v('sDodMonth'), v('sDodYear')) || null,
     dodUnknown:       document.getElementById('sDodUnknown')?.checked || false,
     father: {
+      id:        v('sFatherPick')   || null,   // chosen from the tree
       firstName: v('sFatherFirst')  || null,
       lastName:  v('sFatherLast')   || null,
       dob:       v('sFatherDOB')    || null,
@@ -256,6 +287,7 @@ function collectSelfRecord() {
       adopted:   document.getElementById('sFatherAdopted').checked || null,
     },
     mother: {
+      id:         v('sMotherPick')   || null,
       firstName:  v('sMotherFirst')  || null,
       lastName:   v('sMotherLast')   || null,
       maidenName: v('sMotherMaiden') || null,
@@ -263,6 +295,7 @@ function collectSelfRecord() {
       village:    v('sMotherVillage') || null,
       adopted:   document.getElementById('sMotherAdopted').checked || null,
     },
+    siblings:        collectDynRows('selfSiblingList'),
     spouses,
     children,
     notes:           v('sNotes') || null,
@@ -368,13 +401,13 @@ function relTerm(rel) { return SiteLang.t(rel.terms[0], rel.gujaratiTerm); }
 // reference person can change mid-session ("Switch person").
 function chipRelLabel(p) {
   const t = SiteLang.t;
-  if (p.isSelf) return subjectIsMe() ? t('you', 'તમે') : t('starting person', 'મૂળ વ્યક્તિ');
+  if (p.isSelf) return (subjectIsMe() ? t('you', 'તમે') : t('starting person', 'મૂળ વ્યક્તિ')) + (p.merge_target_node_id ? ` · ${t('already on the tree', 'વૃક્ષ પર છે')}` : '');
   const term = (p.relationKey && RELATION_MAP[p.relationKey]) ? relTerm(RELATION_MAP[p.relationKey])
              : (p.customRelation || t('relative', 'સ્વજન'));
   const relTo = { firstName: p.anchorFirstName, lastName: p.anchorLastName };
   const mine  = session.mode === 'self' && sameName(relTo, submitterParts());
   const label = mine ? t(`your ${term}`, `તમારા ${term}`) : t(`${possessive(p.anchorFirstName)} ${term}`, `${p.anchorFirstName} ના ${term}`);
-  return p.isStub ? `${label} · ${t('details to come', 'વિગત બાકી')}` : label;
+  return p.isStub ? `${label} · ${t('details to come', 'વિગત બાકી')}` : p.merge_target_node_id ? `${label} · ${t('already on the tree', 'વૃક્ષ પર છે')}` : label;
 }
 
 // Some relatives are only known by a home name
@@ -413,6 +446,7 @@ function addStubPerson() {
     relationBranch: rel?.branch || null, relationGeneration: rel?.generation ?? null,
     gender: rel?.gender || null,
     anchorFirstName: session.anchor.firstName, anchorLastName: session.anchor.lastName,
+    _key: newKey(), _anchor: { key: session.anchor.key, id: session.anchor.id },
     dob: null, dod: null, spouses: [], children: [], father: {}, mother: {},
     submitterName: session.submitterName, submitterEmail: session.submitterEmail,
     submittedAt: new Date().toISOString(),
@@ -420,6 +454,18 @@ function addStubPerson() {
   document.getElementById('stubName').value = '';
   document.getElementById('stubRelKey').value = '';
   refreshSessionUI();
+}
+
+// Each relative's entry on this form, to tell which one another is related to.
+// Names can't: two people on one form can share one
+const newKey = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const entryOf = key => key === 'self' ? session.selfRecord : session.people.find(p => p._key && p._key === key) || null;
+
+// What is sent about who a relative belongs to: someone on the tree, or another entry
+function anchorSent({ key, id } = {}) {
+  const entry = entryOf(key);
+  if (entry && !entry.merge_target_node_id) return { anchorEntry: entry.submittedAt };
+  return { anchorId: (entry && entry.merge_target_node_id) || id || null };
 }
 
 // ── Phase 3: Person form (relatives) ─────────────────────────
@@ -436,6 +482,7 @@ function openPersonForm(editIndex = null) {
   describePersonForm();
 
   buildRelPickers();
+  if (selectedRelKey) { describeRelation(); describeSteps(); }
   attachVillageHint('villageOrigin');  // re-attach in case form was cleared
   showSubSection(1);
   showPhase('phase-person');
@@ -445,7 +492,7 @@ function openPersonForm(editIndex = null) {
 // person they were added with, even after “Switch person”.
 function personAnchor() {
   const p = session.currentPerson;
-  return p && p._editIndex !== null && p.anchorFirstName ? { firstName: p.anchorFirstName, lastName: p.anchorLastName } : session.anchor;
+  return p && p._editIndex !== null && p.anchorFirstName ? { firstName: p.anchorFirstName, lastName: p.anchorLastName, ...p._anchor } : session.anchor;
 }
 
 function describePersonForm() {
@@ -471,7 +518,7 @@ function editPerson(i) { openPersonForm(i); }
 function cancelPersonForm() { session.currentPerson = null; refreshSessionUI(); showPhase('phase-session'); }
 
 function clearPersonForm() {
-  ['pFirst','pAlias','pMiddle','pLast','pMaiden','pGotra','pGender',
+  ['pPick','fatherPick','motherPick','pThrough','pThroughPick','pThroughAs','pFirst','pAlias','pMiddle','pLast','pMaiden','pGotra','pGender',
    'fatherFirst','fatherLast','fatherDOB','fatherVillage',
    'motherFirst','motherLast','motherMaiden','motherDOB','motherVillage',
    'dobDay','dobMonth','dobYear','approxAge','birthPlace','villageOrigin',
@@ -488,7 +535,9 @@ function clearPersonForm() {
   toggleHide('dodFields', false);
   clearErr('pFirstErr');
   document.getElementById('inferredBox').hidden = true;
+  document.getElementById('throughBox').hidden = true;
   markSelected(null);
+  document.getElementById('siblingList').innerHTML = '';
   document.getElementById('spouseList').innerHTML = '';
   document.getElementById('childList').innerHTML  = '';
   ['villageOrigin', 'fatherVillage', 'motherVillage'].forEach(id => {
@@ -497,6 +546,8 @@ function clearPersonForm() {
   });
   NameGuField.clear('p');
   refreshLivesIn();
+  TreePick.refresh();
+  showQuickSave();
 }
 
 function showSubSection(n) {
@@ -509,8 +560,8 @@ function showSubSection(n) {
     L('personFamLabel', f ? `${possessive(f)} immediate family` : 'Their immediate family',
                         f ? `${f} નું તાત્કાલિક કુટુંબ` : 'તેઓનું કુટુંબ');
     L('personFamHint',
-      `${f ? possessive(f) : 'This person’s'} own parents, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches. Home names are fine too.`,
-      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો. ઘરનું નામ પણ ચાલે.`);
+      `${f ? possessive(f) : 'This person’s'} own parents, brothers and sisters, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches. Home names are fine too.`,
+      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો. ઘરનું નામ પણ ચાલે.`);
   }
   if (n === SUB_TOTAL) buildPersonSummary();
   FormSteps.changed();
@@ -640,6 +691,7 @@ function selectRelation(key) {
     selectedRelKey = null;
     markSelected(null);
     document.getElementById('inferredBox').hidden = true;
+    describeSteps();
     return;
   }
   selectedRelKey = key;
@@ -647,11 +699,94 @@ function selectRelation(key) {
   const rel = RELATION_MAP[key];
   if (rel) {
     describeRelation();
+    describeSteps(true);
     const gEl = document.getElementById('pGender');
     if (!gEl.value && rel.gender) gEl.value = rel.gender === 'f' ? 'female' : 'male';
   }
   document.getElementById('customRelation').value = '';
 }
+
+// ── The steps in between ──────────────────────────────────────
+// "Asha → mother (Lata) → sister": what the tree will link. When it isn't known
+// who the first step is, ask. Left empty, an unnamed box holds the place.
+const inBetween = () => (RELATION_STEPS[selectedRelKey] || []).length > 1 && selectedRelKey !== 'bhai' && selectedRelKey !== 'bhen' ? RELATION_STEPS[selectedRelKey][0] : null;
+
+// Everyone already known in that place: on this form, or on the tree
+function knownBetween(step) {
+  const ref = personAnchor(), entry = entryOf(ref.key), id = ref.id || (entry && entry.merge_target_node_id), found = [];
+  const add = (name, pick) => { if (name && !found.some(x => x.name.toLowerCase() === name.toLowerCase() || pick && x.id === pick)) found.push({ name, id: pick || null }); };
+  const said = keys => session.people.forEach(p => { if (keys.includes(p.relationKey) && ref.key && p._anchor && p._anchor.key === ref.key) add(displayName(p), p.merge_target_node_id); });
+  const listed = items => (items || []).forEach(x => add(x.name, x.id));
+  const onTree = (kind, g) => TreePick.relatives(id, kind).filter(n => !g || !G_(n.gender) || G_(n.gender) === g).forEach(n => add(TreePick.plainName(n), n.id));
+  if (step === 'father' || step === 'mother') {
+    const parent = entry && entry[step], g = step === 'father' ? 'm' : 'f';
+    if (parent && parent.firstName) add(fullName(parent), parent.id);
+    said([step === 'father' ? 'baap' : 'maa']);
+    if (!found.length) onTree('parents', g);
+    return found.slice(0, 1);
+  }
+  if (step === 'husband' || step === 'spouse') {
+    listed(((entry && entry.spouses) || []).filter(s => !['divorced', 'unmarried'].includes(s.status)));
+    onTree('spouses');
+  } else if (step === 'child') {
+    listed(entry && entry.children); said(['beta', 'beti', 'adopted_son', 'adopted_daughter']); onTree('children');
+  } else {
+    const g = step === 'sisterOrCousin' ? 'f' : 'm';
+    listed(entry && entry.siblings); said([g === 'f' ? 'bhen' : 'bhai']); onTree('siblings', g);
+  }
+  return found;
+}
+
+// `fresh`: another relation was chosen, so who was typed for the last one doesn't count
+function describeSteps(fresh = false) {
+  const step = inBetween(), $ = id => document.getElementById(id);
+  if (fresh) { ['pThrough', 'pThroughPick', 'pThroughAs'].forEach(id => { $(id).value = ''; }); TreePick.refresh(); }
+  $('throughBox').hidden = !RELATION_STEPS[selectedRelKey];
+  if ($('throughBox').hidden) return;
+  const known = step ? knownBetween(step) : [], partner = /OrCousin$/.test(step || '');
+  // One father, one mother, one husband: nothing to ask. Which child or which sister is always a question
+  const sure = known.length === 1 && !partner && step !== 'child' && !v('pThrough');
+  $('throughAsk').hidden = !step || sure;
+  $('throughAsBox').hidden = !partner;
+  if (!$('throughAsk').hidden) {
+    const ref = personAnchor(), me = session.mode === 'self' && sameName(ref, submitterParts()), a = ref.firstName;
+    const [en, gu] = STEP_WORDS[step], whose = me ? 'your' : possessive(a), whoseGu = me ? 'તમારા' : `${a} ના`;
+    L('throughLabel', step === 'child' ? `Through which of ${whose} children?` : partner ? `Which ${en} of ${me ? 'yours' : whose} are they married to?` : `Who is ${whose} ${en}?`,
+      step === 'child' ? `${whoseGu} કયા બાળક દ્વારા?` : partner ? `${whoseGu} કયા ${gu} સાથે લગ્ન થયાં છે?` : `${whoseGu} ${gu} કોણ છે?`);
+    L('throughHint', partner ? 'Without a name they can’t be connected yet.' : 'Leave it empty if you don’t know. An unnamed box will hold the place on the tree.',
+      partner ? 'નામ વગર હજુ જોડી શકાશે નહીં.' : 'ખબર ન હોય તો ખાલી રાખો. વૃક્ષ પર નામ વગરનું ખાનું તેમની જગ્યા રાખશે.');
+    L('throughAsLabel', `How are they related to ${me ? 'you' : a}?`, `${me ? 'તમારી' : `${a} ની`} સાથે શું સંબંધ છે?`);
+    $('throughKnown').replaceChildren(...known.map(x => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'through-name'; b.textContent = x.name;
+      b.addEventListener('click', () => {
+        $('pThrough').value = x.name; $('pThroughPick').value = x.id || '';
+        if (partner) $('pThroughAs').value = 'sibling';
+        TreePick.refresh(); drawSteps(); Draft.save();
+      });
+      return b;
+    }));
+  }
+  drawSteps();
+  if (!TreePick.person(personAnchor().id)) TreePick.load().then(({ nodes }) => { if (nodes.length && personAnchor().id && selectedRelKey) describeSteps(); });
+}
+
+function drawSteps() {
+  const steps = RELATION_STEPS[selectedRelKey], t = SiteLang.t;
+  if (!steps) return;
+  const ref = personAnchor(), me = session.mode === 'self' && sameName(ref, submitterParts()), step = inBetween();
+  const asked = !document.getElementById('throughAsk').hidden, name = asked ? v('pThrough') : step && (knownBetween(step)[0] || {}).name;
+  const chain = [me ? t('You', 'તમે') : ref.firstName, ...steps.map((s, i) => t(...STEP_WORDS[s]) + (i === 0 && step && name ? ` (${name})` : ''))];
+  document.getElementById('relSteps').textContent = `${t('On the tree:', 'વૃક્ષ પર:')} ${chain.join(' → ')}`;
+}
+
+function throughSent() {
+  if (!inBetween() || document.getElementById('throughAsk').hidden || !v('pThrough')) return null;
+  return { name: v('pThrough'), id: v('pThroughPick') || null, as: v('pThroughAs') || null };
+}
+
+// Someone chosen from the tree needs nothing more than the relationship
+function showQuickSave() { document.getElementById('quickSave').hidden = !v('pPick'); }
 
 function toggleRelGrid() {
   relGridVisible = !relGridVisible;
@@ -667,6 +802,7 @@ document.addEventListener('DOMContentLoaded', () => {
       selectedRelKey = null;
       markSelected(null);
       document.getElementById('inferredBox').hidden = true;
+      describeSteps();
     }
   });
 });
@@ -674,6 +810,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── Dynamic rows ──────────────────────────────────────────────
 function addSpouse() { spouseCount++; appendDynRow('spouseList', `sp-${spouseCount}`, 'spouseName', 'spouseDOB'); }
 function addChild()  { childCount++;  appendDynRow('childList',  `ch-${childCount}`,  'childName', 'childDOB'); }
+
+function addSibling() { siblingCount++; appendDynRow('siblingList', `sb-${siblingCount}`, 'siblingName', 'siblingDOB'); }
 
 // ── Person summary ────────────────────────────────────────────
 function buildPersonSummary() {
@@ -689,7 +827,7 @@ function buildPersonSummary() {
   const listed = listId => collectDynRows(listId).filter(x => x.name).map(x => {
     const [, en, gu] = TOGETHER.find(([v]) => v && v !== 'married' && v === x.status) || [];
     const more = en ? { widowed: t('until one of them died', gu), divorced: t('divorced or separated', 'છૂટાછેડા કે અલગ'), unmarried: t('never married', 'લગ્ન નહોતાં થયાં') }[x.status]
-      : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
+      : x.shares === 'father' ? t('same father', 'પિતા એક') : x.shares === 'mother' ? t('same mother', 'માતા એક') : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
     const said = [x.adopted && t('adopted', 'દત્તક'), more].filter(Boolean).join(', ');
     return x.name + (said ? ` (${said})` : '');
   }).join(', ');
@@ -707,6 +845,7 @@ function buildPersonSummary() {
   add('Also known as', 'ઘરનું નામ', v('pFirst') && v('pAlias') && v('pAlias') + (checked('pShowAlias') ? t(' (shown on the tree)', ' (વૃક્ષ પર દેખાશે)') : ''));
   add('Maiden name', 'જન્મ અટક', v('pMaiden'));
   add('Relationship', 'સંબંધ', selectedRelKey ? relTerm(RELATION_MAP[selectedRelKey]) : v('customRelation'));
+  add('Through', 'કોના દ્વારા', throughSent()?.name);
   if (checked('dobUnknown')) add('Born', 'જન્મ', t('unknown', 'ખબર નથી'));
   else if (born) add('Born', 'જન્મ', born);
   else add('Approx age', 'આશરે ઉંમર', v('approxAge'));
@@ -717,6 +856,7 @@ function buildPersonSummary() {
   add('Gotra', 'ગોત્ર', v('pGotra'));
   add('Father', 'પિતા', parent('father'));
   add('Mother', 'માતા', parent('mother', v('motherMaiden')));
+  add('Brothers and sisters', 'ભાઈ-બહેન', listed('siblingList'));
   add('Spouse(s)', 'જીવનસાથી', listed('spouseList'));
   add('Children', 'બાળકો', listed('childList'));
 }
@@ -724,8 +864,11 @@ function buildPersonSummary() {
 // ── Collect & save relative ───────────────────────────────────
 function collectPerson() {
   const spouses = collectDynRows('spouseList'), children = collectDynRows('childList');
-  const rel = RELATION_MAP[selectedRelKey];
+  const rel = RELATION_MAP[selectedRelKey], { key, id } = personAnchor(), was = session.currentPerson;
   return {
+    _key: (was && was._key) || newKey(), _anchor: { key: key || null, id: id || null },
+    merge_target_node_id: v('pPick')||null,   // already on the tree: this adds to their entry
+    through:          throughSent(),          // who is in between: "Asha's mother is Lata"
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
     showAs:           v('pAlias') && document.getElementById('pShowAlias').checked ? 'nickname' : null,   // the name on the tree
     middleName:       v('pMiddle')||null, lastName: v('pLast')||null,
@@ -743,9 +886,9 @@ function collectPerson() {
     currentLocation:  v('currentLocation')||null,
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
-    father: { firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null, adopted: document.getElementById('fatherAdopted').checked||null },
-    mother: { firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null, adopted: document.getElementById('motherAdopted').checked||null },
-    spouses, children, notes: v('pNotes')||null,
+    father: { id: v('fatherPick')||null, firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null, adopted: document.getElementById('fatherAdopted').checked||null },
+    mother: { id: v('motherPick')||null, firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null, adopted: document.getElementById('motherAdopted').checked||null },
+    siblings: collectDynRows('siblingList'), spouses, children, notes: v('pNotes')||null,
     submitterName:    session.submitterName, submitterEmail: session.submitterEmail,
     submittedAt:      new Date().toISOString(), isStub: false,
   };
@@ -761,6 +904,8 @@ function prefillPersonForm(p) {
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
   set('countryEmigrated', p.countryEmigrated); set('currentLocation', p.currentLocation); set('pNotes', p.notes);
   set('customRelation', p.customRelation);
+  set('pPick', p.merge_target_node_id); set('fatherPick', p.father?.id); set('motherPick', p.mother?.id);
+  set('pThrough', p.through?.name); set('pThroughPick', p.through?.id); set('pThroughAs', p.through?.as);
   set('fatherFirst',  p.father?.firstName); set('fatherLast',  p.father?.lastName);
   set('fatherDOB',    p.father?.dob);       set('fatherVillage', p.father?.village);
   set('motherFirst',  p.mother?.firstName); set('motherLast',  p.mother?.lastName);
@@ -781,8 +926,11 @@ function prefillPersonForm(p) {
   }
   refreshLivesIn();
   if (p.relationKey) selectedRelKey = p.relationKey;
+  p.siblings?.forEach(s => { addSibling(); fillDynRow(document.getElementById('siblingList').lastElementChild, s); });
   p.spouses?.forEach(s => { addSpouse(); fillDynRow(document.getElementById('spouseList').lastElementChild, s); });
   p.children?.forEach(c => { addChild(); fillDynRow(document.getElementById('childList').lastElementChild, c); });
+  TreePick.refresh();
+  showQuickSave();
 }
 
 function savePerson() {
@@ -805,13 +953,13 @@ function saveAndAnother() {
 
 // ── Phase 4: Shift anchor ─────────────────────────────────────
 function shiftAnchor() {
-  shiftSelectedIdx = null;
+  shiftSelected = null;
   const list = document.getElementById('shiftList');
   list.innerHTML = '';
   const all = [];
   if (session.selfRecord) all.push({ p: session.selfRecord, idx: 'self' });
   session.people.forEach((p, i) => all.push({ p, idx: i }));
-  all.forEach(({ p }) => {
+  all.forEach(({ p, idx }) => {
     const name = displayName(p); if (!name) return;
     const card = document.createElement('button');
     card.type = 'button';
@@ -824,11 +972,16 @@ function shiftAnchor() {
       card.classList.add('selected');
       document.getElementById('shiftFirst').value = callName(p);
       document.getElementById('shiftLast').value  = p.lastName  || '';
+      document.getElementById('shiftPick').value  = '';
+      TreePick.refresh();
+      shiftSelected = { key: idx === 'self' ? 'self' : p._key || null, firstName: callName(p), lastName: p.lastName || '' };
     });
     list.appendChild(card);
   });
   document.getElementById('shiftFirst').value = '';
   document.getElementById('shiftLast').value  = '';
+  document.getElementById('shiftPick').value  = '';
+  TreePick.refresh();
   const cur = anchorIsMe() ? 'you' : session.anchor.firstName;
   L('shiftDesc',
     `So far, relatives are being added in relation to ${cur}. Pick someone below (or type a name) and the next relatives you add will be described by how they’re related to that person — e.g. pick a father to add his brothers as “Bhai”.`,
@@ -839,8 +992,10 @@ function shiftAnchor() {
 function confirmShift() {
   const first = v('shiftFirst'), last = v('shiftLast');
   if (!first) { document.getElementById('shiftFirst').focus(); return; }
-  session.anchor.firstName = first;
-  session.anchor.lastName  = last;
+  const id = v('shiftPick') || null;
+  // Another name typed after tapping someone is somebody else
+  const key = !id && shiftSelected && sameName(shiftSelected, { firstName: first, lastName: last }) ? shiftSelected.key : null;
+  session.anchor = { firstName: first, lastName: last, key, id };
   refreshSessionUI();
   showPhase('phase-session');
 }
@@ -859,7 +1014,8 @@ async function finishSession() {
 
   try {
     for (const person of waiting) {
-      await submitToSheets(person);
+      const { _key, _anchor, _sent, ...entry } = person;
+      await submitToSheets({ ...entry, ...(person.isSelf ? {} : anchorSent(_anchor)) });
       person._sent = true;
     }
   } catch (e) {
@@ -892,7 +1048,7 @@ function clearAllForms() {
   document.querySelectorAll('main .village-hint').forEach(el => { el.hidden = true; });
   document.querySelectorAll('main .invalid').forEach(el => el.classList.remove('invalid'));
   document.querySelectorAll('main .field-error').forEach(el => L(el, '', ''));
-  ['selfSpouseList', 'selfChildList'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  ['selfSiblingList', 'selfSpouseList', 'selfChildList'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   ['sDobFields', 'sDodFields'].forEach(id => toggleHide(id, false));
   ['sFatherAdopted', 'sMotherAdopted'].forEach(id => setAdopted(id, false));
   selectedRelKey = null;
@@ -905,7 +1061,7 @@ function startOver() {
   clearAllForms();
   Object.assign(session, {
     submitterName: '', submitterEmail: '', selfRecord: null, people: [], currentPerson: null, sent: false,
-    anchor: { firstName: '', lastName: '', nodeHint: null }, subject: { firstName: '', lastName: '' },
+    anchor: { firstName: '', lastName: '', key: null, id: null }, subject: { firstName: '', lastName: '' },
   });
   setMode('self');
   showSelfSub(1);

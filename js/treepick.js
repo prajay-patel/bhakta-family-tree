@@ -1,0 +1,257 @@
+/**
+ * treepick.js: choose someone who is already on the tree, on both forms
+ * (index.html, add.html).
+ * ─────────────────────────────────────────────────────────────
+ * While a name is typed, people on the tree with that name are offered under
+ * the box. Choosing one fills in the name and keeps their id in a hidden input,
+ * so the sync links that very person instead of looking for the name. Typing
+ * another name afterwards lets go of them. Someone who isn't offered is typed
+ * in as before, and if the tree can't be loaded the boxes are plain ones.
+ *
+ *   TreePick.attach({ first, last, id, … })  offer people under a name box
+ *     first, last   the boxes; without `last`, `first` holds the full name
+ *     id            the hidden input for the id
+ *     year          a birth-year box to fill in, if it is empty
+ *     gender        a select to fill in, if it is empty
+ *     only          'm' or 'f': leave out people known to be the other
+ *     after         the card about who was chosen goes after this element
+ *     about         true when the entry is about this person, so that the card
+ *                   also says what is on file and what is missing
+ *     without       () → ids not to offer
+ *     onChange      () called when someone was chosen or let go
+ *   TreePick.attachPart('father', 'father', 'm')  the boxes for a father or mother
+ *   TreePick.refresh()     draw the cards again after filling in or clearing a
+ *                          form from code, or a change of language
+ *   TreePick.load()        → { nodes, edges, byId, kin }, loaded once
+ *   TreePick.person(id)    → someone on the tree, once it is loaded
+ *   TreePick.relatives(id, 'parents' | 'spouses' | 'children' | 'siblings') → people
+ *   TreePick.onFile(n, field) → 'yes', 'no', or 'maybe' for a tree file made
+ *                          before it said so. Never what the detail is.
+ *
+ * Needs treedata.js, kinship.js, names.js, translit.js, lang.js and L() from the page.
+ */
+const TreePick = (() => {
+  const MOST = 8;
+  const fields = [];
+  const t = (en, gu) => SiteLang.t(en, gu);
+  let tree = null, loading = null, seq = 0;
+
+  function load() {
+    loading = loading || loadTreeData().then(({ nodes, edges }) => {
+      const got = { nodes, edges, byId: Object.fromEntries(nodes.map(n => [n.id, n])), kin: buildKinGraph(nodes, edges) };
+      if (nodes.length) tree = got; else loading = null;      // no connection: try again next time
+      return got;
+    });
+    return loading;
+  }
+  const person = id => (id && tree && tree.byId[id]) || null;
+
+  // ── What is known about someone ─────────────────────────────
+  const plainName = n => [n.first_name, n.last_name].filter(Boolean).join(' ') || n.alias || '';
+  const yearOf = v => (String(v || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/) || [''])[0];
+  const born = n => yearOf(n.dob || n.birth_year);
+  const dead = n => !!(n.dod || n.dod_unknown || n.is_living === false);
+
+  function relatives(id, kind) {
+    if (!person(id)) return [];
+    const out = new Set(tree.kin[kind].get(id) || []);
+    if (kind === 'siblings') (tree.kin.parents.get(id) || []).forEach(p => (tree.kin.children.get(p) || []).forEach(c => out.add(c)));
+    out.delete(id);
+    return [...out].map(person).filter(n => n && !n.unnamed && plainName(n));
+  }
+
+  // "b. 1950 · Vyara · child of Lata and Omkar Bhakta": enough to know which Raman it is
+  function facts(n) {
+    const names = people => people.map(p => t(PersonName.en(p), PersonName.gu(p))).join(t(' and ', ' અને '));
+    const parents = relatives(n.id, 'parents'), spouses = relatives(n.id, 'spouses'), children = relatives(n.id, 'children').slice(0, 2);
+    const village = String(n.village_origin || '').split(',')[0];
+    return [
+      born(n) && t(`b. ${born(n)}`, `જન્મ ${Translit.digits(born(n))}`),
+      dead(n) && t('deceased', 'સ્વર્ગસ્થ'),
+      village && t(village, Translit.toGu(village)),
+      parents.length && t(`child of ${names(parents)}`, `${names(parents)}નું સંતાન`),
+      spouses.length && t(`married to ${names(spouses)}`, `${names(spouses)}ના જીવનસાથી`),
+      !parents.length && !spouses.length && children.length && t(`parent of ${names(children)}`, `${names(children)}ના માતા/પિતા`),
+    ].filter(Boolean).join(' · ');
+  }
+
+  const onFile = (n, field) => !Array.isArray(n.on_file) ? 'maybe' : n.on_file.includes(field) ? 'yes' : 'no';
+
+  // What the tree has about someone and what it doesn't, in words
+  function status(n) {
+    const has = [], missing = [], put = (known, en, gu) => { if (known !== 'maybe') (known === true || known === 'yes' ? has : missing).push(t(en, gu)); };
+    if (n.dob_full) put(true, 'full birthday', 'પૂરી જન્મ તારીખ');
+    else if (born(n)) { put(true, 'birth year', 'જન્મ વર્ષ'); if (n.dob_full === false) put(false, 'day and month of birth', 'જન્મનો દિવસ અને મહિનો'); }
+    else put(false, 'birthday', 'જન્મ તારીખ');
+    put(onFile(n, 'birth_place'), 'birthplace', 'જન્મ સ્થળ');
+    put(!!n.village_origin, 'village', 'ગામ');
+    put(onFile(n, 'middle_name'), 'middle name', 'મધ્ય નામ');
+    if (G_(n.gender) !== 'm') put(onFile(n, 'maiden_name'), 'maiden name', 'જન્મ અટક');
+    put(!!n.country_emigrated, 'country emigrated to', 'સ્થળાંતર દેશ');
+    if (!dead(n)) put(onFile(n, 'current_location'), 'where they live', 'રહેઠાણ');
+    else if (onFile(n, 'dod') === 'yes') put(true, 'full date of death', 'અવસાનની પૂરી તારીખ');
+    else if (n.dod) { put(true, 'year of death', 'અવસાનનું વર્ષ'); put(onFile(n, 'dod'), 'day and month of death', 'અવસાનનો દિવસ અને મહિનો'); }
+    else put(false, 'date of death', 'અવસાનની તારીખ');
+    return { has, missing };
+  }
+
+  // ── Finding people ──────────────────────────────────────────
+  function suggest(q, f) {
+    const toks = q.toLowerCase().split(/\s+/).filter(Boolean), leave = new Set(f.without ? f.without() : []), found = [];
+    tree.nodes.forEach(n => {
+      if (n.unnamed || !plainName(n) || leave.has(n.id) || (f.only && G_(n.gender) && G_(n.gender) !== f.only)) return;
+      const forms = PersonName.searchable(n), words = forms.flatMap(x => x.split(/\s+/));
+      const score = forms.some(x => x.startsWith(toks.join(' '))) ? 0 : toks.every(k => words.some(w => w.startsWith(k))) ? 1 : null;
+      if (score !== null) found.push({ n, score: score + (n.is_stub ? .5 : 0), name: plainName(n).toLowerCase() });
+    });
+    found.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name) || born(a.n).localeCompare(born(b.n)));
+    // Nobody is left out while someone with the same name is on the list
+    const top = new Set(found.slice(0, MOST).map(x => x.name));
+    return found.filter((x, i) => i < MOST || top.has(x.name)).map(x => x.n);
+  }
+
+  // ── The list under a box ────────────────────────────────────
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  function offerUnder(input, f) {
+    const list = make('ul', 'tp-list'), holder = input.parentElement;
+    let people = [], at = -1;
+    list.id = `tp-${++seq}`; list.hidden = true;
+    list.setAttribute('role', 'listbox');
+    holder.classList.add('tp-holder');
+    holder.append(list);
+    for (const [k, v] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-controls', list.id], ['aria-expanded', 'false'], ['autocomplete', 'off']]) input.setAttribute(k, v);
+
+    const close = () => { list.hidden = true; at = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    const mark = i => {
+      at = i;
+      [...list.querySelectorAll('[role=option]')].forEach((li, j) => {
+        li.classList.toggle('active', j === i); li.setAttribute('aria-selected', j === i);
+        if (j === i) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+      });
+    };
+    const take = i => { const n = people[i]; close(); if (n) choose(f, n); };
+
+    async function offer() {
+      const q = [f.first.value.trim(), f.last && f.last.value.trim()].filter(Boolean).join(' ');
+      if (!input.value.trim() || q.length < 2) { close(); return; }
+      if (!tree) { await load(); if (document.activeElement !== input) return; }
+      if (!tree || f.id.value) { close(); return; }
+      people = suggest([f.first.value.trim(), f.last && f.last.value.trim()].filter(Boolean).join(' '), f);
+      if (!people.length) { close(); return; }
+      const head = make('li', 'tp-head', t('Already on the tree? Choose them:', 'પહેલેથી વૃક્ષ પર છે? પસંદ કરો:'));
+      head.setAttribute('role', 'presentation');
+      list.replaceChildren(head, ...people.map((n, i) => {
+        const li = make('li', 'tp-item');
+        li.id = `${list.id}-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+        li.append(make('div', 'n', t(plainName(n), PersonName.gu(n))), make('div', 'm', facts(n) || t('only their name is known so far', 'હજુ ફક્ત નામ ખબર છે')));
+        li.addEventListener('mousedown', e => e.preventDefault());      // the box keeps the focus until the click
+        li.addEventListener('click', () => take(i));
+        return li;
+      }));
+      list.style.top = `${input.offsetTop + input.offsetHeight + 3}px`;
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      at = -1;                                 // nobody is chosen unless asked for: Enter alone keeps the typed name
+    }
+
+    input.addEventListener('input', () => {
+      if (f.filling) return;
+      const n = person(f.id.value);
+      if (f.id.value && !(n && typedIs(f, n))) letGo(f);
+      offer();
+    });
+    input.addEventListener('focus', load);
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', e => {
+      if (list.hidden) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark((at + (e.key === 'ArrowDown' ? 1 : people.length + (at < 0 ? 1 : 0) - 1)) % people.length); }
+      else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); take(at); }
+      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    });
+  }
+
+  // ── Choosing, and letting go ────────────────────────────────
+  // The boxes hold what the tree calls them. A surname box is left empty when none is recorded
+  const parts = (f, n) => f.last ? [n.first_name || n.alias || '', n.last_name || ''] : [plainName(n), ''];
+  const typedIs = (f, n) => { const [a, b] = parts(f, n); return f.first.value.trim() === a && (!f.last || f.last.value.trim() === b); };
+
+  function choose(f, n) {
+    f.filling = true;
+    [f.first.value, (f.last || {}).value] = parts(f, n);
+    f.id.value = n.id;
+    if (f.year && !f.year.value && born(n)) { f.year.value = born(n); f.id.dataset.year = born(n); }
+    const g = { m: 'male', f: 'female' }[G_(n.gender)];
+    if (f.gender && g) f.gender.value = g;
+    [f.first, f.last, f.year].forEach(el => el && el.dispatchEvent(new Event('input', { bubbles: true })));
+    f.filling = false;
+    draw(f);
+    if (f.onChange) f.onChange();
+  }
+
+  function letGo(f) {
+    f.id.value = '';
+    if (f.year && f.year.value && f.year.value === f.id.dataset.year) f.year.value = '';
+    delete f.id.dataset.year;
+    draw(f);
+    if (f.onChange) f.onChange();
+  }
+
+  function draw(f) {
+    if (f.card) { f.card.remove(); f.card = null; }
+    if (!f.id.value) return;
+    const n = person(f.id.value);
+    if (!n) {                                  // chosen earlier, and the tree isn't here yet
+      if (!tree && !f.waiting) { f.waiting = true; load().then(() => { f.waiting = false; if (tree) draw(f); }); }
+      return;
+    }
+    const card = f.card = make('div', 'tp-card'), text = make('div', 'tp-text'), other = make('button', 'tp-other', t('Not them', 'આ નથી'));
+    text.append(make('div', 'n', t(`✓ ${plainName(n)}, already on the tree`, `✓ ${PersonName.gu(n)}, વૃક્ષ પર છે`)));
+    if (facts(n)) text.append(make('div', 'm', facts(n)));
+    if (f.about) {
+      const { has, missing } = status(n);
+      if (has.length) text.append(make('div', 'm', t(`On file: ${has.join(', ')}`, `નોંધાયેલું: ${has.join(', ')}`)));
+      if (missing.length) text.append(make('div', 'm missing', t(`Still missing: ${missing.join(', ')}`, `હજુ ખૂટે છે: ${missing.join(', ')}`)));
+      text.append(make('div', 'm', t('They won’t be added twice. Fill in only what is missing or wrong.', 'તે બીજી વાર ઉમેરાશે નહીં. ફક્ત જે ખૂટતું કે ખોટું હોય તે ભરો.')));
+    }
+    other.type = 'button';
+    other.setAttribute('aria-label', t(`Not ${plainName(n)}`, `${PersonName.gu(n)} નથી`));
+    other.addEventListener('click', () => {
+      letGo(f);
+      f.first.focus();
+      f.first.dispatchEvent(new Event('change', { bubbles: true }));     // so that the draft is saved
+    });
+    card.append(text, other);
+    card.setAttribute('role', 'status');
+    f.after.after(card);
+  }
+
+  function attach(f) {
+    f.after = f.after || f.first.closest('.field-row') || f.first.closest('.field-group');
+    fields.push(f);
+    [f.first, f.last].forEach(el => el && offerUnder(el, f));
+    draw(f);
+    return f;
+  }
+
+  // <prefix>First, <prefix>Last and <prefix>DOB, with a hidden <prefix>Pick
+  function attachPart(prefix, only) {
+    const $ = id => document.getElementById(id), id = make('input');
+    id.type = 'hidden'; id.id = `${prefix}Pick`;
+    $(`${prefix}First`).closest('fieldset').append(id);
+    return attach({ first: $(`${prefix}First`), last: $(`${prefix}Last`), year: $(`${prefix}DOB`), id, only });
+  }
+
+  function refresh() {
+    for (let i = fields.length; i--;) if (!fields[i].first.isConnected) fields.splice(i, 1);       // rows that were taken away
+    fields.forEach(draw);
+  }
+  SiteLang.onChange(refresh);
+
+  return { attach, attachPart, refresh, load, person, relatives, onFile, plainName };
+})();

@@ -53,10 +53,11 @@
     .section-intro strong { color: var(--ink); font-style: normal; }
     /* What the tree already has (js/knownfields.js) */
     .on-tree, .not-shown { display: block; font-size: .75rem; line-height: 1.45; margin-top: .1rem; color: var(--ink-soft); }
+    .not-yet { display: block; font-size: .75rem; line-height: 1.45; margin-top: .1rem; color: var(--rust); }
     .on-tree { color: var(--forest); }
     .on-tree.changed { color: var(--rust); }
     .on-tree a, .on-tree button { font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
-    .date-fieldset .not-shown { margin-top: .35rem; }
+    .date-fieldset :is(.not-shown, .not-yet, .on-tree) { margin-top: .35rem; }
     .known-person {
       display: flex; align-items: center; justify-content: space-between; gap: .4rem .9rem; flex-wrap: wrap;
       grid-column: 1/-1;
@@ -356,6 +357,7 @@
 
       <!-- ── Parents ── -->
       <div class="section-divider" data-who="parents">Their parents</div>
+      <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
       <p class="field-hint" id="familyHint" style="margin:-.2rem 0 .7rem" hidden><span data-en="People already on the tree are listed here. To add or correct their details, open their own form." data-gu="વૃક્ષ પર પહેલેથી હોય તે લોકો અહીં બતાવ્યા છે. તેમની વિગત ઉમેરવા કે સુધારવા તેમનું પોતાનું ફોર્મ ખોલો."></span> <span id="removeHint" data-en="If someone is linked by mistake, choose Remove beside their name. The curator checks it before anything changes." data-gu="કોઈ ભૂલથી જોડાયું હોય તો તેમના નામની બાજુમાં “કાઢી નાખો” પસંદ કરો. કંઈ બદલાય તે પહેલાં સંચાલક તપાસશે."></span></p>
       <fieldset class="rel-fieldset" id="parentPart" hidden>
         <legend data-en="Parent" data-gu="માતા કે પિતા">Parent</legend>
@@ -388,9 +390,12 @@
         <div data-adopted-by="aMotherAdopted"></div>
       </fieldset>
 
-      <fieldset class="rel-fieldset" id="siblingPart" hidden>
+      <fieldset class="rel-fieldset" id="siblingPart">
         <legend data-en="Brothers and sisters" data-gu="ભાઈ-બહેન">Brothers and sisters</legend>
-        <p class="field-hint" id="siblingHint" style="margin:0 0 .5rem" data-en="To add another, open the form of a parent above and add a child. To remove one, open their form and remove the parent." data-gu="બીજા ઉમેરવા, ઉપર માતા કે પિતાનું ફોર્મ ખોલો અને બાળક ઉમેરો. કાઢવા માટે, તેમનું ફોર્મ ખોલીને માતા કે પિતાને કાઢો."></p>
+        <div id="siblingCards"></div>
+        <p class="field-hint" id="siblingHint" style="margin:0 0 .5rem" hidden data-en="To remove one, open their form and remove the parent there." data-gu="કોઈને કાઢવા, તેમનું ફોર્મ ખોલીને ત્યાં માતા કે પિતા કાઢો."></p>
+        <div id="addSiblingList"></div>
+        <button type="button" class="btn-add-rel" onclick="addDynRow('addSiblingList','addSibling','addSiblingName','addSiblingDOB')">+ <span data-en="Add brother or sister" data-gu="ભાઈ કે બહેન ઉમેરો">Add brother or sister</span></button>
       </fieldset>
 
       <!-- ── Spouse & children ── -->
@@ -481,6 +486,7 @@
 <script src="js/names.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/kinship.js"></script>
+<script src="js/treepick.js"></script>
 <script src="js/knownfields.js"></script>
 <script src="js/storage.js"></script>
 <script>
@@ -558,6 +564,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // this on load, so this only matters if that ran before the form existed.
   if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
+  for (const [who, g] of [['aFather', 'm'], ['aMother', 'f']]) TreePick.attachPart(who, g).without = () => window.notRelatives ? window.notRelatives() : [NODE_ID];
   if (known) {
     document.getElementById('mergeRelBranch').value = known.node.relation_branch || '';
     KnownFields.fill(known);
@@ -653,6 +660,7 @@ async function submitUpdate() {
 
     // Parents
     father: {
+      id:        v('aFatherPick')  || null,   // chosen from the tree
       firstName: v('aFatherFirst') || null,
       lastName:  v('aFatherLast')  || null,
       dob:       v('aFatherDOB')   || null,
@@ -660,6 +668,7 @@ async function submitUpdate() {
       adopted:   document.getElementById('aFatherAdopted').checked || null,
     },
     mother: {
+      id:         v('aMotherPick')   || null,
       firstName:  v('aMotherFirst')  || null,
       lastName:   v('aMotherLast')   || null,
       maidenName: v('aMotherMaiden') || null,
@@ -669,6 +678,7 @@ async function submitUpdate() {
     },
 
     ...collectFamily(),
+    siblings: collectDynRows('addSiblingList'),
     removed:  KnownFields.removed(),   // links that are wrong; they wait for the curator
     notes:    v('aNotes') || null,
 
@@ -686,7 +696,7 @@ async function submitUpdate() {
   // Nothing to send: everything on the form is on the tree already
   const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender,
                  dob, data.dobUnknown, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.currentLocation, dod, data.dodUnknown,
-                 ...Object.values(data.father), ...Object.values(data.mother), data.spouses.length, data.children.length, data.removed.length, data.notes];
+                 ...Object.values(data.father), ...Object.values(data.mother), data.spouses.length, data.children.length, data.siblings.length, data.removed.length, data.notes];
   if (!about.some(Boolean)) {
     L('sendError', 'Everything here is on the tree already. Add or change something first, then press “Submit update”.',
       'અહીં બધું વૃક્ષ પર પહેલેથી છે. પહેલાં કંઈક ઉમેરો કે બદલો, પછી “સુધારો મોકલો” દબાવો.');
