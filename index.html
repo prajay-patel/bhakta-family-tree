@@ -17,7 +17,7 @@
     <div class="tree-glyph" aria-hidden="true">❧</div>
     <div class="header-text">
       <h1 data-en="Bhakta Family Tree" data-gu="ભક્ત કુટુંબ વૃક્ષ">Bhakta Family Tree</h1>
-      <p class="header-sub" data-en="Add what you know — every detail helps, nothing is required." data-gu="જે ખબર હોય તે ઉમેરો — દરેક વિગત ઉપયોગી છે, કંઈ ફરજિયાત નથી.">Add what you know — every detail helps, nothing is required.</p>
+      <p class="header-sub" data-en="Add what you know. Every detail helps, and nothing is required." data-gu="જે ખબર હોય તે ઉમેરો — દરેક વિગત ઉપયોગી છે, કંઈ ફરજિયાત નથી.">Add what you know. Every detail helps, and nothing is required.</p>
     </div>
     <span data-theme-slot></span>
     <button class="btn-lang" id="langToggle" aria-label="Switch language">ગુ / EN</button>
@@ -33,7 +33,7 @@
        who is submitting and whose family the answers describe. -->
   <div class="who-bar" id="whoBar" hidden>
     <div class="who-item"><span class="who-k" data-en="Filled in by" data-gu="ભરનાર">Filled in by</span> <span class="who-v" id="whoSubmitter"></span></div>
-    <div class="who-item"><span class="who-k" data-en="Relatives are added in relation to" data-gu="સ્વજનો આમના સંબંધમાં ઉમેરાય છે">Relatives are added in relation to</span> <span class="who-v who-anchor" id="whoAnchor"></span></div>
+    <div class="who-item"><span class="who-k" data-en="Adding relatives of" data-gu="આમના સ્વજન ઉમેરાય છે">Adding relatives of</span> <span class="who-v who-anchor" id="whoAnchor"></span></div>
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
@@ -45,7 +45,7 @@
     <div class="phase-header">
       <div class="phase-eyebrow" data-en="Welcome" data-gu="સ્વાગત">Welcome</div>
       <h2 class="phase-title" data-en="Let's start with you" data-gu="તમારાથી શરૂ કરીએ">Let's start with you</h2>
-      <p class="phase-desc" data-en="First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like." data-gu="પ્રથમ જણાવો કે આ કોણ ભરે છે. પછી એક વ્યક્તિ — તમે કે બીજું કોઈ — ની વિગત ભરો, અને તેમના ઘણા સ્વજન ઉમેરો.">First, tell us who is filling this in. Then you'll describe one person — yourself or someone else — and add as many of their relatives as you like.</p>
+      <p class="phase-desc" data-en="Tell us who you are and whose family you know about. You add that person first, then as many of their relatives as you like. Your answers are kept on this device until you send them." data-gu="તમે કોણ છો અને કોના કુટુંબ વિશે જાણો છો તે જણાવો. પહેલાં તે વ્યક્તિને ઉમેરો, પછી તેમના ગમે તેટલા સ્વજન. મોકલો ત્યાં સુધી તમારા જવાબ આ ડિવાઇસ પર સચવાય છે.">Tell us who you are and whose family you know about. You add that person first, then as many of their relatives as you like. Your answers are kept on this device until you send them.</p>
     </div>
 
     <div class="draft-offer" id="draftOffer" role="status" hidden>
@@ -56,8 +56,51 @@
       </div>
     </div>
 
-    <p class="phase-desc"><span data-en="Already have a family tree as a PDF or GEDCOM file?" data-gu="વંશવૃક્ષ PDF કે GEDCOM ફાઇલમાં પહેલેથી છે?">Already have a family tree as a PDF or GEDCOM file?</span>
-      <a href="send.html" data-en="Send it instead" data-gu="તે મોકલો">Send it instead</a></p>
+    <div class="anchor-card">
+      <div class="anchor-section-label" data-en="About you, the person filling this in" data-gu="તમારા વિશે — જે આ ભરે છે">About you, the person filling this in</div>
+      <div class="field-row">
+        <div class="field-group">
+          <label for="anchorFirst"><span data-en="Your first name" data-gu="તમારું પ્રથમ નામ">Your first name</span> <span class="req">*</span></label>
+          <input type="text" id="anchorFirst" autocomplete="given-name"/>
+          <input type="hidden" id="anchorPick"/>
+          <span class="field-error" id="anchorFirstErr"></span>
+        </div>
+        <div class="field-group">
+          <label for="anchorLast"><span data-en="Your last name" data-gu="અટક">Your last name</span> <span class="req">*</span></label>
+          <input type="text" id="anchorLast" autocomplete="family-name"/>
+          <span class="field-error" id="anchorLastErr"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="anchorEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(optional, for a confirmation)" data-gu="(વૈકલ્પિક, પુષ્ટિ માટે)">(optional, for a confirmation)</span></label>
+        <input type="email" id="anchorEmail" autocomplete="email"/>
+        <span class="field-hint" data-en="Used only to thank you and to ask if something is unclear. It isn’t added to the tree." data-gu="ફક્ત તમારો આભાર માનવા અને સંપર્ક માટે — વંશવૃક્ષમાં ઉમેરાશે નહીં.">Used only to thank you and to ask if something is unclear. It isn’t added to the tree.</span>
+      </div>
+
+      <div class="mode-toggle">
+        <p class="toggle-label" data-en="Who are you starting with?" data-gu="કોનાથી શરૂ કરો છો?">Who are you starting with?</p>
+        <div class="mode-pills">
+          <button type="button" class="mode-pill active" id="pill-self" aria-pressed="true" onclick="setMode('self')"  data-en="Myself" data-gu="હું પોતે">Myself</button>
+          <button type="button" class="mode-pill" id="pill-proxy" aria-pressed="false" onclick="setMode('proxy')" data-en="Someone else, such as a parent or grandparent" data-gu="બીજું કોઈ, જેમ કે માતા-પિતા કે દાદા-દાદી">Someone else, such as a parent or grandparent</button>
+        </div>
+      </div>
+
+      <div id="proxy-panel" hidden>
+        <p class="proxy-hint" data-en="Who are you filling this in for? You add their details next. After that, you say how each relative is related to them, not to you." data-gu="તમે કોના માટે ભરો છો? આગળ તેમની વિગત ભરશો. પછી દરેક સ્વજનનો સંબંધ તેમની સાથે જણાવશો, તમારી સાથે નહીં.">Who are you filling this in for? You add their details next. After that, you say how each relative is related to them, not to you.</p>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="proxyFirst"><span data-en="Their first name" data-gu="તેઓનું નામ">Their first name</span> <span class="req">*</span></label>
+            <input type="text" id="proxyFirst" autocomplete="off"/>
+            <input type="hidden" id="proxyPick"/>
+            <span class="field-error" id="proxyFirstErr"></span>
+          </div>
+          <div class="field-group">
+            <label for="proxyLast" data-en="Their last name" data-gu="તેઓની અટક">Their last name</label>
+            <input type="text" id="proxyLast" autocomplete="off"/>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Why fill in more, and where it goes. Keep "Who sees what" in step
          with PRIVACY.md and with what the tree really publishes. -->
@@ -76,56 +119,14 @@
       </details>
     </aside>
 
-    <div class="anchor-card">
-      <div class="anchor-section-label" data-en="About you — the person filling this in" data-gu="તમારા વિશે — જે આ ભરે છે">About you — the person filling this in</div>
-      <div class="field-row">
-        <div class="field-group">
-          <label for="anchorFirst"><span data-en="Your first name" data-gu="તમારું પ્રથમ નામ">Your first name</span> <span class="req">*</span></label>
-          <input type="text" id="anchorFirst" autocomplete="given-name"/>
-          <input type="hidden" id="anchorPick"/>
-          <span class="field-error" id="anchorFirstErr"></span>
-        </div>
-        <div class="field-group">
-          <label for="anchorLast"><span data-en="Your last name" data-gu="અટક">Your last name</span> <span class="req">*</span></label>
-          <input type="text" id="anchorLast" autocomplete="family-name"/>
-          <span class="field-error" id="anchorLastErr"></span>
-        </div>
-      </div>
-      <div class="field-group">
-        <label for="anchorEmail"><span data-en="Your email" data-gu="ઈ-મેઈલ">Your email</span> <span class="hint-label" data-en="(for confirmation)" data-gu="(પુષ્ટિ માટે)">(for confirmation)</span></label>
-        <input type="email" id="anchorEmail" autocomplete="email"/>
-        <span class="field-hint" data-en="Used only to credit you and follow up — not added to the tree." data-gu="ફક્ત તમારો આભાર માનવા અને સંપર્ક માટે — વંશવૃક્ષમાં ઉમેરાશે નહીં.">Used only to credit you and follow up — not added to the tree.</span>
-      </div>
-
-      <div class="mode-toggle">
-        <p class="toggle-label" data-en="Whose family are you recording?" data-gu="કોનો પરિવાર નોંધો છો?">Whose family are you recording?</p>
-        <div class="mode-pills">
-          <button type="button" class="mode-pill active" id="pill-self" aria-pressed="true" onclick="setMode('self')"  data-en="My own — start with me" data-gu="મારો — મારાથી શરૂ કરો">My own — start with me</button>
-          <button type="button" class="mode-pill" id="pill-proxy" aria-pressed="false" onclick="setMode('proxy')" data-en="Someone else's — e.g. a parent or grandparent" data-gu="બીજાનો — દા.ત. માતા-પિતા કે દાદા-દાદી">Someone else's — e.g. a parent or grandparent</button>
-        </div>
-      </div>
-
-      <div id="proxy-panel" hidden>
-        <p class="proxy-hint" data-en="Who is the person you're filling this in for? You'll enter their details next, and every relative you add will be described by how they're related to this person (e.g. “their Mama”)." data-gu="તમે કોના માટે ભરો છો? આગળ તેમની વિગત ભરશો, અને દરેક સ્વજન તેમની સાથેના સંબંધથી ઓળખાશે (દા.ત. “તેમના મામા”).">Who is the person you're filling this in for? You'll enter their details next, and every relative you add will be described by how they're related to this person (e.g. “their Mama”).</p>
-        <div class="field-row">
-          <div class="field-group">
-            <label for="proxyFirst"><span data-en="Their first name" data-gu="તેઓનું નામ">Their first name</span> <span class="req">*</span></label>
-            <input type="text" id="proxyFirst" autocomplete="off"/>
-            <input type="hidden" id="proxyPick"/>
-            <span class="field-error" id="proxyFirstErr"></span>
-          </div>
-          <div class="field-group">
-            <label for="proxyLast" data-en="Their last name" data-gu="તેઓની અટક">Their last name</label>
-            <input type="text" id="proxyLast" autocomplete="off"/>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div class="phase-nav">
       <div></div>
       <button class="btn-primary" onclick="startSession()" data-en="Continue →" data-gu="આગળ →">Continue →</button>
     </div>
+
+    <p class="phase-desc send-instead"><span data-en="Already have a family tree as a PDF or GEDCOM file?" data-gu="વંશવૃક્ષ PDF કે GEDCOM ફાઇલમાં પહેલેથી છે?">Already have a family tree as a PDF or GEDCOM file?</span>
+      <a href="send.html" data-en="Send it instead" data-gu="તે મોકલો">Send it instead</a></p>
+
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
@@ -135,7 +136,7 @@
   ══════════════════════════════════════════════════════════ -->
   <div id="phase-self" class="phase" hidden>
     <div class="person-form-header">
-      <div class="phase-eyebrow" data-en="Step 1 of 2" data-gu="પગલું ૧ / ૨">Step 1 of 2</div>
+      <div class="phase-eyebrow" id="selfEyebrow"></div>
       <h2 class="phase-title" id="selfTitle" data-en="Your own details" data-gu="તમારી વિગત">Your own details</h2>
       <p class="phase-desc" id="selfDesc" data-en="Fill in what you know about yourself. Everything is optional." data-gu="તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.">Fill in what you know about yourself. Everything is optional.</p>
     </div>
@@ -155,7 +156,7 @@
             <input type="hidden" id="sPick"/>
           </div>
           <div class="field-group">
-            <label for="sAlias" data-en="Home / nickname" data-gu="ઘરનું નામ">Home / nickname</label>
+            <label for="sAlias" data-en="Home name or nickname" data-gu="ઘરનું નામ">Home name or nickname</label>
             <input type="text" id="sAlias" placeholder="e.g. Kantu, Bobby" data-en-ph="e.g. Kantu, Bobby" data-gu-ph="દા.ત. કાંતુ, બોબી"/>
             <label class="unknown-check show-as"><input type="checkbox" id="sShowAlias"/><span data-en="Show me by this name on the tree" data-gu="વૃક્ષ પર મને આ નામથી બતાવો">Show me by this name on the tree</span></label>
           </div>
@@ -173,7 +174,7 @@
         <div id="sNameGuField"></div>
         <div class="field-row">
           <div class="field-group">
-            <label for="sMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label>
+            <label for="sMaiden" data-en="Maiden or birth name" data-gu="જન્મ અટક">Maiden or birth name</label>
             <input type="text" id="sMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો"/>
           </div>
           <div class="field-group">
@@ -189,7 +190,7 @@
         </div>
 
         <div class="sub-nav">
-          <button type="button" class="btn-ghost" onclick="showPhase('phase-anchor')">←</button>
+          <button type="button" class="btn-ghost" onclick="showPhase('phase-anchor')">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
           <button type="button" class="btn-primary" onclick="nextSelfSub(1)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
         </div>
       </div>
@@ -197,7 +198,7 @@
       <!-- Self sub 2: Dates & places -->
       <div class="sub" id="self-sub-2">
         <div class="sub-label" data-en="Dates &amp; places" data-gu="તારીખ અને સ્થળ">Dates &amp; places</div>
-        <p class="sub-hint" data-en="A year alone is fine. Use 'unknown' if the date genuinely isn't known." data-gu="ફક્ત વર્ષ પૂરતું છે.">A year alone is fine.</p>
+        <p class="sub-hint" data-en="A year alone is fine." data-gu="ફક્ત વર્ષ પૂરતું છે.">A year alone is fine.</p>
 
         <fieldset class="date-fieldset">
           <legend data-en="Birth" data-gu="જન્મ">Birth</legend>
@@ -229,15 +230,15 @@
         <div class="places-block">
             <div class="field-row">
               <div class="field-group">
-                <label for="sVillageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
+                <label for="sVillageOrigin" data-en="Village of origin" data-gu="ગ્રામ / મૂળ">Village of origin</label>
                 <input type="text" id="sVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" data-en-ph="e.g. Chikhli, Bardoli…" data-gu-ph="દા.ત. ચીખલી, બારડોલી…" autocomplete="off"/>
                 <span id="sVillageOrigin-hint" class="village-hint" hidden></span>
                 <span class="field-hint" data-en="Born outside India? Put the family’s village in Gujarat, or leave it blank if you’re not sure." data-gu="ભારત બહાર જન્મ? ગુજરાતનું કુટુંબનું મૂળ ગામ લખો, અથવા ખાતરી ન હોય તો ખાલી રાખો.">Born outside India? Put the family’s village in Gujarat, or leave it blank if you’re not sure.</span>
               </div>
               <div class="field-group">
-                <label for="sCountryEmigrated" data-en="Country emigrated to" data-gu="સ્થળાંતર દેશ">Country emigrated to</label>
+                <label for="sCountryEmigrated" data-en="Country moved to" data-gu="સ્થળાંતર દેશ">Country moved to</label>
                 <select id="sCountryEmigrated">
-                  <option value="" data-en="— select or type below —" data-gu="— પસંદ કરો —">— select or type below —</option>
+                  <option value="" data-en="— choose —" data-gu="— પસંદ કરો —">— choose —</option>
                   <optgroup label="Bhakta family countries" data-en-label="Bhakta family countries" data-gu-label="ભક્ત પરિવારના દેશો">
                     <option value="India" data-en="India (stayed / returned)" data-gu="ભારત (રહ્યા / પાછા ફર્યા)">India (stayed / returned)</option>
                     <option value="Kenya" data-en="Kenya" data-gu="કેન્યા">Kenya</option>
@@ -276,8 +277,8 @@
             </div>
             <div class="field-row" style="margin-top:.5rem">
               <div class="field-group">
-                <label for="sCurrentLocation" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</label>
-                <input type="text" id="sCurrentLocation" placeholder="City, Country — e.g. Leicester, UK" data-en-ph="City, Country — e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
+                <label for="sCurrentLocation" data-en="Where they live now" data-gu="હાલ ક્યાં રહે છે">Where they live now</label>
+                <input type="text" id="sCurrentLocation" placeholder="City and country, e.g. Leicester, UK" data-en-ph="City and country, e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
               </div>
               <div class="field-group">
                 <label for="sGotra" data-en="Gotra (if known)" data-gu="ગોત્ર (જો ખબર હોય)">Gotra (if known)</label>
@@ -289,17 +290,17 @@
                   <option value="Kaundinya"/><option value="Shrivatsa"/><option value="Sandilya"/>
                   <option value="Mudgala"/><option value="Shandilya"/><option value="Kapila"/>
                 </datalist>
-                <span class="field-hint" data-en="Optional — your village matters more" data-gu="વૈકલ્પિક — ગામ વધુ મહત્વનું છે">Optional — your village matters more</span>
+                <span class="field-hint" data-en="Optional. The village matters more." data-gu="વૈકલ્પિક — ગામ વધુ મહત્વનું છે">Optional. The village matters more.</span>
               </div>
             </div>
         </div>
 
-        <fieldset class="date-fieldset">
+        <fieldset class="date-fieldset" id="sDeath">
           <legend><span data-en="Death" data-gu="અવસાન">Death</span> <span class="legend-hint" data-en="(leave blank if living)" data-gu="(જીવિત હોય તો ખાલી રાખો)">(leave blank if living)</span></legend>
           <div class="unknown-row">
             <label class="unknown-check">
               <input type="checkbox" id="sDodUnknown" onchange="toggleHide('sDodFields',this.checked)"/>
-              <span data-en="Deceased but date unknown" data-gu="અવસાન, તારીખ અજ્ઞાત">Deceased but date unknown</span>
+              <span data-en="They have died, but the date isn’t known" data-gu="અવસાન, તારીખ અજ્ઞાત">They have died, but the date isn’t known</span>
             </label>
           </div>
           <div id="sDodFields">
@@ -318,7 +319,7 @@
         </fieldset>
 
         <div class="sub-nav">
-          <button type="button" class="btn-ghost" onclick="prevSelfSub(2)">←</button>
+          <button type="button" class="btn-ghost" onclick="prevSelfSub(2)">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
           <button type="button" class="btn-primary" onclick="nextSelfSub(2)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
         </div>
       </div>
@@ -327,7 +328,7 @@
       <div class="sub" id="self-sub-3">
         <div class="sub-label" id="selfSub3Label" data-en="Your immediate family" data-gu="તમારું તાત્કાલિક કુટુંબ">Your immediate family</div>
         <p class="sub-hint" id="selfSub3Hint" data-en="Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step." data-gu="તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.">Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.</p>
-        <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
+        <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
 
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
@@ -365,9 +366,9 @@
         </fieldset>
 
         <fieldset class="rel-fieldset">
-          <legend data-en="Spouse(s) / partner(s)" data-gu="જીવનસાથી">Spouse(s) / partner(s)</legend>
+          <legend data-en="Husband, wife or partner" data-gu="જીવનસાથી">Husband, wife or partner</legend>
           <div id="selfSpouseList"></div>
-          <button type="button" class="btn-add-rel" onclick="addSelfSpouse()">+ <span data-en="Add spouse" data-gu="ઉમેરો">Add spouse</span></button>
+          <button type="button" class="btn-add-rel" onclick="addSelfSpouse()">+ <span data-en="Add husband, wife or partner" data-gu="ઉમેરો">Add husband, wife or partner</span></button>
         </fieldset>
 
         <fieldset class="rel-fieldset">
@@ -377,12 +378,12 @@
         </fieldset>
 
         <div class="field-group" style="margin-top:.5rem">
-          <label for="sNotes" data-en="Notes, stories, occupation…" data-gu="નોંધ, વ્યવસાય…">Notes, stories, occupation…</label>
+          <label for="sNotes" data-en="Anything else: work, stories, memories" data-gu="નોંધ, વ્યવસાય…">Anything else: work, stories, memories</label>
           <textarea id="sNotes" rows="2" placeholder="Anything extra…" data-en-ph="Anything extra…" data-gu-ph="બીજું કંઈ…"></textarea>
         </div>
 
         <div class="sub-nav">
-          <button type="button" class="btn-ghost" onclick="prevSelfSub(3)">←</button>
+          <button type="button" class="btn-ghost" onclick="prevSelfSub(3)">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
           <button type="button" class="btn-primary" onclick="saveSelfAndContinue()">
             <span data-en="Save &amp; add relatives →" data-gu="સેવ કરો અને સ્વજન ઉમેરો →">Save &amp; add relatives →</span>
           </button>
@@ -404,28 +405,35 @@
   <div id="phase-session" class="phase" hidden>
     <div class="session-header">
       <div>
-        <div class="phase-eyebrow" data-en="Step 2 of 2" data-gu="પગલું ૨ / ૨">Step 2 of 2</div>
+        <div class="phase-eyebrow" data-en="Part 2 of 2" data-gu="ભાગ ૨ / ૨">Part 2 of 2</div>
         <h2 class="phase-title" id="sessionTitle">Add your relatives</h2>
         <p class="phase-desc" id="sessionDesc"></p>
       </div>
       <div class="session-header-actions">
-        <button class="btn-ghost btn-sm" onclick="shiftAnchor()" title="Add relatives of a different person, e.g. your father's siblings" data-en="Switch person ⇄" data-gu="વ્યક્તિ બદલો ⇄">Switch person ⇄</button>
+        <button class="btn-ghost btn-sm" onclick="shiftAnchor()" data-en="Add someone else’s relatives" data-gu="બીજા કોઈના સ્વજન ઉમેરો">Add someone else’s relatives</button>
       </div>
     </div>
 
     <div id="addedTray" class="added-tray" hidden>
-      <div class="tray-label" data-en="Added this session" data-gu="આ સત્રમાં ઉમેર્યા">Added this session</div>
+      <div class="tray-label" data-en="On your list, not sent yet" data-gu="તમારી યાદીમાં, હજુ મોકલ્યું નથી">On your list, not sent yet</div>
       <div id="addedList" class="added-list"></div>
+    </div>
+
+    <!-- People named as someone's parent, brother, sister, spouse or child, and nothing more -->
+    <div class="named-tray" id="namedTray" hidden>
+      <div class="tray-label" data-en="Named, with no details yet" data-gu="નામ છે, વિગત હજુ નથી">Named, with no details yet</div>
+      <p class="field-hint" data-en="They will be on the tree by name. Tap anyone you know more about." data-gu="તેઓ નામથી વૃક્ષ પર આવશે. જેમના વિશે વધુ ખબર હોય તેમના પર ટૅપ કરો.">They will be on the tree by name. Tap anyone you know more about.</p>
+      <div id="namedList" class="named-list"></div>
     </div>
 
     <div class="stub-quick">
       <details class="stub-details">
-        <summary class="stub-summary" data-en="Know someone exists but don't have their details?" data-gu="કોઈ છે પણ વિગત ખબર નથી?">Know someone exists but don't have their details?</summary>
+        <summary class="stub-summary" data-en="Only know a relative’s name?" data-gu="સ્વજનનું ફક્ત નામ ખબર છે?">Only know a relative’s name?</summary>
         <div class="stub-body">
-          <p class="stub-hint" data-en="Add a placeholder — other relatives can fill details in later." data-gu="પ્લેસહોલ્ડર ઉમેરો.">Add a placeholder — other relatives can fill details in later.</p>
+          <p class="stub-hint" data-en="Add the name and how they are related. Others in the family can add the rest later." data-gu="નામ અને સંબંધ ઉમેરો. બાકીનું કુટુંબના બીજા લોકો પછી ઉમેરી શકશે.">Add the name and how they are related. Others in the family can add the rest later.</p>
           <div class="stub-row">
-            <div class="field-group" style="flex:1;margin:0"><label for="stubName" data-en="Name (if known)" data-gu="નામ">Name (if known)</label><input type="text" id="stubName" placeholder="e.g. Dada's brother" data-en-ph="e.g. Dada's brother" data-gu-ph="દા.ત. દાદાના ભાઈ"/></div>
-            <div class="field-group" style="flex:1;margin:0"><label for="stubRelKey"><span data-en="Relation to" data-gu="સંબંધ">Relation to</span> <span class="anchor-inline" id="stubAnchorName"></span></label><select id="stubRelKey"><option value="" data-en="— select —" data-gu="— પસંદ કરો —">— select —</option></select></div>
+            <div class="field-group" style="flex:1;margin:0"><label for="stubName" data-en="Name (if known)" data-gu="નામ">Name (if known)</label><input type="text" id="stubName" placeholder="e.g. Kantibhai" data-en-ph="e.g. Kantibhai" data-gu-ph="દા.ત. કાંતિભાઈ"/></div>
+            <div class="field-group" style="flex:1;margin:0"><label for="stubRelKey"><span data-en="Relation to" data-gu="સંબંધ">Relation to</span> <span class="anchor-inline" id="stubAnchorName"></span></label><select id="stubRelKey"><option value="" data-en="— choose —" data-gu="— પસંદ કરો —">— choose —</option></select></div>
             <button class="btn-secondary btn-sm" onclick="addStubPerson()" data-en="Add" data-gu="ઉમેરો">Add</button>
           </div>
         </div>
@@ -453,7 +461,7 @@
   ══════════════════════════════════════════════════════════ -->
   <div id="phase-person" class="phase" hidden>
     <div class="person-form-header">
-      <button class="btn-ghost btn-sm back-btn" onclick="cancelPersonForm()">← <span data-en="Back to session" data-gu="સત્ર પર">Back to session</span></button>
+      <button class="btn-ghost btn-sm back-btn" onclick="cancelPersonForm()">← <span data-en="Back to your list" data-gu="તમારી યાદી પર">Back to your list</span></button>
       <div class="phase-eyebrow" id="personEyebrow">New relative</div>
       <h2 class="phase-title" id="personTitle" data-en="About this person" data-gu="આ વ્યક્તિ વિશે">About this person</h2>
     </div>
@@ -477,13 +485,11 @@
         <div class="rel-grid-full" id="relGridFull" hidden></div>
 
         <div class="field-group" style="margin-top:.9rem">
-          <label for="customRelation" data-en="Or describe in your own words" data-gu="પોતાના શબ્દોમાં">Or describe in your own words</label>
+          <label for="customRelation" data-en="Not listed? Say it in your own words" data-gu="યાદીમાં નથી? તમારા શબ્દોમાં લખો">Not listed? Say it in your own words</label>
           <input type="text" id="customRelation" placeholder="e.g. Mom’s cousin, step-son…" data-en-ph="e.g. Mom’s cousin, step-son…" data-gu-ph="દા.ત. મમ્મીના કઝિન, સાવકો દીકરો…"/>
         </div>
 
-        <div class="inferred-box" id="inferredBox" hidden>
-          <span class="inferred-icon">ℹ</span><span id="inferredText"></span>
-        </div>
+        <span class="field-error" id="relErr" role="alert"></span>
 
         <!-- The steps between them on the tree, and who is in between -->
         <div class="through-box" id="throughBox" hidden>
@@ -515,7 +521,7 @@
       <!-- Sub 2: Identity -->
       <div class="sub" id="sub-2">
         <div class="sub-label" data-en="Their name" data-gu="નામ">Their name</div>
-        <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
+        <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
         <input type="hidden" id="pPick"/>
         <div class="field-row">
           <div class="field-group">
@@ -525,7 +531,7 @@
             <span class="field-hint" data-en="Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)" data-gu="જૂની પેઢી: કાયદેસર નામમાં ભાઈ/બેન હોય તો રાખો (દા.ત. ઓધવભાઈ, શાંતાબેન)">Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)</span>
           </div>
           <div class="field-group">
-            <label for="pAlias" data-en="Home / nickname" data-gu="ઘરનું નામ">Home / nickname</label>
+            <label for="pAlias" data-en="Home name or nickname" data-gu="ઘરનું નામ">Home name or nickname</label>
             <input type="text" id="pAlias" placeholder="e.g. Ramaben, Kantu" data-en-ph="e.g. Ramaben, Kantu" data-gu-ph="દા.ત. રમાબેન, કાંતુ" autocomplete="off"/>
             <label class="unknown-check show-as"><input type="checkbox" id="pShowAlias"/><span data-en="Show them by this name on the tree" data-gu="વૃક્ષ પર તેમને આ નામથી બતાવો">Show them by this name on the tree</span></label>
             <span class="field-hint" data-en="If this is the only name you know, that’s enough. Leave the first name empty." data-gu="ફક્ત આ નામ ખબર હોય તો પણ ચાલે. પહેલું નામ ખાલી રાખો.">If this is the only name you know, that’s enough. Leave the first name empty.</span>
@@ -538,10 +544,10 @@
         <div id="pNameGuField"></div>
         <div class="quick-save" id="quickSave" hidden>
           <span data-en="Nothing to add about them? The relationship is enough." data-gu="તેમના વિશે કંઈ ઉમેરવું નથી? સંબંધ પૂરતો છે.">Nothing to add about them? The relationship is enough.</span>
-          <button type="button" class="btn-secondary btn-sm" onclick="saveAndReturn()" data-en="Save &amp; return" data-gu="સેવ &amp; પાછળ">Save &amp; return</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="saveAndReturn()" data-en="Save" data-gu="સેવ કરો">Save</button>
         </div>
         <div class="field-row">
-          <div class="field-group"><label for="pMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label><input type="text" id="pMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/></div>
+          <div class="field-group"><label for="pMaiden" data-en="Maiden or birth name" data-gu="જન્મ અટક">Maiden or birth name</label><input type="text" id="pMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/></div>
           <div class="field-group">
             <label for="pGender" data-en="Gender" data-gu="જાતિ">Gender</label>
             <select id="pGender">
@@ -554,8 +560,11 @@
           </div>
         </div>
         <div class="sub-nav">
-          <button type="button" class="btn-ghost" onclick="prevSub(2)">←</button>
-          <button type="button" class="btn-primary" onclick="nextSub(2)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
+          <button type="button" class="btn-ghost" onclick="prevSub(2)">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
+          <div class="save-btns">
+            <button type="button" class="btn-secondary" onclick="saveHere(2)" data-en="Save, that’s all I know" data-gu="સેવ કરો, આટલી જ ખબર છે">Save, that’s all I know</button>
+            <button type="button" class="btn-primary" onclick="nextSub(2)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
+          </div>
         </div>
       </div>
 
@@ -587,15 +596,15 @@
         <div class="places-block">
             <div class="field-row">
               <div class="field-group">
-                <label for="villageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ">Village / ancestral origin</label>
+                <label for="villageOrigin" data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label>
                 <input type="text" id="villageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" data-en-ph="e.g. Chikhli, Bardoli…" data-gu-ph="દા.ત. ચીખલી, બારડોલી…" autocomplete="off"/>
                 <span id="villageOrigin-hint" class="village-hint" hidden></span>
                 <span class="field-hint" data-en="Born outside India? Put the family’s village in Gujarat, or leave it blank if you’re not sure." data-gu="ભારત બહાર જન્મ? ગુજરાતનું કુટુંબનું મૂળ ગામ લખો, અથવા ખાતરી ન હોય તો ખાલી રાખો.">Born outside India? Put the family’s village in Gujarat, or leave it blank if you’re not sure.</span>
               </div>
               <div class="field-group">
-                <label for="countryEmigrated" data-en="Country emigrated to" data-gu="સ્થળાંતર">Country emigrated to</label>
+                <label for="countryEmigrated" data-en="Country they moved to" data-gu="સ્થળાંતર">Country they moved to</label>
                 <select id="countryEmigrated">
-                  <option value="" data-en="— select or type below —" data-gu="— પસંદ કરો —">— select or type below —</option>
+                  <option value="" data-en="— choose —" data-gu="— પસંદ કરો —">— choose —</option>
                   <optgroup label="Bhakta family countries" data-en-label="Bhakta family countries" data-gu-label="ભક્ત પરિવારના દેશો">
                     <option value="India" data-en="India (stayed / returned)" data-gu="ભારત (રહ્યા / પાછા ફર્યા)">India (stayed / returned)</option>
                     <option value="Kenya" data-en="Kenya" data-gu="કેન્યા">Kenya</option>
@@ -634,8 +643,8 @@
             </div>
             <div class="field-row" style="margin-top:.5rem">
               <div class="field-group">
-                <label for="currentLocation" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</label>
-                <input type="text" id="currentLocation" placeholder="City, Country — e.g. Leicester, UK" data-en-ph="City, Country — e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
+                <label for="currentLocation" data-en="Where they live now" data-gu="હાલ ક્યાં રહે છે">Where they live now</label>
+                <input type="text" id="currentLocation" placeholder="City and country, e.g. Leicester, UK" data-en-ph="City and country, e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
               </div>
               <div class="field-group">
                 <label for="pGotra" data-en="Gotra (if known)" data-gu="ગોત્ર (જો ખબર હોય)">Gotra (if known)</label>
@@ -647,13 +656,13 @@
                   <option value="Kaundinya"/><option value="Shrivatsa"/><option value="Sandilya"/>
                   <option value="Mudgala"/><option value="Shandilya"/><option value="Kapila"/>
                 </datalist>
-                <span class="field-hint" data-en="Optional — their village matters more" data-gu="વૈકલ્પિક — ગામ વધુ મહત્વનું છે">Optional — their village matters more</span>
+                <span class="field-hint" data-en="Optional. The village matters more." data-gu="વૈકલ્પિક — ગામ વધુ મહત્વનું છે">Optional. The village matters more.</span>
               </div>
             </div>
         </div>
         <fieldset class="date-fieldset">
           <legend><span data-en="Death" data-gu="અવસાન">Death</span> <span class="legend-hint" data-en="(leave blank if living)" data-gu="(જીવિત હોય તો ખાલી રાખો)">(leave blank if living)</span></legend>
-          <div class="unknown-row"><label class="unknown-check"><input type="checkbox" id="dodUnknown" onchange="toggleHide('dodFields',this.checked)"/><span data-en="Deceased but date unknown" data-gu="અવસાન, તારીખ અજ્ઞાત">Deceased but date unknown</span></label></div>
+          <div class="unknown-row"><label class="unknown-check"><input type="checkbox" id="dodUnknown" onchange="toggleHide('dodFields',this.checked)"/><span data-en="They have died, but the date isn’t known" data-gu="અવસાન, તારીખ અજ્ઞાત">They have died, but the date isn’t known</span></label></div>
           <div id="dodFields">
             <div class="field-row triple">
               <div class="field-group"><label for="dodDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="dodDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
@@ -669,8 +678,11 @@
           </div>
         </fieldset>
         <div class="sub-nav">
-          <button type="button" class="btn-ghost" onclick="prevSub(3)">←</button>
-          <button type="button" class="btn-primary" onclick="nextSub(3)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
+          <button type="button" class="btn-ghost" onclick="prevSub(3)">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
+          <div class="save-btns">
+            <button type="button" class="btn-secondary" onclick="saveHere(3)" data-en="Save, that’s all I know" data-gu="સેવ કરો, આટલી જ ખબર છે">Save, that’s all I know</button>
+            <button type="button" class="btn-primary" onclick="nextSub(3)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
+          </div>
         </div>
       </div>
 
@@ -678,8 +690,9 @@
       <div class="sub" id="sub-4">
         <div class="sub-label" id="personFamLabel">Their immediate family</div>
         <p class="sub-hint" id="personFamHint">This person's own parents, spouse(s) and children. Add what you know — it helps connect branches.</p>
-        <p class="field-hint pick-hint" data-en="Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Anyone already on the tree is offered as you type their name. Choose them, and they are connected for you.</p>
+        <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
 
+        <p class="fam-note" id="famNote" hidden></p>
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
           <div class="field-row">
@@ -716,9 +729,9 @@
         </fieldset>
 
         <fieldset class="rel-fieldset">
-          <legend data-en="Spouse(s) / partner(s)" data-gu="જીવનસાથી">Spouse(s) / partner(s)</legend>
+          <legend data-en="Husband, wife or partner" data-gu="જીવનસાથી">Husband, wife or partner</legend>
           <div id="spouseList"></div>
-          <button type="button" class="btn-add-rel" onclick="addSpouse()">+ <span data-en="Add spouse" data-gu="ઉમેરો">Add spouse</span></button>
+          <button type="button" class="btn-add-rel" onclick="addSpouse()">+ <span data-en="Add husband, wife or partner" data-gu="ઉમેરો">Add husband, wife or partner</span></button>
         </fieldset>
 
         <fieldset class="rel-fieldset">
@@ -728,8 +741,11 @@
         </fieldset>
 
         <div class="sub-nav">
-          <button type="button" class="btn-ghost" onclick="prevSub(4)">←</button>
-          <button type="button" class="btn-primary" onclick="nextSub(4)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
+          <button type="button" class="btn-ghost" onclick="prevSub(4)">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
+          <div class="save-btns">
+            <button type="button" class="btn-secondary" onclick="saveHere(4)" data-en="Save, that’s all I know" data-gu="સેવ કરો, આટલી જ ખબર છે">Save, that’s all I know</button>
+            <button type="button" class="btn-primary" onclick="nextSub(4)"><span data-en="Continue →" data-gu="આગળ →">Continue →</span></button>
+          </div>
         </div>
       </div>
 
@@ -737,15 +753,15 @@
       <div class="sub" id="sub-5">
         <div class="sub-label" data-en="Review &amp; save" data-gu="ચકાસો">Review &amp; save</div>
         <div class="field-group">
-          <label for="pNotes" data-en="Notes, stories, occupation…" data-gu="નોંધ…">Notes, stories, occupation…</label>
+          <label for="pNotes" data-en="Anything else: work, stories, memories" data-gu="નોંધ…">Anything else: work, stories, memories</label>
           <textarea id="pNotes" rows="3" placeholder="Anything extra you remember…" data-en-ph="Anything extra you remember…" data-gu-ph="બીજું જે યાદ હોય…"></textarea>
         </div>
         <div class="person-summary" id="personSummary"></div>
         <div class="sub-nav save-nav">
-          <button type="button" class="btn-ghost" onclick="prevSub(5)">←</button>
+          <button type="button" class="btn-ghost" onclick="prevSub(5)">← <span data-en="Back" data-gu="પાછળ">Back</span></button>
           <div class="save-btns">
             <button type="button" class="btn-secondary" onclick="saveAndAnother()"><span data-en="Save &amp; add another" data-gu="સેવ &amp; બીજું">Save &amp; add another</span></button>
-            <button type="button" class="btn-primary"   onclick="saveAndReturn()"><span data-en="Save &amp; return" data-gu="સેવ &amp; પાછળ">Save &amp; return</span></button>
+            <button type="button" class="btn-primary"   onclick="saveAndReturn()"><span data-en="Save &amp; go to your list" data-gu="સેવ કરો અને યાદી પર જાઓ">Save &amp; go to your list</span></button>
           </div>
         </div>
       </div>
@@ -758,19 +774,19 @@
   ══════════════════════════════════════════════════════════ -->
   <div id="phase-shift" class="phase" hidden>
     <div class="phase-header">
-      <div class="phase-eyebrow" data-en="Switch person" data-gu="વ્યક્તિ બદલો">Switch person</div>
+      <div class="phase-eyebrow" data-en="Someone else’s relatives" data-gu="બીજા કોઈના સ્વજન">Someone else’s relatives</div>
       <h2 class="phase-title" data-en="Whose relatives are you adding next?" data-gu="હવે કોના સ્વજન?">Whose relatives are you adding next?</h2>
       <p class="phase-desc" id="shiftDesc"></p>
     </div>
     <div id="shiftList" class="shift-list"></div>
-    <div class="shift-or" data-en="or type a new name" data-gu="અથવા નવું નામ">or type a new name</div>
+    <div class="shift-or" data-en="or type another name" data-gu="અથવા બીજું નામ">or type another name</div>
     <div class="field-row">
       <div class="field-group"><label for="shiftFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="shiftFirst"/><input type="hidden" id="shiftPick"/></div>
       <div class="field-group"><label for="shiftLast"  data-en="Last name"  data-gu="અટક">Last name</label><input type="text" id="shiftLast"/></div>
     </div>
     <div class="phase-nav">
       <button class="btn-ghost" onclick="showPhase('phase-session')"><span data-en="← Cancel" data-gu="← રદ">← Cancel</span></button>
-      <button class="btn-primary" onclick="confirmShift()"><span data-en="Use this person →" data-gu="વાપરો →">Use this person →</span></button>
+      <button class="btn-primary" onclick="confirmShift()"><span data-en="Add their relatives →" data-gu="તેમના સ્વજન ઉમેરો →">Add their relatives →</span></button>
     </div>
   </div>
 
@@ -792,7 +808,7 @@
       <div class="success-glyph">✦</div>
       <h2 data-en="Entries received" data-gu="નોંધ મળી ગઈ">Entries received</h2>
       <p id="successMsg"></p>
-      <button class="btn-primary" onclick="startOver()" data-en="Start a new session" data-gu="નવું સત્ર">Start a new session</button>
+      <button class="btn-primary" onclick="startOver()" data-en="Add more people" data-gu="બીજા લોકો ઉમેરો">Add more people</button>
     </div>
   </div>
 

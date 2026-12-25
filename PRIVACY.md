@@ -23,10 +23,11 @@ When you submit the form, the following may be collected:
 - Names, dates of birth, places of birth, and dates of death for the family
   members you describe
 - Village or ancestral origin
-- Country of emigration
+- The country someone moved to
 - The town or country someone currently lives in (never a street address)
 - Optionally, how a name is written in Gujarati script
 - Gotra (patrilineal clan)
+- Names and birth years of parents, brothers and sisters, spouses and children
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
 - Optionally, whether a couple is still together (married, divorced or
   separated, widowed, or never married), and which of someone's husbands or
@@ -130,16 +131,18 @@ names, and they remain in this website's change history on GitHub.
   exact date of birth alongside a full name is commonly used to verify
   identity (banks, government services, etc.), so it is never in the public
   data. The public data does say **whether** a full date of birth is recorded, so
-  that the update form can say it is already on file and nobody sends it again.
+  that the forms can say it is already on file and nobody sends it again. It says
+  the same about a full date of death, middle and maiden names, birthplace, home
+  town and notes: only that they are recorded, never what they are.
 - **With the family passphrase**, full dates are shown (for a deceased person
   this is standard genealogical practice; for a living person it is limited
   to the few family members who hold the passphrase).
 - The "Add / update info" button passes only a **name** in its link, because
   links can end up in browser history. The form it opens is filled in from the
   public data, so it never shows full dates, middle or maiden names,
-  birthplaces, towns or notes, even when family details are unlocked. It says
-  that a full birthday is on file, or that the other details may already be
-  recorded.
+  birthplaces, towns or notes, even when family details are unlocked. It only
+  says which of them are already on file. It never says whether someone
+  was adopted or how a marriage ended.
 
 ### The family map (`map.html`)
 

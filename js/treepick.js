@@ -5,8 +5,11 @@
  * While a name is typed, people on the tree with that name are offered under
  * the box. Choosing one fills in the name and keeps their id in a hidden input,
  * so the sync links that very person instead of looking for the name. Typing
- * another name afterwards lets go of them. Someone who isn't offered is typed
- * in as before, and if the tree can't be loaded the boxes are plain ones.
+ * another name afterwards lets go of them. The last choice is "a new person",
+ * which keeps the sync from taking them for a namesake: the hidden input then
+ * holds "new:" and the ids of those namesakes. When a name is typed in full and
+ * neither is chosen, a card asks. Nobody has to answer, and if the tree can't be
+ * loaded the boxes are plain ones.
  *
  *   TreePick.attach({ first, last, id, … })  offer people under a name box
  *     first, last   the boxes; without `last`, `first` holds the full name
@@ -20,6 +23,8 @@
  *     without       () → ids not to offer
  *     onChange      () called when someone was chosen or let go
  *   TreePick.attachPart('father', 'father', 'm')  the boxes for a father or mother
+ *   TreePick.read(value)   what a hidden input says: { id } or { not: [ids] } or {}
+ *   TreePick.value({ id, not })  the other way round
  *   TreePick.refresh()     draw the cards again after filling in or clearing a
  *                          form from code, or a change of language
  *   TreePick.load()        → { nodes, edges, byId, kin }, loaded once
@@ -44,6 +49,12 @@ const TreePick = (() => {
     });
     return loading;
   }
+  // ── What was chosen: someone on the tree, or a new person ───
+  const NEW = 'new:';
+  const isNew = value => String(value || '').startsWith(NEW);
+  const read = value => !value ? {} : isNew(value) ? { not: value.slice(NEW.length).split(',').filter(Boolean) } : { id: value };
+  const value = ({ id, not } = {}) => id || (not && not.length ? NEW + not.join(',') : '');
+
   const person = id => (id && tree && tree.byId[id]) || null;
 
   // ── What is known about someone ─────────────────────────────
@@ -87,7 +98,7 @@ const TreePick = (() => {
     put(!!n.village_origin, 'village', 'ગામ');
     put(onFile(n, 'middle_name'), 'middle name', 'મધ્ય નામ');
     if (G_(n.gender) !== 'm') put(onFile(n, 'maiden_name'), 'maiden name', 'જન્મ અટક');
-    put(!!n.country_emigrated, 'country emigrated to', 'સ્થળાંતર દેશ');
+    put(!!n.country_emigrated, 'country they moved to', 'સ્થળાંતર દેશ');
     if (!dead(n)) put(onFile(n, 'current_location'), 'where they live', 'રહેઠાણ');
     else if (onFile(n, 'dod') === 'yes') put(true, 'full date of death', 'અવસાનની પૂરી તારીખ');
     else if (n.dod) { put(true, 'year of death', 'અવસાનનું વર્ષ'); put(onFile(n, 'dod'), 'day and month of death', 'અવસાનનો દિવસ અને મહિનો'); }
@@ -108,6 +119,16 @@ const TreePick = (() => {
     // Nobody is left out while someone with the same name is on the list
     const top = new Set(found.slice(0, MOST).map(x => x.name));
     return found.filter((x, i) => i < MOST || top.has(x.name)).map(x => x.n);
+  }
+
+  // Everyone who goes by the first name in the box; with `whole`, by the whole name that is typed
+  function namesakes(f, whole) {
+    const typed = [f.first.value, f.last && f.last.value].filter(Boolean).join(' ').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tree || !typed.length) return [];
+    return tree.nodes.filter(n => !n.unnamed && plainName(n) && PersonName.searchable(n).some(x => {
+      const words = x.toLowerCase().split(/\s+/);
+      return words[0] === typed[0] && (!whole || typed.length === 1 || words[words.length - 1] === typed[typed.length - 1]);
+    }));
   }
 
   // ── The list under a box ────────────────────────────────────
@@ -135,7 +156,16 @@ const TreePick = (() => {
         if (j === i) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
       });
     };
-    const take = i => { const n = people[i]; close(); if (n) choose(f, n); };
+    const take = i => { const n = people[i]; close(); if (n) choose(f, n); else if (i === people.length) chooseNew(f); };
+
+    function newPerson() {
+      const li = make('li', 'tp-item tp-new'), i = people.length;
+      li.id = `${list.id}-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+      li.append(make('div', 'n', t('+ None of these: a new person', '+ આમાંથી કોઈ નહીં: નવી વ્યક્તિ')));
+      li.addEventListener('mousedown', e => e.preventDefault());
+      li.addEventListener('click', () => take(i));
+      return li;
+    }
 
     async function offer() {
       const q = [f.first.value.trim(), f.last && f.last.value.trim()].filter(Boolean).join(' ');
@@ -153,7 +183,7 @@ const TreePick = (() => {
         li.addEventListener('mousedown', e => e.preventDefault());      // the box keeps the focus until the click
         li.addEventListener('click', () => take(i));
         return li;
-      }));
+      }), newPerson());
       list.style.top = `${input.offsetTop + input.offsetHeight + 3}px`;
       list.hidden = false;
       input.setAttribute('aria-expanded', 'true');
@@ -162,15 +192,16 @@ const TreePick = (() => {
 
     input.addEventListener('input', () => {
       if (f.filling) return;
+      if (isNew(f.id.value)) { markNew(f); draw(f); return; }      // still new, with the name being finished
       const n = person(f.id.value);
       if (f.id.value && !(n && typedIs(f, n))) letGo(f);
       offer();
     });
     input.addEventListener('focus', load);
-    input.addEventListener('blur', close);
+    input.addEventListener('blur', () => { close(); afterPress(() => { if (input.isConnected) draw(f); }); });
     input.addEventListener('keydown', e => {
       if (list.hidden) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark((at + (e.key === 'ArrowDown' ? 1 : people.length + (at < 0 ? 1 : 0) - 1)) % people.length); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const all = people.length + 1; mark((at + (e.key === 'ArrowDown' ? 1 : all + (at < 0 ? 1 : 0) - 1)) % all); }
       else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); take(at); }
       else if (e.key === 'Escape') { e.stopPropagation(); close(); }
     });
@@ -194,6 +225,43 @@ const TreePick = (() => {
     if (f.onChange) f.onChange();
   }
 
+  // The namesakes go along, so that a sister called Mina isn't taken for the Mina on the tree
+  function markNew(f) {
+    const ids = [...new Set([...namesakes(f), ...(tree ? suggest(f.first.value.trim() || '-', {}) : [])].map(n => n.id))];
+    f.id.value = f.first.value.trim() ? NEW + ids.join(',') : '';
+  }
+  function chooseNew(f) {
+    markNew(f);
+    draw(f);
+    f.first.dispatchEvent(new Event('change', { bubbles: true }));     // so that the draft is saved
+    if (f.onChange) f.onChange();
+  }
+
+  // "Raman Bhakta is already on the tree. The same person?" Asked once the name is typed and the box is left
+  const ASK = 3;
+  function ask(f) {
+    const same = namesakes(f, true), leave = new Set(f.without ? f.without() : []);
+    const could = same.filter(n => !leave.has(n.id) && !(f.only && G_(n.gender) && G_(n.gender) !== f.only));
+    if (!could.length || f.first.closest('[data-known]') || [f.first, f.last].includes(document.activeElement)) return;
+    const card = f.card = make('div', 'tp-card tp-ask'), text = make('div', 'tp-text'), one = could.length === 1;
+    text.append(make('div', 'n', one ? t(`${plainName(could[0])} is already on the tree. Is this the same person?`, `${PersonName.gu(could[0])} વૃક્ષ પર પહેલેથી છે. આ એ જ વ્યક્તિ છે?`)
+      : t(`${could.length} people with this name are already on the tree. Is this one of them?`, `આ નામની ${Translit.digits(could.length)} વ્યક્તિ વૃક્ષ પર પહેલેથી છે. આ તેમાંથી કોઈ છે?`)));
+    const answers = make('div', 'tp-answers'), button = (className, words, more, fn) => {
+      const b = make('button', className, words);
+      b.type = 'button';
+      if (more) b.append(make('span', 'm', more));
+      b.addEventListener('click', fn);
+      answers.append(b);
+    };
+    could.slice(0, ASK).forEach(n => button('tp-yes', one ? t('Yes, the same person', 'હા, એ જ વ્યક્તિ') : plainName(n), facts(n) || t('only their name is known so far', 'હજુ ફક્ત નામ ખબર છે'), () => choose(f, n)));
+    if (could.length > ASK) button('tp-yes', t('See the others', 'બાકીના જુઓ'), '', () => { f.first.focus(); f.first.dispatchEvent(new Event('input', { bubbles: true })); });
+    button('tp-no', t('No, a new person', 'ના, નવી વ્યક્તિ'), '', () => chooseNew(f));
+    text.append(answers);
+    card.append(text);
+    card.setAttribute('role', 'status');
+    f.after.after(card);
+  }
+
   function letGo(f) {
     f.id.value = '';
     if (f.year && f.year.value && f.year.value === f.id.dataset.year) f.year.value = '';
@@ -204,7 +272,16 @@ const TreePick = (() => {
 
   function draw(f) {
     if (f.card) { f.card.remove(); f.card = null; }
-    if (!f.id.value) return;
+    if (!f.id.value) { ask(f); return; }
+    if (isNew(f.id.value)) {
+      const card = f.card = make('div', 'tp-card'), undo = make('button', 'tp-other', t('Undo', 'પાછું લો')), name = [f.first.value, f.last && f.last.value].filter(Boolean).join(' ').trim();
+      card.append(make('div', 'tp-text n', t(`+ ${name} will be added as a new person`, `+ ${name} નવી વ્યક્તિ તરીકે ઉમેરાશે`)), undo);
+      undo.type = 'button';
+      undo.addEventListener('click', () => { letGo(f); f.first.dispatchEvent(new Event('change', { bubbles: true })); });
+      card.setAttribute('role', 'status');
+      f.after.after(card);
+      return;
+    }
     const n = person(f.id.value);
     if (!n) {                                  // chosen earlier, and the tree isn't here yet
       if (!tree && !f.waiting) { f.waiting = true; load().then(() => { f.waiting = false; if (tree) draw(f); }); }
@@ -253,5 +330,5 @@ const TreePick = (() => {
   }
   SiteLang.onChange(refresh);
 
-  return { attach, attachPart, refresh, load, person, relatives, onFile, plainName };
+  return { attach, attachPart, refresh, load, read, value, person, relatives, onFile, plainName };
 })();

@@ -15,7 +15,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 1. **Start with yourself** — fill in your own details first (DOB, village, parents, spouse, children)
 2. **Add relatives** — use the relationship picker to add Dada, Dadi, Masi, Kaka, Bhai, Bhen and more
 3. **Fill in only what you know** — every field is optional except your own name and each relative's first name. A name, a rough birth year and the village (gaam) are the most useful. Gotra is optional — skip it if unsure.
-4. **Switch the reference point** mid-session to add relatives of a relative (e.g. your Dadi's siblings)
+4. **Add someone else’s relatives** from the same form, such as your Dadi’s brothers and sisters
 
 ### Tips
 
@@ -24,7 +24,12 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
 - **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page. The branch colours in the Family and Person views are made from the palette too.
-- **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
+- **Already on the tree?** Start typing a name and choose the person from the list. They are connected exactly, and nobody is added twice
+- **Same name, different person?** Choose **a new person** at the end of that list. If you type a name that is already on the tree without choosing, the form asks whether it is the same person
+- **The person in between** — for a Masi, Kaka or cousin, the form shows the steps on the tree (you → mother → sister) and asks who is in between if it doesn’t know
+- **Named, with no details yet** — parents, brothers, sisters, spouses and children you named are listed under your entries. Tap one to add more about them, or leave them as a name
+- **Save, that’s all I know** — stop on any page once you have said what you know about someone
+- **Only know a relative’s name?** Add the name and how they are related, and other relatives can add the rest later
 - **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received
 - **Not a direct aunt or uncle?** — if you call your mother's cousin Masi, describe it in your own words instead (e.g. "Mom's cousin, called Masi"), then add her parents, so she isn't placed as your mother's sister
 - **Confirmation email** — if you give an email address, you'll receive a summary of what you submitted

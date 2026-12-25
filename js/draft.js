@@ -70,7 +70,7 @@ const Draft = (() => {
     selectedRelKey = d.relKey;
     buildRelPickers();
     if (session.currentPerson) describePersonForm();
-    if (selectedRelKey) { describeRelation(); describeSteps(); }
+    if (selectedRelKey) describeSteps();
     TreePick.refresh();
     showQuickSave();
     applySelfCopy();

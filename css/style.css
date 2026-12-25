@@ -151,8 +151,6 @@ html[lang=gu] .rc-gu{display:none}
 .rel-group-head{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.4rem}
 .rel-group-sub{font-weight:400;font-size:.75rem;color:var(--ink-soft);margin-left:.3rem}
 .rel-group-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.4rem}
-.inferred-box{display:flex;align-items:center;gap:.6rem;background:color-mix(in srgb,var(--forest) 6%,transparent);border:1px solid color-mix(in srgb,var(--forest) 18%,transparent);border-radius:var(--radius);padding:.55rem .8rem;font-size:.82rem;color:var(--forest);margin-top:.7rem}
-.inferred-icon{font-style:normal;flex-shrink:0}
 
 /* Dynamic rows */
 .dyn-row{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem;align-items:end;margin-bottom:.55rem}
@@ -300,3 +298,28 @@ input:placeholder-shown ~ .show-as{display:none}
 .through-known{display:flex;flex-wrap:wrap;gap:.4rem}
 .through-known:empty{display:none}
 .through-name{min-height:36px;padding:.3rem .8rem;font:inherit;font-size:.82rem;color:var(--forest);background:var(--surface);border:1px solid var(--parchment-d);border-radius:18px;cursor:pointer}
+
+/* Named by someone, with no details yet: one tap opens a form for them */
+.named-tray{margin-bottom:1.1rem}
+.named-tray[hidden]{display:none}
+.named-tray .field-hint{margin:0 0 .5rem}
+.named-list{display:flex;flex-wrap:wrap;gap:.4rem}
+.named-add{min-height:44px;padding:.35rem .8rem;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px dashed var(--forest);border-radius:var(--radius);cursor:pointer}
+.named-add:hover{background:color-mix(in srgb,var(--forest) 6%,transparent)}
+.named-add .n{display:block;font-size:.85rem;font-weight:500;color:var(--forest)}
+.named-add .m{display:block;font-size:.75rem;color:var(--ink-soft)}
+.fam-note{margin:0 0 .9rem;padding:.55rem .8rem;font-size:.82rem;color:var(--forest);background:color-mix(in srgb,var(--forest) 6%,transparent);border-radius:var(--radius)}
+.fam-note[hidden],.btn-skip[hidden]{display:none}
+.send-instead{margin:1rem 0 0;text-align:center}
+.sub-nav{gap:.5rem}
+.sub-nav .save-btns{justify-content:flex-end}
+.tp-new{border-top:1px solid var(--parchment-d);border-radius:0 0 6px 6px}
+.tp-new .n{color:var(--rust)}
+.tp-ask{border-color:var(--gold);background:var(--parchment)}
+.tp-ask .n{color:var(--ink)}
+.tp-text{min-width:0;flex:1}
+.tp-answers{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.tp-answers button{min-height:44px;padding:.35rem .8rem;text-align:left;font:inherit;font-size:.82rem;font-weight:500;color:var(--forest);background:var(--surface);border:1px solid var(--parchment-d);border-radius:var(--radius);cursor:pointer}
+.tp-answers button:hover{border-color:var(--forest)}
+.tp-answers .m{display:block;font-weight:400}
+.tp-answers .tp-no{color:var(--rust)}

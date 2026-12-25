@@ -17,7 +17,7 @@ window.addEventListener('DOMContentLoaded', () => SiteLang.init(document.getElem
 SiteLang.onChange(() => {
   if (!session.submitterName) return;
   refreshSessionUI();
-  if (selectedRelKey) { describeRelation(); describeSteps(); }
+  if (selectedRelKey) describeSteps();
   if (document.getElementById('sub-5').classList.contains('active')) buildPersonSummary();
 });
 
@@ -42,8 +42,10 @@ let childCount      = 0;
 let selfSpouseCount = 0;
 let selfChildCount  = 0;
 let siblingCount    = 0;
-let shiftSelected   = null;   // who was tapped under “Switch person”: { key, firstName, lastName }
+let shiftSelected   = null;   // who was tapped under “Add someone else’s relatives”: { key, firstName, lastName }
 let relGridVisible   = false;
+let relAsked        = false;  // “choose a relationship” was said once; pressing Continue again goes on without
+let personHead      = ['', ''];
 
 // ── Phase management ──────────────────────────────────────────
 function showPhase(id) {
@@ -158,7 +160,7 @@ function startSession() {
   session.submitterName  = `${first} ${last}`.trim();
   session.submitterEmail = v('anchorEmail');
 
-  const prevSubject = { ...session.subject }, pick = v(session.mode === 'proxy' ? 'proxyPick' : 'anchorPick');
+  const prevSubject = { ...session.subject }, pick = v(session.mode === 'proxy' ? 'proxyPick' : 'anchorPick'), chosen = picked(session.mode === 'proxy' ? 'proxyPick' : 'anchorPick').id;
   if (session.mode === 'proxy') {
     session.anchor.firstName = v('proxyFirst');
     session.anchor.lastName  = v('proxyLast');
@@ -166,7 +168,7 @@ function startSession() {
     session.anchor.firstName = first;
     session.anchor.lastName  = last;
   }
-  Object.assign(session.anchor, { key: 'self', id: pick || null });
+  Object.assign(session.anchor, { key: 'self', id: chosen || null });
   session.subject = { firstName: session.anchor.firstName, lastName: session.anchor.lastName };
 
   // Pre-fill the Step 1 name with the subject's name (and keep it in step if
@@ -177,7 +179,7 @@ function startSession() {
   if (sl && (!sl.value || sl.value === prevSubject.lastName))  sl.value = session.subject.lastName;
   if (sameName({ firstName: sf.value, lastName: sl.value }, session.subject)) {
     document.getElementById('sPick').value = pick;
-    const g = pick && G_((TreePick.person(pick) || {}).gender);
+    const g = chosen && G_((TreePick.person(chosen) || {}).gender);
     if (g && !v('sGender')) document.getElementById('sGender').value = g === 'f' ? 'female' : 'male';
   }
   TreePick.refresh();
@@ -198,21 +200,31 @@ function applySelfCopy() {
   L('selfTitle',     me ? 'Your own details' : `${nP} details`,
                      me ? 'તમારી વિગત'        : `${n} ની વિગત`);
   L('selfDesc',      me ? 'Fill in what you know about yourself. Everything is optional.'
-                        : `Fill in what you know about ${n} — not about yourself. Everything is optional.`,
+                        : `Fill in what you know about ${n}, not about yourself. Everything is optional.`,
                      me ? 'તમારા વિશે જે ખ્યાલ હોય તે ભરો. બધું વૈકલ્પિક છે.'
-                        : `${n} વિશે જે ખ્યાલ હોય તે ભરો — તમારા વિશે નહીં. બધું વૈકલ્પિક છે.`);
-  L('selfSub1Label', me ? 'Your name & identity' : `${nP} name & identity`,
-                     me ? 'નામ અને ઓળખ'           : `${n} નું નામ અને ઓળખ`);
+                        : `${n} વિશે જે ખ્યાલ હોય તે ભરો, તમારા વિશે નહીં. બધું વૈકલ્પિક છે.`);
+  L('selfSub1Label', me ? 'Your name' : `${nP} name`,
+                     me ? 'તમારું નામ'  : `${n} નું નામ`);
   L('selfSub3Label', me ? 'Your immediate family' : `${nP} immediate family`,
                      me ? 'તમારું તાત્કાલિક કુટુંબ' : `${n} નું તાત્કાલિક કુટુંબ`);
-  L('selfSub3Hint',  me ? 'Your parents, brothers and sisters, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.'
-                        : `${nP} parents, brothers and sisters, spouse(s) and children (not yours). Add what you know — you can add more relatives with full details on the next step.`,
-                     me ? 'તમારા માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.'
-                        : `${n} ના માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો (તમારા નહીં). જે ખ્યાલ હોય તે ઉમેરો.`);
-  L('skipSelfBtn',   me ? 'Skip my details — go straight to adding relatives'
-                        : `Skip ${nP} details — go straight to adding relatives`,
-                     me ? 'મારી વિગત છોડો — સીધા સ્વજન ઉમેરો'
-                        : `${n} ની વિગત છોડો — સીધા સ્વજન ઉમેરો`);
+  L('selfSub3Hint',  me ? 'Add your parents, brothers and sisters, husband or wife, and children. Names are enough for now.'
+                        : `Add ${nP} parents, brothers and sisters, husband or wife, and children, not your own. Names are enough for now.`,
+                     me ? 'તમારા માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો ઉમેરો. હમણાં ફક્ત નામ પૂરતાં છે.'
+                        : `${n} ના માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો ઉમેરો, તમારા નહીં. હમણાં ફક્ત નામ પૂરતાં છે.`);
+  L('skipSelfBtn',   me ? 'Skip my details and only add relatives' : `Skip ${nP} details and only add relatives`,
+                     me ? 'મારી વિગત છોડો, ફક્ત સ્વજન ઉમેરો' : `${n} ની વિગત છોડો, ફક્ત સ્વજન ઉમેરો`);
+  L(document.querySelector('#sShowAlias + span'), me ? 'Show me by this name on the tree' : 'Show them by this name on the tree',
+                     me ? 'વૃક્ષ પર મને આ નામથી બતાવો' : 'વૃક્ષ પર તેમને આ નામથી બતાવો');
+  L(document.querySelector('label[for=sCountryEmigrated]'), me ? 'Country you moved to' : 'Country they moved to', 'સ્થળાંતર દેશ');
+  L(document.querySelector('label[for=sCurrentLocation]'),  me ? 'Where you live now' : 'Where they live now', 'હાલ ક્યાં રહે છે');
+  // Nobody fills in their own death
+  document.getElementById('sDeath').hidden = me;
+  if (me) {
+    ['sDodDay', 'sDodMonth', 'sDodYear'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('sDodUnknown').checked = false;
+    toggleHide('sDodFields', false);
+    refreshLivesIn(true);
+  }
   L(document.querySelector('#sGender option[value=""]'), me ? '— prefer not to say —' : '— unknown —', me ? '— કહેવું નથી —' : '— ખબર નથી —');
 }
 
@@ -223,6 +235,9 @@ function showSelfSub(n) {
   const pct = (n / SELF_SUBS) * 100;
   const bar = document.getElementById('selfProgressFill');
   if (bar) bar.style.width = pct + '%';
+  L('selfEyebrow', `Part 1 of 2 · Page ${n} of ${SELF_SUBS}`, `ભાગ ૧ / ૨ · પાનું ${Translit.digits(n)} / ${Translit.digits(SELF_SUBS)}`);
+  // Skipping throws away what this form holds, so only before anything is in it
+  document.getElementById('skipSelfBtn').hidden = n > 1 || !!session.selfRecord;
   FormSteps.changed();
 }
 
@@ -248,7 +263,8 @@ function collectSelfRecord() {
   const spouses = collectDynRows('selfSpouseList'), children = collectDynRows('selfChildList');
 
   return {
-    merge_target_node_id: v('sPick')       || null,   // already on the tree: this adds to their entry
+    merge_target_node_id: picked('sPick').id || null,   // already on the tree: this adds to their entry
+    notIds:           picked('sPick').not || null,  // a new person, and not these with the same name
     firstName:        v('sFirst')          || session.subject.firstName || null,
     alias:            v('sAlias')          || null,
     showAs:           !v('sAlias') ? null : document.getElementById('sShowAlias').checked ? 'nickname' : 'first name',   // the name on the tree
@@ -263,7 +279,7 @@ function collectSelfRecord() {
     relationBranch:   'direct',
     relationGeneration: 0,
     isSelf:           true,
-    anchorFirstName:  session.subject.firstName,   // not session.anchor: “Switch person” may have moved it
+    anchorFirstName:  session.subject.firstName,   // not session.anchor: “Add someone else’s relatives” may have moved it
     anchorLastName:   session.subject.lastName,
     dob:              document.getElementById('sDobUnknown')?.checked
                         ? null
@@ -279,7 +295,7 @@ function collectSelfRecord() {
                         : buildDate(v('sDodDay'), v('sDodMonth'), v('sDodYear')) || null,
     dodUnknown:       document.getElementById('sDodUnknown')?.checked || false,
     father: {
-      id:        v('sFatherPick')   || null,   // chosen from the tree
+      ...picked('sFatherPick'),   // id: chosen from the tree. not: a new person
       firstName: v('sFatherFirst')  || null,
       lastName:  v('sFatherLast')   || null,
       dob:       v('sFatherDOB')    || null,
@@ -287,7 +303,7 @@ function collectSelfRecord() {
       adopted:   document.getElementById('sFatherAdopted').checked || null,
     },
     mother: {
-      id:         v('sMotherPick')   || null,
+      ...picked('sMotherPick'),
       firstName:  v('sMotherFirst')  || null,
       lastName:   v('sMotherLast')   || null,
       maidenName: v('sMotherMaiden') || null,
@@ -327,13 +343,13 @@ function refreshSessionUI() {
   L('sessionTitle', me ? 'Add your relatives' : `Adding relatives of ${anchorFull}`,
                     me ? 'તમારા સ્વજન ઉમેરો'   : `${anchorFull} ના સ્વજન ઉમેરો`);
   L('sessionDesc',
-    me ? 'Each person you add is described by how they’re related to you. To add, say, your father’s siblings, use “Switch person”.'
-       : `Each person you add is described by how they’re related to ${a} — not to you. To add relatives of someone else, use “Switch person”.`,
-    me ? 'દરેક સ્વજન તમારી સાથેના સંબંધથી ઉમેરાય છે. બીજા કોઈના સ્વજન માટે “વ્યક્તિ બદલો” વાપરો.'
-       : `દરેક સ્વજન ${a} સાથેના સંબંધથી ઉમેરાય છે — તમારી સાથે નહીં. બીજા કોઈના સ્વજન માટે “વ્યક્તિ બદલો” વાપરો.`);
+    me ? 'For each person, you say how they are related to you. To add, say, your wife’s family, use “Add someone else’s relatives”.'
+       : `For each person, you say how they are related to ${a}, not to you. For another person’s family, use “Add someone else’s relatives”.`,
+    me ? 'દરેક સ્વજન તમારી સાથેના સંબંધથી ઉમેરાય છે. બીજા કોઈના સ્વજન માટે “બીજા કોઈના સ્વજન ઉમેરો” વાપરો.'
+       : `દરેક સ્વજન ${a} સાથેના સંબંધથી ઉમેરાય છે, તમારી સાથે નહીં. બીજા કોઈના સ્વજન માટે “બીજા કોઈના સ્વજન ઉમેરો” વાપરો.`);
   L('addPromptText',
     session.people.length === 0
-      ? (me ? 'Who would you like to add first?' : `Who is a relative of ${a}?`)
+      ? (me ? 'Who would you like to add first?' : `Which of ${possessive(a)} relatives would you like to add first?`)
       : (me ? 'Add another of your relatives'    : `Add another relative of ${a}`),
     session.people.length === 0
       ? (me ? 'પહેલા કોને ઉમેરશો?' : `${a} ના કયા સ્વજન?`)
@@ -386,6 +402,8 @@ function refreshSessionUI() {
     document.getElementById('addedTray').hidden = true;
   }
 
+  drawNamed();
+
   const total = (session.selfRecord ? 1 : 0) + session.people.length;
   const finBtn = document.getElementById('finishBtn');
   finBtn.disabled = total === 0;
@@ -394,11 +412,63 @@ function refreshSessionUI() {
   Draft.save();
 }
 
+// ── Named, with no details yet ────────────────────────────────
+// Someone's parents, brothers, sisters, spouses and children who are only a name
+// so far. One tap opens a form for them with the name and relationship filled in.
+function namedOnly() {
+  const entries = [['self', session.selfRecord], ...session.people.map(p => [p._key, p])].filter(([key, p]) => key && p);
+  const plain = name => (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const seen = new Set(entries.map(([, p]) => plain(displayName(p)))), found = [];
+  const has = (key, among, first) => session.people.some(p => p._anchor && p._anchor.key === key && among.includes(p.relationKey) && plain(callName(p)).split(' ')[0] === plain(first).split(' ')[0]);
+  entries.forEach(([key, owner]) => {
+    const add = (among, word, person) => {
+      const name = displayName(person);
+      if (!name || person.id || seen.has(plain(name)) || has(key, among, person.firstName)) return;
+      seen.add(plain(name));
+      found.push({ key, owner, among, word, person, name });
+    };
+    const full = x => { const w = (x.name || '').trim().split(/\s+/); return { ...x, firstName: w[0], middleName: w.slice(1, -1).join(' ') || null, lastName: w.length > 1 ? w[w.length - 1] : null }; };
+    if (owner.father?.firstName) add(['baap'], ['father', 'પિતા'], owner.father);
+    if (owner.mother?.firstName) add(['maa'], ['mother', 'માતા'], owner.mother);
+    (owner.siblings || []).forEach(x => add(x.shares === 'father' ? ['savko_bhai_baap', 'savki_bhen_baap'] : x.shares === 'mother' ? ['savko_bhai_maa', 'savki_bhen_maa'] : ['bhai', 'bhen'], ['brother or sister', 'ભાઈ કે બહેન'], full(x)));
+    (owner.spouses  || []).forEach(x => add(['husband', 'wife'], ['husband or wife', 'પતિ કે પત્ની'], full(x)));
+    (owner.children || []).forEach(x => add(x.adopted ? ['adopted_son', 'adopted_daughter'] : ['beta', 'beti'], ['son or daughter', 'દીકરો કે દીકરી'], full(x)));
+  });
+  return found;
+}
+
+function drawNamed() {
+  const found = namedOnly(), t = SiteLang.t;
+  document.getElementById('namedTray').hidden = !found.length;
+  document.getElementById('namedList').replaceChildren(...found.map(x => {
+    const b = document.createElement('button'), mine = x.key === 'self' && subjectIsMe(), who = callName(x.owner);
+    b.type = 'button'; b.className = 'named-add';
+    const name = document.createElement('span'), rel = document.createElement('span');
+    name.className = 'n'; name.textContent = `+ ${x.name}`;
+    rel.className = 'm'; rel.textContent = mine ? t(`your ${x.word[0]}`, `તમારા ${x.word[1]}`) : t(`${possessive(who)} ${x.word[0]}`, `${who} ના ${x.word[1]}`);
+    b.append(name, rel);
+    b.addEventListener('click', () => addNamed(x));
+    return b;
+  }));
+}
+
+function addNamed({ key, owner, among, person }) {
+  const only = among.length === 1 ? among[0] : null;
+  openPersonForm(null, {
+    firstName: person.firstName, middleName: person.middleName || null, lastName: person.lastName || null, maidenName: person.maidenName || null,
+    villageOrigin: person.village || null, dob: person.dob || null, notIds: person.not || null, relationKey: only, gender: { baap: 'male', maa: 'female' }[only] || null,
+    // Relatives are said by the name on the owner's own entry
+    anchorFirstName: key === 'self' ? session.subject.firstName : callName(owner), anchorLastName: key === 'self' ? session.subject.lastName : owner.lastName,
+    _anchor: { key, id: null }, _among: only ? null : among,
+  });
+  if (only) showSubSection(2);
+}
+
 // The word for a relation in the language on screen
 function relTerm(rel) { return SiteLang.t(rel.terms[0], rel.gujaratiTerm); }
 
 // Relationship labels always say whose relative someone is, since the
-// reference person can change mid-session ("Switch person").
+// reference person can change mid-session (“Add someone else’s relatives”).
 function chipRelLabel(p) {
   const t = SiteLang.t;
   if (p.isSelf) return (subjectIsMe() ? t('you', 'તમે') : t('starting person', 'મૂળ વ્યક્તિ')) + (p.merge_target_node_id ? ` · ${t('already on the tree', 'વૃક્ષ પર છે')}` : '');
@@ -421,7 +491,8 @@ function displayName(p) {
 function populateStubRelSelect() {
   const sel = document.getElementById('stubRelKey');
   if (!sel) return;
-  RELATION_GROUPS.forEach(g => {
+  const closest = { group: 'Closest family', groupGu: 'સૌથી નજીકનું કુટુંબ', relations: CLOSEST };
+  [closest, ...RELATION_GROUPS].forEach(g => {
     const og = document.createElement('optgroup');
     og.dataset.enLabel = g.group;
     og.dataset.guLabel = g.groupGu;
@@ -429,7 +500,8 @@ function populateStubRelSelect() {
     g.relations.forEach(r => {
       const opt = document.createElement('option');
       opt.value = r.key;
-      L(opt, r.heading ? `${r.heading} (${r.label})` : `${r.terms[0]} — ${r.label}`, `${r.gujaratiTerm} — ${r.labelGu}`);
+      if (g === closest) L(opt, r.heading, r.gujaratiTerm);
+      else L(opt, r.heading ? `${r.heading} (${r.label})` : `${r.terms[0]} — ${r.label}`, `${r.gujaratiTerm} — ${r.labelGu}`);
       og.appendChild(opt);
     });
     sel.appendChild(og);
@@ -440,6 +512,7 @@ function addStubPerson() {
   const name   = v('stubName');
   const relKey = document.getElementById('stubRelKey').value;
   const rel    = RELATION_MAP[relKey];
+  if (!name && !relKey) { document.getElementById('stubName').focus(); return; }
   session.people.push({
     firstName: name || null, lastName: null, isStub: true, isSelf: false,
     relationKey: relKey || null, customRelation: null,
@@ -471,28 +544,31 @@ function anchorSent({ key, id } = {}) {
 // ── Phase 3: Person form (relatives) ─────────────────────────
 const SUB_TOTAL = 5;
 
-function openPersonForm(editIndex = null) {
+// `start`: what is already known about someone new (addNamed)
+function openPersonForm(editIndex = null, start = null) {
   selectedRelKey = null; spouseCount = 0; childCount = 0;
   clearPersonForm();
   session.currentPerson = editIndex !== null
     ? { ...session.people[editIndex], _editIndex: editIndex }
-    : { _editIndex: null };
-  if (editIndex !== null) prefillPersonForm(session.currentPerson);
+    : { ...start, _editIndex: null };
+  if (editIndex !== null || start) prefillPersonForm(session.currentPerson);
+  if (relGridVisible) toggleRelGrid();
+  relAsked = false; clearErr('relErr');
 
   describePersonForm();
 
   buildRelPickers();
-  if (selectedRelKey) { describeRelation(); describeSteps(); }
+  if (selectedRelKey) describeSteps();
   attachVillageHint('villageOrigin');  // re-attach in case form was cleared
   showSubSection(1);
   showPhase('phase-person');
 }
 
 // Whose relative the open person is. Someone being edited keeps the reference
-// person they were added with, even after “Switch person”.
+// person they were added with, even after “Add someone else’s relatives”.
 function personAnchor() {
   const p = session.currentPerson;
-  return p && p._editIndex !== null && p.anchorFirstName ? { firstName: p.anchorFirstName, lastName: p.anchorLastName, ...p._anchor } : session.anchor;
+  return p && p.anchorFirstName ? { firstName: p.anchorFirstName, lastName: p.anchorLastName, ...p._anchor } : session.anchor;
 }
 
 function describePersonForm() {
@@ -503,15 +579,13 @@ function describePersonForm() {
   const me = session.mode === 'self' && sameName(ref, submitterParts());
   L('relAnchorName', me ? 'you' : anchorFull, me ? 'તમે' : anchorFull);
   L('relHint',
-    me ? 'Pick what you call them.'
-       : `Pick what ${a} would call them — e.g. ${possessive(a)} mother’s brother is “Mama”.`,
+    me ? 'Choose what you call them.'
+       : `Choose what ${a} would call them. For example, ${possessive(a)} mother’s brother is “Mama”.`,
     me ? 'તમે તેમને શું કહો છો તે પસંદ કરો.'
-       : `${a} તેમને શું કહે તે પસંદ કરો — દા.ત. ${a} ની માતાના ભાઈ “મામા”.`);
-  L('personEyebrow',
-    editing ? `Editing — ${displayName(session.currentPerson) || 'relative'}`
-                       : (me ? 'New relative of yours' : `New relative of ${a}`),
-    editing ? `સુધારો — ${displayName(session.currentPerson) || 'સ્વજન'}`
-                       : (me ? 'તમારા નવા સ્વજન' : `${a} ના નવા સ્વજન`));
+       : `${a} તેમને શું કહે તે પસંદ કરો, દા.ત. ${a} ની માતાના ભાઈ “મામા”.`);
+  const who = displayName(session.currentPerson);
+  personHead = editing ? [`Changing ${who || 'a relative'}`, `સુધારો: ${who || 'સ્વજન'}`]
+             : me      ? ['New relative of yours', 'તમારા નવા સ્વજન'] : [`New relative of ${a}`, `${a} ના નવા સ્વજન`];
 }
 
 function editPerson(i) { openPersonForm(i); }
@@ -534,7 +608,6 @@ function clearPersonForm() {
   toggleHide('dobFields', false);
   toggleHide('dodFields', false);
   clearErr('pFirstErr');
-  document.getElementById('inferredBox').hidden = true;
   document.getElementById('throughBox').hidden = true;
   markSelected(null);
   document.getElementById('siblingList').innerHTML = '';
@@ -554,25 +627,51 @@ function showSubSection(n) {
   document.querySelectorAll('#personForm .sub').forEach(s => s.classList.remove('active'));
   document.getElementById(`sub-${n}`).classList.add('active');
   document.getElementById('progressFill').style.width = `${(n / SUB_TOTAL) * 100}%`;
+  const f = v('pFirst') || v('pAlias');
+  L('personEyebrow', `${personHead[0]} · Page ${n} of ${SUB_TOTAL}`, `${personHead[1]} · પાનું ${Translit.digits(n)} / ${Translit.digits(SUB_TOTAL)}`);
+  L('personTitle', f ? `About ${f}` : n === 1 ? 'Who are you adding?' : 'About this person', f ? `${f} વિશે` : n === 1 ? 'કોને ઉમેરો છો?' : 'આ વ્યક્તિ વિશે');
   if (n === 4) {
     // Make it explicit these are the relative's own parents/spouse/children.
-    const f = v('pFirst') || v('pAlias');
+    const ref = personAnchor(), me = session.mode === 'self' && sameName(ref, submitterParts());
     L('personFamLabel', f ? `${possessive(f)} immediate family` : 'Their immediate family',
                         f ? `${f} નું તાત્કાલિક કુટુંબ` : 'તેઓનું કુટુંબ');
     L('personFamHint',
-      `${f ? possessive(f) : 'This person’s'} own parents, brothers and sisters, spouse(s) and children — not ${anchorIsMe() ? 'yours' : possessive(session.anchor.firstName)}. Add what you know; it helps connect branches. Home names are fine too.`,
-      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો. ખ્યાલ હોય તે ઉમેરો. ઘરનું નામ પણ ચાલે.`);
+      `${f ? possessive(f) : 'This person’s'} own parents, brothers and sisters, husband or wife, and children, not ${me ? 'yours' : possessive(ref.firstName)}. Names are enough, and home names are fine too.`,
+      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો. ફક્ત નામ પૂરતાં છે. ઘરનું નામ પણ ચાલે.`);
+    famNote(f || SiteLang.t('This person', 'આ વ્યક્તિ'), me ? null : ref.firstName);
   }
   if (n === SUB_TOTAL) buildPersonSummary();
   FormSteps.changed();
 }
 
+// What the relationship has said already, so that nobody types it again
+function famNote(f, a) {
+  const said = {
+    parents: [`${f} will be connected to the same parents as ${a || 'you'}. Fill in the parents here only if something is missing.`,
+              `${f} આપોઆપ ${a ? `${a} ના` : 'તમારાં'} જ માતા-પિતા સાથે જોડાશે. કંઈ ખૂટતું હોય તો જ માતા-પિતા અહીં ભરો.`],
+    child:   [`${a ? `${a} is` : 'You are'} already connected as a parent. Add only the other parent.`, `${a || 'તમે'} માતા કે પિતા તરીકે પહેલેથી જોડાયેલા છો. ફક્ત બીજા માતા કે પિતા ઉમેરો.`],
+    parent:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} child. Add only the others.`, `${a || 'તમે'} સંતાન તરીકે પહેલેથી જોડાયેલા છો. ફક્ત બીજાં ઉમેરો.`],
+    spouse:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} husband or wife. Add only a previous marriage.`, `${a || 'તમે'} પતિ કે પત્ની તરીકે પહેલેથી જોડાયેલા છો. ફક્ત પહેલાંનાં લગ્ન ઉમેરો.`],
+  }[{ bhai: 'parents', bhen: 'parents', beta: 'child', beti: 'child', adopted_son: 'child', adopted_daughter: 'child', baap: 'parent', maa: 'parent', husband: 'spouse', wife: 'spouse' }[selectedRelKey]];
+  document.getElementById('famNote').hidden = !said;
+  if (said) L('famNote', ...said);
+}
+
 function nextSub(n) {
   if (!checkFields(`sub-${n}`)) return;
+  // Without a relationship nothing connects them, so ask, but only once
+  if (n === 1 && !selectedRelKey && !v('customRelation') && !relAsked) {
+    relAsked = true;
+    err('relErr', 'Choose how they are related, so that we can connect them. If you don’t know, press Continue again.',
+      'જોડી શકાય તે માટે સંબંધ પસંદ કરો. ખબર ન હોય તો ફરી “આગળ” દબાવો.');
+    return;
+  }
   if (n === 2 && !validateIdentity()) return;
   showSubSection(n + 1);
 }
 function prevSub(n) { showSubSection(n - 1); }
+// Done with someone before the last page
+function saveHere(n) { if (checkFields(`sub-${n}`)) saveAndReturn(); }
 
 function validateIdentity() {
   const el = document.getElementById('pFirst');
@@ -593,8 +692,13 @@ function toggleHide(containerId, hide) {
 }
 
 // ── Relation picker ───────────────────────────────────────────
-// Mother and Father added as top-level fast-path cards
-const FAST_PATH_KEYS = ['baap','maa','dada','dadi','mama','masi','bhai','bhen'];
+// The closest family isn't in RELATION_GROUPS: these four have no word of their own
+// that changes with the side of the family. The sync knows a husband and wife by the word.
+const closest = (key, heading, gu, gender, generation, branch) => ({ key, heading, terms: [heading.split(' / ')[1].toLowerCase()], gujaratiTerm: gu, label: '', labelGu: '', gender, branch, generation });
+const CLOSEST = [closest('baap', 'Baap / Father', 'બાપ', 'm', -1, 'direct'), closest('maa', 'Maa / Mother', 'માં', 'f', -1, 'direct'),
+                 closest('husband', 'Pati / Husband', 'પતિ', 'm', 0, null), closest('wife', 'Patni / Wife', 'પત્ની', 'f', 0, null)];
+CLOSEST.forEach(r => { RELATION_MAP[r.key] = r; });
+const FAST_PATH_KEYS = ['baap', 'maa', 'bhai', 'bhen', 'husband', 'wife', 'beta', 'beti', 'dada', 'dadi', 'mama', 'masi'];
 
 function buildRelPickers() {
   buildFastPath();
@@ -604,24 +708,16 @@ function buildRelPickers() {
 function buildFastPath() {
   const fp = document.getElementById('relFastPath');
   if (!fp) return;
-  fp.innerHTML = '';
+  const ref = personAnchor(), mine = !ref.firstName || session.mode === 'self' && sameName(ref, submitterParts());
+  const who = mine ? 'Your' : possessive(ref.firstName), whoGu = mine ? 'તમારા' : `${ref.firstName} ના`;
+  // The label names whose father it is, which changes with the person
+  const words = { baap: ['father', 'પિતા'], maa: ['mother', 'માતા'], husband: ['husband', 'પતિ'], wife: ['wife', 'પત્ની'] };
+  CLOSEST.forEach(r => { r.label = `${who} ${words[r.key][0]}`; r.labelGu = `${whoGu} ${words[r.key][1]}`; });
 
-  // Mother and Father are special — not in RELATION_MAP, handled separately
-  const mine = anchorIsMe() || !session.anchor.firstName;
-  const who = mine ? 'Your' : possessive(session.anchor.firstName), whoGu = mine ? 'તમારા' : `${session.anchor.firstName} ના`;
-  const PARENT_CARDS = [
-    { key: 'baap', terms: ['Baap / Father'], gujaratiTerm: 'બાપ', label: `${who} father`, labelGu: `${whoGu} પિતા`, gender: 'm', branch: 'direct', generation: -1 },
-    { key: 'maa',  terms: ['Maa / Mother'],  gujaratiTerm: 'માં',  label: `${who} mother`, labelGu: `${whoGu} માતા`, gender: 'f', branch: 'direct', generation: -1 },
-  ];
-
-  // Register parent cards in RELATION_MAP (refreshed each time: the label names the current person)
-  PARENT_CARDS.forEach(r => { RELATION_MAP[r.key] = r; });
-
-  [...PARENT_CARDS, ...FAST_PATH_KEYS
-    .filter(k => !['baap','maa'].includes(k))
-    .map(k => RELATION_MAP[k])
-    .filter(Boolean)
-  ].forEach(rel => fp.appendChild(makeRelCard(rel)));
+  // Someone named as a brother or sister is one of the two, so only those are asked
+  const keys = [...((session.currentPerson && session.currentPerson._among) || FAST_PATH_KEYS)];
+  if (selectedRelKey && !keys.includes(selectedRelKey)) keys.push(selectedRelKey);     // chosen from the full list
+  fp.replaceChildren(...keys.map(k => RELATION_MAP[k]).filter(Boolean).map(makeRelCard));
 }
 
 function buildFullGrid() {
@@ -675,30 +771,23 @@ function markSelected(key) {
   });
 }
 
-function describeRelation() {
-  const rel = RELATION_MAP[selectedRelKey], t = SiteLang.t;
-  const g   = rel.gender === 'f' ? t('Female', 'સ્ત્રી') : rel.gender === 'm' ? t('Male', 'પુરુષ') : t('Unknown gender', 'જાતિ ખબર નથી');
-  const b   = { maternal: t('maternal side', 'માતાનો પક્ષ'), paternal: t('paternal side', 'પિતાનો પક્ષ'),
-                inlaw: t('in-law side', 'સાસરી પક્ષ'), direct: t('direct family', 'નજીકનું કુટુંબ') }[rel.branch] || '';
-  const gen = { '-2': t('grandparent', 'દાદા-દાદીની પેઢી'), '-1': t('parent generation', 'માતા-પિતાની પેઢી'), '0': t('same generation', 'સરખી પેઢી'),
-                '1': t('child generation', 'બાળકોની પેઢી'), '2': t('grandchild generation', 'પૌત્રોની પેઢી') }[String(rel.generation)] || '';
-  document.getElementById('inferredText').textContent = `${t('Inferred:', 'આનો અર્થ:')} ${g} · ${b} · ${gen}`;
-  document.getElementById('inferredBox').hidden = false;
-}
-
 function selectRelation(key) {
   if (selectedRelKey === key) {
     selectedRelKey = null;
     markSelected(null);
-    document.getElementById('inferredBox').hidden = true;
     describeSteps();
     return;
   }
   selectedRelKey = key;
+  clearErr('relErr');
+  if (relGridVisible) {                       // the long list closes, and the choice stays in view
+    toggleRelGrid(); buildFastPath();
+    document.getElementById('relFastPath').scrollIntoView({ block: 'nearest' });
+    document.querySelector('#relFastPath .selected').focus({ preventScroll: true });
+  }
   markSelected(key);
   const rel = RELATION_MAP[key];
   if (rel) {
-    describeRelation();
     describeSteps(true);
     const gEl = document.getElementById('pGender');
     if (!gEl.value && rel.gender) gEl.value = rel.gender === 'f' ? 'female' : 'male';
@@ -727,7 +816,7 @@ function knownBetween(step) {
   }
   if (step === 'husband' || step === 'spouse') {
     listed(((entry && entry.spouses) || []).filter(s => !['divorced', 'unmarried'].includes(s.status)));
-    onTree('spouses');
+    said(['husband', 'wife']); onTree('spouses');
   } else if (step === 'child') {
     listed(entry && entry.children); said(['beta', 'beti', 'adopted_son', 'adopted_daughter']); onTree('children');
   } else {
@@ -782,11 +871,11 @@ function drawSteps() {
 
 function throughSent() {
   if (!inBetween() || document.getElementById('throughAsk').hidden || !v('pThrough')) return null;
-  return { name: v('pThrough'), id: v('pThroughPick') || null, as: v('pThroughAs') || null };
+  return { name: v('pThrough'), ...picked('pThroughPick'), as: v('pThroughAs') || null };
 }
 
 // Someone chosen from the tree needs nothing more than the relationship
-function showQuickSave() { document.getElementById('quickSave').hidden = !v('pPick'); }
+function showQuickSave() { document.getElementById('quickSave').hidden = !picked('pPick').id; }
 
 function toggleRelGrid() {
   relGridVisible = !relGridVisible;
@@ -801,7 +890,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (this.value.trim()) {
       selectedRelKey = null;
       markSelected(null);
-      document.getElementById('inferredBox').hidden = true;
+      clearErr('relErr');
       describeSteps();
     }
   });
@@ -851,7 +940,7 @@ function buildPersonSummary() {
   else add('Approx age', 'આશરે ઉંમર', v('approxAge'));
   add('Died', 'અવસાન', checked('dodUnknown') ? t('date unknown', 'તારીખ ખબર નથી') : buildDate(v('dodDay'), v('dodMonth'), v('dodYear')));
   add('Village', 'ગામ', v('villageOrigin'));
-  add('Emigrated to', 'સ્થળાંતર', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
+  add('Moved to', 'સ્થળાંતર', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
   add('Lives in', 'હાલ રહે છે', v('currentLocation'));
   add('Gotra', 'ગોત્ર', v('pGotra'));
   add('Father', 'પિતા', parent('father'));
@@ -867,7 +956,8 @@ function collectPerson() {
   const rel = RELATION_MAP[selectedRelKey], { key, id } = personAnchor(), was = session.currentPerson;
   return {
     _key: (was && was._key) || newKey(), _anchor: { key: key || null, id: id || null },
-    merge_target_node_id: v('pPick')||null,   // already on the tree: this adds to their entry
+    merge_target_node_id: picked('pPick').id||null,   // already on the tree: this adds to their entry
+    notIds:           picked('pPick').not||null,   // a new person, and not these with the same name
     through:          throughSent(),          // who is in between: "Asha's mother is Lata"
     firstName:        v('pFirst')||null,  alias: v('pAlias')||null,
     showAs:           v('pAlias') && document.getElementById('pShowAlias').checked ? 'nickname' : null,   // the name on the tree
@@ -886,8 +976,8 @@ function collectPerson() {
     currentLocation:  v('currentLocation')||null,
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
-    father: { id: v('fatherPick')||null, firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null, adopted: document.getElementById('fatherAdopted').checked||null },
-    mother: { id: v('motherPick')||null, firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null, adopted: document.getElementById('motherAdopted').checked||null },
+    father: { ...picked('fatherPick'), firstName: v('fatherFirst')||null, lastName: v('fatherLast')||null, dob: v('fatherDOB')||null, village: v('fatherVillage')||null, adopted: document.getElementById('fatherAdopted').checked||null },
+    mother: { ...picked('motherPick'), firstName: v('motherFirst')||null, lastName: v('motherLast')||null, maidenName: v('motherMaiden')||null, dob: v('motherDOB')||null, village: v('motherVillage')||null, adopted: document.getElementById('motherAdopted').checked||null },
     siblings: collectDynRows('siblingList'), spouses, children, notes: v('pNotes')||null,
     submitterName:    session.submitterName, submitterEmail: session.submitterEmail,
     submittedAt:      new Date().toISOString(), isStub: false,
@@ -904,8 +994,8 @@ function prefillPersonForm(p) {
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
   set('countryEmigrated', p.countryEmigrated); set('currentLocation', p.currentLocation); set('pNotes', p.notes);
   set('customRelation', p.customRelation);
-  set('pPick', p.merge_target_node_id); set('fatherPick', p.father?.id); set('motherPick', p.mother?.id);
-  set('pThrough', p.through?.name); set('pThroughPick', p.through?.id); set('pThroughAs', p.through?.as);
+  set('pPick', TreePick.value({ id: p.merge_target_node_id, not: p.notIds })); set('fatherPick', TreePick.value(p.father || {})); set('motherPick', TreePick.value(p.mother || {}));
+  set('pThrough', p.through?.name); set('pThroughPick', TreePick.value(p.through || {})); set('pThroughAs', p.through?.as);
   set('fatherFirst',  p.father?.firstName); set('fatherLast',  p.father?.lastName);
   set('fatherDOB',    p.father?.dob);       set('fatherVillage', p.father?.village);
   set('motherFirst',  p.mother?.firstName); set('motherLast',  p.mother?.lastName);
@@ -982,17 +1072,17 @@ function shiftAnchor() {
   document.getElementById('shiftLast').value  = '';
   document.getElementById('shiftPick').value  = '';
   TreePick.refresh();
-  const cur = anchorIsMe() ? 'you' : session.anchor.firstName;
+  const a = anchorIsMe() ? null : session.anchor.firstName;
   L('shiftDesc',
-    `So far, relatives are being added in relation to ${cur}. Pick someone below (or type a name) and the next relatives you add will be described by how they’re related to that person — e.g. pick a father to add his brothers as “Bhai”.`,
-    `અત્યાર સુધી સ્વજન ${cur === 'you' ? 'તમારા' : cur + ' ના'} સંબંધમાં ઉમેરાય છે. નીચેથી કોઈને પસંદ કરો — પછીના સ્વજન તેમના સંબંધમાં ઉમેરાશે.`);
+    `So far you have been adding ${a ? `relatives of ${a}` : 'your own relatives'}. Choose whose relatives come next. For example, choose a father to add his brothers as “Bhai”.`,
+    `અત્યાર સુધી ${a ? `${a} ના` : 'તમારા'} સ્વજન ઉમેરાયા. હવે કોના સ્વજન ઉમેરવા છે તે પસંદ કરો. દા.ત. પિતાના ભાઈઓને “ભાઈ” તરીકે ઉમેરવા પિતાને પસંદ કરો.`);
   showPhase('phase-shift');
 }
 
 function confirmShift() {
   const first = v('shiftFirst'), last = v('shiftLast');
   if (!first) { document.getElementById('shiftFirst').focus(); return; }
-  const id = v('shiftPick') || null;
+  const id = picked('shiftPick').id || null;
   // Another name typed after tapping someone is somebody else
   const key = !id && shiftSelected && sameName(shiftSelected, { firstName: first, lastName: last }) ? shiftSelected.key : null;
   session.anchor = { firstName: first, lastName: last, key, id };
@@ -1069,6 +1159,7 @@ function startOver() {
 }
 
 // ── Helpers ───────────────────────────────────────────────────
+const picked = id => TreePick.read(v(id));   // who a name box means (js/treepick.js)
 function v(id)           { return (document.getElementById(id)?.value || '').trim(); }
 function err(id, en, gu) { L(id, en, gu); }
 function clearErr(id)    { err(id, '', ''); }

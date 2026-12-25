@@ -172,7 +172,7 @@ function appendDynRow(listId, rowId, nameField, dobField) {
   row.className = 'dyn-row'; row.id = rowId;
   row.innerHTML = `
     <div class="field-group"><label for="${rowId}-name" data-en="Full name" data-gu="પૂરું નામ">Full name</label>
-      <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Spouse name' : sibling ? 'Brother’s or sister’s name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : sibling ? 'ભાઈ કે બહેનનું નામ' : 'બાળકનું નામ'}"/></div>
+      <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Husband’s, wife’s or partner’s name' : sibling ? 'Brother’s or sister’s name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : sibling ? 'ભાઈ કે બહેનનું નામ' : 'બાળકનું નામ'}"/></div>
     <div class="field-group"><label for="${rowId}-year" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label>
       <input type="number" id="${rowId}-year" name="${dobField}[]" min="1800" max="${thisYear}" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
     <button type="button" class="btn-remove-rel" data-en-title="Remove" data-gu-title="કાઢી નાખો">✕</button>`
@@ -207,7 +207,7 @@ function appendDynRow(listId, rowId, nameField, dobField) {
 }
 
 // Nobody is offered twice in one list, and the page can leave out others (add.html)
-const notOffered = listId => [...[...document.querySelectorAll(`#${listId} .dyn-pick`)].map(el => el.value).filter(Boolean), ...(window.notRelatives ? window.notRelatives() : [])];
+const notOffered = listId => [...[...document.querySelectorAll(`#${listId} .dyn-pick`)].map(el => TreePick.read(el.value).id).filter(Boolean), ...(window.notRelatives ? window.notRelatives() : [])];
 
 function showTogetherHint(row) {
   row.querySelector('.field-hint').hidden = ['', 'married'].includes(row.querySelector('select').value);
@@ -231,18 +231,18 @@ function refreshOtherParents(renamed = {}) {
   });
 }
 
-// { name, dob } with id (chosen from the tree), status (spouses), shares (brothers and
+// { name, dob } with id (chosen from the tree) or not (a new person, and not these on the tree), status (spouses), shares (brothers and
 // sisters: 'father' or 'mother'), or parent and adopted (children), when given
 const isAdopted = row => !!row.querySelector('.adopted-check input')?.checked;
 function collectDynRows(listId, wanted = () => true) {
   const detail = SPOUSES_OF[listId] ? 'parent' : SIBLING_LISTS.includes(listId) ? 'shares' : 'status';
   return [...document.querySelectorAll(`#${listId} .dyn-row`)].filter(wanted).map(row => {
-    const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value, id = row.querySelector('.dyn-pick').value;
-    return { name: name || null, dob: year || null, ...(id ? { id } : {}), ...(more ? { [detail]: more } : {}), ...(isAdopted(row) ? { adopted: true } : {}) };
+    const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value, { id, not } = TreePick.read(row.querySelector('.dyn-pick').value);
+    return { name: name || null, dob: year || null, ...(id ? { id } : {}), ...(not ? { not } : {}), ...(more ? { [detail]: more } : {}), ...(isAdopted(row) ? { adopted: true } : {}) };
   }).filter(x => x.name || x.dob);
 }
 
-function fillDynRow(row, { name, dob, id, status, shares, parent, adopted }) {
+function fillDynRow(row, { name, dob, id, not, status, shares, parent, adopted }) {
   const [nameEl, yearEl] = row.querySelectorAll('input'), sel = row.querySelector('select');
   nameEl.value = row.dataset.was = name || '';
   yearEl.value = dob || '';
@@ -252,6 +252,6 @@ function fillDynRow(row, { name, dob, id, status, shares, parent, adopted }) {
   const box = row.querySelector('.adopted-check input');
   if (box) { box.checked = !!adopted; showAdoptedHint(box); }
   else if (row.querySelector('.field-hint')) showTogetherHint(row);
-  row.querySelector('.dyn-pick').value = id || '';
+  row.querySelector('.dyn-pick').value = TreePick.value({ id, not });
   TreePick.refresh();
 }
