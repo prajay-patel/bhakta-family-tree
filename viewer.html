@@ -2624,10 +2624,7 @@ function yearIn(v) { const m = String(v || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/
 function birthYearOf(n) {
   if (n.dob_unknown) return null;
   if (n.birth_year) return +n.birth_year;
-  const y = yearIn(n.dob);
-  if (y) return y;
-  const age = parseInt(n.approx_age, 10);
-  return isNaN(age) ? null : THIS_YEAR - age;
+  return yearIn(n.dob);
 }
 function isDeceasedNode(n) { return !!(n.dod || n.dod_unknown); }
 // Age today, or age at death for people who have passed.

@@ -118,7 +118,9 @@ function attachPicks() {
   for (const who of ['sFather', 'father']) TreePick.attachPart(who, 'm');
   for (const who of ['sMother', 'mother']) TreePick.attachPart(who, 'f');
   TreePick.attach({ first: $('pThrough'), id: $('pThroughPick') });
+  TreePick.attach({ first: $('stubName'), id: $('stubPick') });
   $('pThrough').addEventListener('input', drawSteps);
+  $('pLast').addEventListener('input', offerLast);
   $('villageOrigin').addEventListener('input', offerVillage);
 }
 
@@ -222,6 +224,7 @@ function applySelfCopy() {
   L(document.querySelector('label[for=sCurrentLocation]'),  me ? 'Where you live now' : 'Where they live now', 'હાલ ક્યાં રહે છે');
   // Nobody fills in their own death
   document.getElementById('sDeath').hidden = me;
+  document.getElementById('sApproxAge-hint').hidden = me;
   if (me) {
     ['sDodDay', 'sDodMonth', 'sDodYear'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('sDodUnknown').checked = false;
@@ -431,7 +434,7 @@ function namedOnly() {
       seen.add(plain(name));
       found.push({ key, owner, among, word, person, name });
     };
-    const full = x => { const w = (x.name || '').trim().split(/\s+/); return { ...x, firstName: w[0], middleName: w.slice(1, -1).join(' ') || null, lastName: w.length > 1 ? w[w.length - 1] : null }; };
+    const full = x => ({ ...x, ...nameParts(x.name) });
     if (owner.father?.firstName) add(['baap'], ['father', 'પિતા'], owner.father);
     if (owner.mother?.firstName) add(['maa'], ['mother', 'માતા'], owner.mother);
     (owner.siblings || []).forEach(x => add(x.shares === 'father' ? ['savko_bhai_baap', 'savki_bhen_baap'] : x.shares === 'mother' ? ['savko_bhai_maa', 'savki_bhen_maa'] : ['bhai', 'bhen'], ['brother or sister', 'ભાઈ કે બહેન'], full(x)));
@@ -512,16 +515,23 @@ function populateStubRelSelect() {
   });
 }
 
+// "Kanti Ranchhod Bhakta", typed in one box
+function nameParts(name) {
+  const w = (name || '').trim().split(/\s+/);
+  return { firstName: w[0] || null, middleName: w.slice(1, -1).join(' ') || null, lastName: w.length > 1 ? w[w.length - 1] : null };
+}
+
 function addStubPerson() {
   const name   = v('stubName');
   const relKey = document.getElementById('stubRelKey').value;
   const rel    = RELATION_MAP[relKey];
   if (!name && !relKey) { document.getElementById('stubName').focus(); return; }
   session.people.push({
-    firstName: name || null, lastName: null, isStub: true, isSelf: false,
+    ...nameParts(name), isStub: !picked('stubPick').id, isSelf: false,
+    merge_target_node_id: picked('stubPick').id || null, notIds: picked('stubPick').not || null,
     relationKey: relKey || null, customRelation: null,
     relationBranch: rel?.branch || null, relationGeneration: rel?.generation ?? null,
-    gender: rel?.gender || null,
+    gender: { m: 'male', f: 'female' }[rel?.gender] || null,
     anchorFirstName: session.anchor.firstName, anchorLastName: session.anchor.lastName,
     _key: newKey(), _anchor: { key: session.anchor.key, id: session.anchor.id },
     dob: null, dod: null, spouses: [], children: [], father: {}, mother: {},
@@ -529,6 +539,8 @@ function addStubPerson() {
     submittedAt: new Date().toISOString(),
   });
   document.getElementById('stubName').value = '';
+  document.getElementById('stubPick').value = '';
+  TreePick.refresh();
   document.getElementById('stubRelKey').value = '';
   refreshSessionUI();
 }
@@ -645,6 +657,7 @@ function showSubSection(n) {
       `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો. ફક્ત નામ પૂરતાં છે. ઘરનું નામ પણ ચાલે.`);
     famNote(f || SiteLang.t('This person', 'આ વ્યક્તિ'), me ? null : ref.firstName);
   }
+  if (n === 2) offerLast();
   if (n === 3) offerVillage();
   if (n === SUB_TOTAL) buildPersonSummary();
   FormSteps.changed();
@@ -682,6 +695,25 @@ function useSameVillage() {
   for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
   el.dispatchEvent(new Event('blur'));      // its district
   offerVillage();
+}
+
+// ── The same last name, in one tap ───────────────────────────
+// A married woman's parents, brothers and sisters have her maiden name.
+const SAME_LAST = { birth: ['baap', 'maa', 'bhai', 'bhen', 'savko_bhai_baap', 'savki_bhen_baap'], own: ['husband', 'wife', 'beta', 'beti', 'adopted_son', 'adopted_daughter'] };
+function offerLast() {
+  const ref = personAnchor(), entry = entryOf(ref.key), onTree = TreePick.person(ref.id || (entry && entry.merge_target_node_id));
+  const birth = SAME_LAST.birth.includes(selectedRelKey), box = document.getElementById('sameLast');
+  const last = (birth && entry && entry.maidenName) || ref.lastName || (onTree && onTree.last_name);
+  box.hidden = !(birth || SAME_LAST.own.includes(selectedRelKey)) || !last || !!v('pLast') || !!picked('pPick').id;
+  if (box.hidden) return;
+  box.dataset.last = last;
+  L(box, `Same last name: ${last}`, `એ જ અટક: ${Translit.toGu(last)}`);
+}
+function useSameLast() {
+  const el = document.getElementById('pLast');
+  el.value = document.getElementById('sameLast').dataset.last;
+  for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
+  el.focus();
 }
 
 // What the relationship has said already, so that nobody types it again

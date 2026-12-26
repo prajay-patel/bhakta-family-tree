@@ -43,6 +43,7 @@ a.btn-primary{display:inline-block;text-decoration:none}
 
 /* Fields */
 .field-group{display:flex;flex-direction:column;gap:.25rem;margin-bottom:.9rem}
+.field-group[hidden]{display:none}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
 .field-row.triple{grid-template-columns:1fr 2fr 1.4fr}
 label{font-size:.76rem;font-weight:500;color:var(--ink-soft);letter-spacing:.025em;text-transform:uppercase}
@@ -237,13 +238,15 @@ input:placeholder-shown ~ .show-as{display:none}
   .header-inner{flex-wrap:wrap;row-gap:.6rem}
   .header-text{flex:1 1 calc(100% - 3.5rem)}   /* glyph + title on row 1, buttons wrap below */
   .phase{padding:1.3rem 1rem 1.1rem}
-  .field-row,.field-row.triple{grid-template-columns:1fr}
+  .field-row{grid-template-columns:1fr}
+  .field-row.triple{grid-template-columns:3.6rem minmax(0,1.3fr) minmax(0,1fr);gap:.5rem}   /* a date stays on one line */
+  .field-row.triple input,.field-row.triple select{padding-left:.6rem;padding-right:.4rem;min-width:0}
   .dyn-row{grid-template-columns:1fr auto}
   .rel-fastpath{grid-template-columns:1fr 1fr}
   .rel-group-cards{grid-template-columns:1fr 1fr}
   .save-btns{flex-direction:column}
   .session-header{flex-direction:column}
-  .stub-row{flex-direction:column}
+  .stub-row{flex-direction:column;align-items:stretch}
 }
 
 /* ── Who's-who context bar (submission form) ── */
@@ -308,6 +311,9 @@ input:placeholder-shown ~ .show-as{display:none}
 .lived-in-list{display:flex;flex-wrap:wrap;gap:.4rem}
 .lived-in-list:not(:empty){margin:.4rem 0 .6rem}
 .lived-in-list .through-name{min-height:44px}
+.place-check{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
+.place-check .field-hint{flex-basis:100%;margin:0}
+.place-check .through-name{min-height:44px}
 .named-tray{margin-bottom:1.1rem}
 .named-tray[hidden]{display:none}
 .named-tray .field-hint{margin:0 0 .5rem}

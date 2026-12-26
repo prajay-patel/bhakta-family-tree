@@ -264,7 +264,12 @@
           <div class="field-row" style="margin-top:.5rem">
             <div class="field-group">
               <label for="aBirthPlace" data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label>
-              <input type="text" id="aBirthPlace" placeholder="City, Country" data-en-ph="City, Country" data-gu-ph="શહેર, દેશ"/>
+              <input type="text" id="aBirthPlace" data-place placeholder="City, Country" data-en-ph="City, Country" data-gu-ph="શહેર, દેશ"/>
+            </div>
+            <div class="field-group" id="aApproxAgeGroup">
+              <label for="aApproxAge" data-en="Or approximate age" data-gu="આશરે ઉંમર">Or approximate age</label>
+              <input type="number" id="aApproxAge" min="0" max="130" placeholder="e.g. 72" data-en-ph="e.g. 72" data-gu-ph="દા.ત. ૭૨"/>
+              <span class="field-hint" data-en="Age today, or at death if they have died." data-gu="આજની ઉંમર, અથવા અવસાન થયું હોય તો તે સમયની ઉંમર.">Age today, or at death if they have died.</span>
             </div>
           </div>
         </div>
@@ -280,32 +285,8 @@
           </div>
           <div class="field-group">
             <label for="aCountryEmigrated" data-en="First country they moved to" data-gu="પહેલો સ્થળાંતર દેશ">First country they moved to</label>
-            <select id="aCountryEmigrated">
+            <select id="aCountryEmigrated" data-countries>
               <option value="" data-en="— choose —" data-gu="— પસંદ કરો —">— choose —</option>
-              <optgroup label="Bhakta family countries" data-en-label="Bhakta family countries" data-gu-label="ભક્ત પરિવારના દેશો">
-                <option value="India" data-en="India (never moved away)" data-gu="ભારત (ક્યારેય બહાર ગયા નથી)">India (never moved away)</option>
-                <option value="Kenya" data-en="Kenya" data-gu="કેન્યા">Kenya</option>
-                <option value="Uganda" data-en="Uganda" data-gu="યુગાન્ડા">Uganda</option>
-                <option value="Tanzania" data-en="Tanzania" data-gu="ટાન્ઝાનિયા">Tanzania</option>
-                <option value="Zambia" data-en="Zambia" data-gu="ઝામ્બિયા">Zambia</option>
-                <option value="Malawi" data-en="Malawi" data-gu="મલાવી">Malawi</option>
-                <option value="Zimbabwe" data-en="Zimbabwe" data-gu="ઝિમ્બાબ્વે">Zimbabwe</option>
-                <option value="Mozambique" data-en="Mozambique" data-gu="મોઝામ્બિક">Mozambique</option>
-                <option value="South Africa" data-en="South Africa" data-gu="દક્ષિણ આફ્રિકા">South Africa</option>
-                <option value="United Kingdom" data-en="United Kingdom" data-gu="યુનાઇટેડ કિંગડમ">United Kingdom</option>
-                <option value="United States" data-en="United States" data-gu="અમેરિકા">United States</option>
-                <option value="Canada" data-en="Canada" data-gu="કેનેડા">Canada</option>
-                <option value="Australia" data-en="Australia" data-gu="ઑસ્ટ્રેલિયા">Australia</option>
-                <option value="New Zealand" data-en="New Zealand" data-gu="ન્યૂઝીલેન્ડ">New Zealand</option>
-              </optgroup>
-              <optgroup label="Other" data-en-label="Other" data-gu-label="અન્ય">
-                <option value="Myanmar" data-en="Myanmar (Burma)" data-gu="મ્યાનમાર (બર્મા)">Myanmar (Burma)</option>
-                <option value="Fiji" data-en="Fiji" data-gu="ફીજી">Fiji</option>
-                <option value="Trinidad and Tobago" data-en="Trinidad and Tobago" data-gu="ત્રિનિદાદ અને ટોબેગો">Trinidad and Tobago</option>
-                <option value="Guyana" data-en="Guyana" data-gu="ગયાના">Guyana</option>
-                <option value="Panama" data-en="Panama" data-gu="પનામા">Panama</option>
-                <option value="Other" data-en="Other (add in notes)" data-gu="બીજો (નોંધમાં લખો)">Other (add in notes)</option>
-              </optgroup>
             </select>
                 <span id="aCountryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ.">The first country after leaving India, or after the country they were born in.</span>
                 <input type="hidden" id="aLivedIn" data-lived-in="aCountryEmigrated"/>
@@ -314,7 +295,7 @@
         <div class="field-row" style="margin-top:.5rem">
           <div class="field-group">
             <label for="aCurrentLocation" data-en="Where they live now" data-gu="હાલ ક્યાં રહે છે">Where they live now</label>
-            <input type="text" id="aCurrentLocation" placeholder="City and country, e.g. Leicester, UK" data-en-ph="City and country, e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
+            <input type="text" id="aCurrentLocation" data-place placeholder="City and country, e.g. Leicester, UK" data-en-ph="City and country, e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
           </div>
           <div class="field-group">
             <label for="aGotra" data-en="Gotra (if known)" data-gu="ગોત્ર (જો ખબર હોય)">Gotra (if known)</label>
@@ -489,6 +470,10 @@
 <script src="js/treedata.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/treepick.js"></script>
+<script src="js/places.js"></script>
+<script src="js/placefind.js"></script>
+<script src="js/placecheck.js"></script>
+<script src="js/countries.js"></script>
 <script src="js/livedin.js"></script>
 <script src="js/knownfields.js"></script>
 <script src="js/storage.js"></script>
@@ -655,6 +640,7 @@ async function submitUpdate() {
 
     // Dates & places
     dob, dobUnknown: ticked('aDobUnknown'),
+    approxAge:    fresh('aApproxAge'),
     birthPlace:   fresh('aBirthPlace'),
     villageOrigin: fresh('aVillageOrigin'),
     countryEmigrated: fresh('aCountryEmigrated'),
@@ -699,7 +685,7 @@ async function submitUpdate() {
 
   // Nothing to send: everything on the form is on the tree already
   const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender,
-                 dob, data.dobUnknown, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.livedIn, data.currentLocation, dod, data.dodUnknown,
+                 dob, data.dobUnknown, data.approxAge, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.livedIn, data.currentLocation, dod, data.dodUnknown,
                  ...Object.values({ ...data.father, not: null }), ...Object.values({ ...data.mother, not: null }), data.spouses.length, data.children.length, data.siblings.length, data.removed.length, data.notes];
   if (!about.some(Boolean)) {
     L('sendError', 'Everything here is on the tree already. Add or change something first, then press “Submit update”.',

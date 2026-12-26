@@ -127,6 +127,7 @@ const KnownFields = (() => {
     set('aGender', GENDER[n.gender] || n.gender);
     const born = yearOf(n.dob || n.birth_year), died = yearOf(n.dod), home = countryName(n.geo?.current?.cc);
     set('aDobYear', born);
+    $('aApproxAgeGroup').hidden = !!born;   // the year says more
     if (!born && n.dob_unknown) dateUnknown('aDobUnknown', 'aDobFields');
     set('aVillageOrigin', n.village_origin);
     $('aVillageOrigin').dispatchEvent(new Event('blur'));      // its district

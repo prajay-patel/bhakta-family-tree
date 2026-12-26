@@ -214,6 +214,7 @@ select.ctl:focus{border-color:var(--forest)}
 
 <script src="js/villages.js"></script>
 <script src="js/places.js"></script>
+<script src="js/placefind.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/placehistory.js"></script>
 <script src="js/ancestry.js"></script>
@@ -235,48 +236,6 @@ const VILLAGE_EXTRA_POINTS = {};
 // ── Place resolution ─────────────────────────────────────────
 // The pipeline (geocode.py) normally attaches a `geo` block to each person.
 // When it hasn't (older data), the same rules run here from places.js.
-const norm = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
-const ALL_VILLAGE_POINTS = Object.assign({}, VILLAGE_POINTS, VILLAGE_EXTRA_POINTS);
-const ISO2 = Object.fromEntries(Object.keys(COUNTRY_POINTS).map(cc => [cc.toLowerCase(), cc]));
-
-function pt(label, lat, lng, precision, cc, extra) {
-  return Object.assign({ label, lat, lng, precision, cc }, extra || {});
-}
-function countryPoint(cc) {
-  const c = COUNTRY_POINTS[cc];
-  return c ? pt(c[0], c[1], c[2], 'country', cc) : null;
-}
-function countryCode(text) {
-  const k = norm(text);
-  return COUNTRY_ALIASES[k] || null;
-}
-function resolveVillage(text) {
-  if (!text) return null;
-  const v = findVillage(String(text).split(',')[0]);
-  if (!v) return resolvePlace(text, true);
-  if (ALL_VILLAGE_POINTS[v.name]) { const [a, b] = ALL_VILLAGE_POINTS[v.name]; return pt(v.name, a, b, 'village', 'IN'); }
-  const d = DISTRICT_POINTS[VILLAGE_DISTRICT[v.name] || v.district];
-  return d ? pt(v.name, d[0], d[1], 'district', 'IN', { district: VILLAGE_DISTRICT[v.name] || v.district }) : null;
-}
-function resolvePlace(text, skipVillage) {
-  if (!text || !String(text).trim()) return null;
-  let parts = String(text).split(/[,/;]|\s+-\s+/).map(s => s.trim()).filter(Boolean);
-  let cc = null;
-  for (let i = parts.length - 1; i >= 0 && !cc; i--) cc = countryCode(parts[i]);
-  if (!cc && parts.length === 1 && parts[0].includes(' ')) {
-    const i = parts[0].lastIndexOf(' ');
-    const tail = countryCode(parts[0].slice(i + 1));
-    if (tail) { cc = tail; parts = [parts[0].slice(0, i)]; }
-  }
-  if (!skipVillage && (!cc || cc === 'IN') && findVillage(parts[0])) return resolveVillage(parts[0]);
-  for (const p of parts) {
-    const k = norm(p);
-    const hit = cc ? CITY_POINTS[`${k}|${cc}`]
-                   : Object.entries(CITY_POINTS).find(([key]) => key.startsWith(k + '|'))?.[1];
-    if (hit) return pt(hit[0], hit[2], hit[3], 'city', hit[1]);
-  }
-  return cc ? countryPoint(cc) : null;
-}
 function placesOf(n) {
   const g = n.geo || {};
   // The public data gives the current home as a country code only, and no birthplace
@@ -377,8 +336,7 @@ function birthYear(n) {
   if (n.birth_year) return +n.birth_year;
   const m = String(n.dob || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/);
   if (m) return +m[1];
-  const a = parseInt(n.approx_age, 10);
-  return isNaN(a) ? null : THIS_YEAR - a;
+  return null;
 }
 // ── Language (English / Gujarati) ────────────────────────────
 const isGu = () => SiteLang.get() === 'gu';

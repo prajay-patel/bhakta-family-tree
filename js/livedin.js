@@ -12,7 +12,7 @@
  *   LivedIn.text(id)    the same, in the language on screen
  *   LivedIn.refresh()   draw again after a form is filled in or cleared by code
  *
- * Needs lang.js and L() from the page.
+ * Needs lang.js, countries.js and L() from the page.
  */
 const LivedIn = (() => {
   const $ = id => document.getElementById(id);
@@ -47,11 +47,8 @@ const LivedIn = (() => {
     label.htmlFor = select.id;
     select.append(make('option', '', 'Add a country', 'દેશ ઉમેરો'));
     select.options[0].value = '';
-    [...first(input).options].filter(o => o.value && o.value !== 'Other').forEach(o => {
-      const option = make('option', '', ...nameOf(input, o.value));
-      option.value = o.value;
-      select.append(option);
-    });
+    select.append(...[...first(input).querySelectorAll('optgroup')].map(g => g.cloneNode(true)));
+    L(select.querySelector('option[value=India]'), ...nameOf(input, 'India'));
     select.addEventListener('change', e => {
       e.stopPropagation();
       const now = listOf(input), country = select.value;
