@@ -119,6 +119,7 @@ function attachPicks() {
   for (const who of ['sMother', 'mother']) TreePick.attachPart(who, 'f');
   TreePick.attach({ first: $('pThrough'), id: $('pThroughPick') });
   $('pThrough').addEventListener('input', drawSteps);
+  $('villageOrigin').addEventListener('input', offerVillage);
 }
 
 function attachVillageHint(inputId) {
@@ -640,8 +641,43 @@ function showSubSection(n) {
       `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો. ફક્ત નામ પૂરતાં છે. ઘરનું નામ પણ ચાલે.`);
     famNote(f || SiteLang.t('This person', 'આ વ્યક્તિ'), me ? null : ref.firstName);
   }
+  if (n === 3) offerVillage();
   if (n === SUB_TOTAL) buildPersonSummary();
   FormSteps.changed();
+}
+
+// ── The same village, in one tap ─────────────────────────────
+// Brothers and sisters have the same village of origin, and children have their
+// father's. Offered and never filled in, because it isn't always so.
+const SAME_VILLAGE = { sibling: ['bhai', 'bhen', 'savko_bhai_baap', 'savki_bhen_baap'], child: ['beta', 'beti', 'adopted_son', 'adopted_daughter'] };
+function familyVillage() {
+  const ref = personAnchor(), entry = entryOf(ref.key), onTree = TreePick.person(ref.id || (entry && entry.merge_target_node_id));
+  const child = SAME_VILLAGE.child.includes(selectedRelKey);
+  if (!child && !SAME_VILLAGE.sibling.includes(selectedRelKey)) return null;
+  const me = session.mode === 'self' && sameName(ref, submitterParts());
+  if (!child || G_((entry && entry.gender) || (onTree && onTree.gender)) !== 'f')
+    return { name: me ? null : ref.firstName, village: (entry && entry.villageOrigin) || (onTree && onTree.village_origin) };
+  // A mother's own village is her parents'. Her children have her husband's, when there is only one he could be
+  const said = session.people.filter(p => p.relationKey === 'husband' && ref.key && p._anchor && p._anchor.key === ref.key);
+  const known = onTree ? TreePick.relatives(onTree.id, 'spouses') : [], listed = ((entry && entry.spouses) || []).filter(s => s.name);
+  if (listed.length > 1 || said.length > 1 || known.length > 1) return null;
+  const him = TreePick.person((said[0] && said[0].merge_target_node_id) || (listed[0] && listed[0].id)) || known[0];
+  if (said[0] && said[0].villageOrigin) return { name: callName(said[0]), village: said[0].villageOrigin };
+  return him ? { name: him.first_name || TreePick.plainName(him), village: him.village_origin } : null;
+}
+function offerVillage() {
+  const from = familyVillage(), box = document.getElementById('sameVillage'), chosen = TreePick.person(picked('pPick').id);
+  box.hidden = !(from && from.village) || !!v('villageOrigin') || !!(chosen && chosen.village_origin);
+  if (box.hidden) return;
+  box.dataset.village = from.village;
+  L(box, `Same as ${from.name || 'you'}: ${from.village}`, `${from.name ? `${from.name} ની` : 'તમારી'} જેમ: ${Translit.toGu(from.village)}`);
+}
+function useSameVillage() {
+  const el = document.getElementById('villageOrigin');
+  el.value = document.getElementById('sameVillage').dataset.village;
+  for (const type of ['input', 'change']) el.dispatchEvent(new Event(type, { bubbles: true }));
+  el.dispatchEvent(new Event('blur'));      // its district
+  offerVillage();
 }
 
 // What the relationship has said already, so that nobody types it again

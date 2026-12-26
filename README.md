@@ -28,6 +28,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Same name, different person?** Choose **a new person** at the end of that list. If you type a name that is already on the tree without choosing, the form asks whether it is the same person
 - **The person in between** — for a Masi, Kaka or cousin, the form shows the steps on the tree (you → mother → sister) and asks who is in between if it doesn’t know
 - **Named, with no details yet** — parents, brothers, sisters, spouses and children you named are listed under your entries. Tap one to add more about them, or leave them as a name
+- **Same village** — for a brother, sister or child, one tap fills in the family’s village
 - **Save, that’s all I know** — stop on any page once you have said what you know about someone
 - **Only know a relative’s name?** Add the name and how they are related, and other relatives can add the rest later
 - **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received

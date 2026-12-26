@@ -295,6 +295,8 @@ input:placeholder-shown ~ .show-as{display:none}
 .through-box{margin-top:.7rem;padding:.6rem .8rem .1rem;border:1px solid color-mix(in srgb,var(--forest) 18%,transparent);border-radius:var(--radius)}
 .through-box[hidden],.through-box [hidden]{display:none}
 .rel-steps{margin:0 0 .6rem;font-size:.88rem;font-weight:500;color:var(--forest)}
+.same-village{min-height:44px;margin-top:.4rem;text-align:left}
+.same-village[hidden]{display:none}
 .through-known{display:flex;flex-wrap:wrap;gap:.4rem}
 .through-known:empty{display:none}
 .through-name{min-height:36px;padding:.3rem .8rem;font:inherit;font-size:.82rem;color:var(--forest);background:var(--surface);border:1px solid var(--parchment-d);border-radius:18px;cursor:pointer}
