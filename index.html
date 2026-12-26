@@ -273,7 +273,8 @@
                     <option value="Other" data-en="Other (add in notes)" data-gu="બીજો (નોંધમાં લખો)">Other (add in notes)</option>
                   </optgroup>
                 </select>
-                <span id="sCountryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in. Later moves can go in the notes." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ. પછીનાં સ્થળાંતર નોંધમાં લખી શકાય.">The first country after leaving India, or after the country they were born in. Later moves can go in the notes.</span>
+                <span id="sCountryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ.">The first country after leaving India, or after the country they were born in.</span>
+                <input type="hidden" id="sLivedIn" data-lived-in="sCountryEmigrated"/>
               </div>
             </div>
             <div class="field-row" style="margin-top:.5rem">
@@ -641,7 +642,8 @@
                     <option value="Other" data-en="Other (add in notes)" data-gu="બીજો (નોંધમાં લખો)">Other (add in notes)</option>
                   </optgroup>
                 </select>
-                <span id="countryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in. Later moves can go in the notes." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ. પછીનાં સ્થળાંતર નોંધમાં લખી શકાય.">The first country after leaving India, or after the country they were born in. Later moves can go in the notes.</span>
+                <span id="countryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ.">The first country after leaving India, or after the country they were born in.</span>
+                <input type="hidden" id="livedIn" data-lived-in="countryEmigrated"/>
               </div>
             </div>
             <div class="field-row" style="margin-top:.5rem">
@@ -837,6 +839,7 @@
 <script src="js/treedata.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/treepick.js"></script>
+<script src="js/livedin.js"></script>
 <script src="js/namefield.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/session.js"></script>

@@ -217,8 +217,8 @@ function applySelfCopy() {
   L(document.querySelector('#sShowAlias + span'), me ? 'Show me by this name on the tree' : 'Show them by this name on the tree',
                      me ? 'વૃક્ષ પર મને આ નામથી બતાવો' : 'વૃક્ષ પર તેમને આ નામથી બતાવો');
   L(document.querySelector('label[for=sCountryEmigrated]'), me ? 'First country you moved to' : 'First country they moved to', 'પહેલો સ્થળાંતર દેશ');
-  L('sCountryEmigrated-hint', me ? 'The first country after leaving India, or after the country you were born in. Later moves can go in the notes.'
-                                 : 'The first country after leaving India, or after the country they were born in. Later moves can go in the notes.', 'ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ. પછીનાં સ્થળાંતર નોંધમાં લખી શકાય.');
+  L('sCountryEmigrated-hint', me ? 'The first country after leaving India, or after the country you were born in.'
+                                 : 'The first country after leaving India, or after the country they were born in.', 'ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ.');
   L(document.querySelector('label[for=sCurrentLocation]'),  me ? 'Where you live now' : 'Where they live now', 'હાલ ક્યાં રહે છે');
   // Nobody fills in their own death
   document.getElementById('sDeath').hidden = me;
@@ -292,6 +292,7 @@ function collectSelfRecord() {
     birthPlace:       v('sBirthPlace')     || null,
     villageOrigin:    v('sVillageOrigin')  || null,
     countryEmigrated: v('sCountryEmigrated') || null,
+    livedIn:          LivedIn.get('sLivedIn'),
     currentLocation:  v('sCurrentLocation') || null,
     dod:              document.getElementById('sDodUnknown')?.checked
                         ? null
@@ -599,7 +600,7 @@ function clearPersonForm() {
    'fatherFirst','fatherLast','fatherDOB','fatherVillage',
    'motherFirst','motherLast','motherMaiden','motherDOB','motherVillage',
    'dobDay','dobMonth','dobYear','approxAge','birthPlace','villageOrigin',
-   'countryEmigrated','currentLocation','dodDay','dodMonth','dodYear','pNotes','customRelation'].forEach(id => {
+   'countryEmigrated','livedIn','currentLocation','dodDay','dodMonth','dodYear','pNotes','customRelation'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -622,6 +623,7 @@ function clearPersonForm() {
   });
   NameGuField.clear('p');
   refreshLivesIn();
+  LivedIn.refresh();
   TreePick.refresh();
   showQuickSave();
 }
@@ -979,6 +981,7 @@ function buildPersonSummary() {
   add('Died', 'અવસાન', checked('dodUnknown') ? t('date unknown', 'તારીખ ખબર નથી') : buildDate(v('dodDay'), v('dodMonth'), v('dodYear')));
   add('Village', 'ગામ', v('villageOrigin'));
   add('First moved to', 'પહેલો સ્થળાંતર દેશ', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
+  add('Then lived in', 'પછી રહ્યા', LivedIn.text('livedIn'));
   add('Lives in', 'હાલ રહે છે', v('currentLocation'));
   add('Gotra', 'ગોત્ર', v('pGotra'));
   add('Father', 'પિતા', parent('father'));
@@ -1011,6 +1014,7 @@ function collectPerson() {
     dobUnknown:       document.getElementById('dobUnknown')?.checked||false,
     approxAge:        v('approxAge')||null, birthPlace: v('birthPlace')||null,
     villageOrigin:    v('villageOrigin')||null, countryEmigrated: v('countryEmigrated')||null,
+    livedIn:          LivedIn.get('livedIn'),
     currentLocation:  v('currentLocation')||null,
     dod:              document.getElementById('dodUnknown')?.checked ? null : buildDate(v('dodDay'),v('dodMonth'),v('dodYear'))||null,
     dodUnknown:       document.getElementById('dodUnknown')?.checked||false,
@@ -1030,7 +1034,7 @@ function prefillPersonForm(p) {
   NameGuField.set('p', p.nameGu || '');
   set('pGender', p.gender);   set('approxAge', p.approxAge);
   set('birthPlace', p.birthPlace); set('villageOrigin', p.villageOrigin);
-  set('countryEmigrated', p.countryEmigrated); set('currentLocation', p.currentLocation); set('pNotes', p.notes);
+  set('countryEmigrated', p.countryEmigrated); set('livedIn', p.livedIn); set('currentLocation', p.currentLocation); set('pNotes', p.notes);
   set('customRelation', p.customRelation);
   set('pPick', TreePick.value({ id: p.merge_target_node_id, not: p.notIds })); set('fatherPick', TreePick.value(p.father || {})); set('motherPick', TreePick.value(p.mother || {}));
   set('pThrough', p.through?.name); set('pThroughPick', TreePick.value(p.through || {})); set('pThroughAs', p.through?.as);
@@ -1057,6 +1061,7 @@ function prefillPersonForm(p) {
   p.siblings?.forEach(s => { addSibling(); fillDynRow(document.getElementById('siblingList').lastElementChild, s); });
   p.spouses?.forEach(s => { addSpouse(); fillDynRow(document.getElementById('spouseList').lastElementChild, s); });
   p.children?.forEach(c => { addChild(); fillDynRow(document.getElementById('childList').lastElementChild, c); });
+  LivedIn.refresh();
   TreePick.refresh();
   showQuickSave();
 }

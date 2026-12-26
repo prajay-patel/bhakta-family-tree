@@ -99,6 +99,7 @@ const TreePick = (() => {
     put(onFile(n, 'middle_name'), 'middle name', 'મધ્ય નામ');
     if (G_(n.gender) !== 'm') put(onFile(n, 'maiden_name'), 'maiden name', 'જન્મ અટક');
     put(!!n.country_emigrated, 'first country they moved to', 'પહેલો સ્થળાંતર દેશ');
+    if (onFile(n, 'lived_in') === 'yes') put(true, 'countries lived in after that', 'ત્યાર પછી રહ્યા તે દેશો');   // most people have none, so it is never missing
     if (!dead(n)) put(onFile(n, 'current_location'), 'where they live', 'રહેઠાણ');
     else if (onFile(n, 'dod') === 'yes') put(true, 'full date of death', 'અવસાનની પૂરી તારીખ');
     else if (n.dod) { put(true, 'year of death', 'અવસાનનું વર્ષ'); put(onFile(n, 'dod'), 'day and month of death', 'અવસાનનો દિવસ અને મહિનો'); }

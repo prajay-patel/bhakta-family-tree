@@ -29,6 +29,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **The person in between** — for a Masi, Kaka or cousin, the form shows the steps on the tree (you → mother → sister) and asks who is in between if it doesn’t know
 - **Named, with no details yet** — parents, brothers, sisters, spouses and children you named are listed under your entries. Tap one to add more about them, or leave them as a name
 - **Same village** — for a brother, sister or child, one tap fills in the family’s village
+- **Countries along the way** — after the first country someone moved to, add any others they lived in, in order. Each person’s list is kept with the private details; the map only shows them in combined family routes
 - **Save, that’s all I know** — stop on any page once you have said what you know about someone
 - **Only know a relative’s name?** Add the name and how they are related, and other relatives can add the rest later
 - **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received

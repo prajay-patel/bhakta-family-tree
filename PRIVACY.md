@@ -152,6 +152,9 @@ took between countries. Birthplaces are added only when family details are unloc
 - **Family routes are combined**, country to country, worked out from where
   parents and their children settled. They carry no names or years, and a route
   shared by fewer than 3 relatives isn't given a number.
+- **Countries lived in along the way** are kept with the private details. Without
+  the passphrase they appear only inside those combined routes, once at least 3
+  relatives have given the same country and at least 3 share the whole path.
 - **Living people are never named on the map** — they are only counted.
 - A living person's birthplace or current home is shown at town level only
   when **at least 3 living relatives** share that town; otherwise at state or

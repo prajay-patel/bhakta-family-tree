@@ -62,10 +62,11 @@ function Ancestry(nodeMap, parentsOf) {
     return rows.sort((a, b) => (nodeMap[a.parent].gender === 'female') - (nodeMap[b.parent].gender === 'female'));
   }
 
-  // Countries come from `places` on each person: { from, born, moved, home }, as country codes
+  // Countries come from `places` on each person: { from, born, moved, lived: [], home }, as
+  // country codes. `totals` in the private repo's python/family_paths.py follows the same rules
   const path = remember(id => {
     const p = nodeMap[id].places || {};
-    const own = [p.born, p.moved, p.home].filter(Boolean);
+    const own = [p.born, p.moved, ...(p.lived || []), p.home].filter(Boolean);
     const before = real(id).map(x => path(x)).filter(x => x && x.length);
     // Of two parents, the one whose path leads to where this person was; else the longer one
     const start = before.find(x => x[x.length - 1] === own[0])

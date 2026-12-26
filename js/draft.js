@@ -71,6 +71,7 @@ const Draft = (() => {
     buildRelPickers();
     if (session.currentPerson) describePersonForm();
     if (selectedRelKey) describeSteps();
+    LivedIn.refresh();
     TreePick.refresh();
     showQuickSave();
     applySelfCopy();

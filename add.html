@@ -307,7 +307,8 @@
                 <option value="Other" data-en="Other (add in notes)" data-gu="બીજો (નોંધમાં લખો)">Other (add in notes)</option>
               </optgroup>
             </select>
-                <span id="aCountryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in. Later moves can go in the notes." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ. પછીનાં સ્થળાંતર નોંધમાં લખી શકાય.">The first country after leaving India, or after the country they were born in. Later moves can go in the notes.</span>
+                <span id="aCountryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ.">The first country after leaving India, or after the country they were born in.</span>
+                <input type="hidden" id="aLivedIn" data-lived-in="aCountryEmigrated"/>
           </div>
         </div>
         <div class="field-row" style="margin-top:.5rem">
@@ -488,6 +489,7 @@
 <script src="js/treedata.js"></script>
 <script src="js/kinship.js"></script>
 <script src="js/treepick.js"></script>
+<script src="js/livedin.js"></script>
 <script src="js/knownfields.js"></script>
 <script src="js/storage.js"></script>
 <script>
@@ -656,6 +658,7 @@ async function submitUpdate() {
     birthPlace:   fresh('aBirthPlace'),
     villageOrigin: fresh('aVillageOrigin'),
     countryEmigrated: fresh('aCountryEmigrated'),
+    livedIn: LivedIn.get('aLivedIn'),
     currentLocation: fresh('aCurrentLocation'),
     dod, dodUnknown: ticked('aDodUnknown'),
 
@@ -696,7 +699,7 @@ async function submitUpdate() {
 
   // Nothing to send: everything on the form is on the tree already
   const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender,
-                 dob, data.dobUnknown, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.currentLocation, dod, data.dodUnknown,
+                 dob, data.dobUnknown, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.livedIn, data.currentLocation, dod, data.dodUnknown,
                  ...Object.values({ ...data.father, not: null }), ...Object.values({ ...data.mother, not: null }), data.spouses.length, data.children.length, data.siblings.length, data.removed.length, data.notes];
   if (!about.some(Boolean)) {
     L('sendError', 'Everything here is on the tree already. Add or change something first, then press “Submit update”.',

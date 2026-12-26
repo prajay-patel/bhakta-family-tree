@@ -509,6 +509,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="pd-then" id="pdVillageThen" hidden></div>
     <div class="pd-row" id="pdAncestralRow" hidden><span class="pd-label" data-en="Ancestral villages" data-gu="મૂળ ગામ">Ancestral villages</span><span class="pd-val" id="pdAncestral"></span></div>
     <div class="pd-row" id="pdCountryRow"><span class="pd-label" data-en="First moved to" data-gu="પહેલો સ્થળાંતર દેશ">First moved to</span><span class="pd-val" id="pdCountry">—</span></div>
+    <div class="pd-row" id="pdLivedInRow"><span class="pd-label" data-en="Then lived in" data-gu="પછી રહ્યા">Then lived in</span><span class="pd-val" id="pdLivedIn">—</span></div>
     <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
     <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
     <div class="pd-then" id="pdBirthThen" hidden></div>
@@ -2289,6 +2290,8 @@ function openPanel(n) {
   const relWho = n.unnamed ? nameOf(n) : firstNameOf(n);
   relBtn.textContent = T(`⚭ How is someone related to ${relWho}?`, `⚭ ${relWho} સાથે કોણ કેવી રીતે સગું છે?`);
   relBtn.onclick = () => relateTo(n.id);
+  set('pdLivedIn', String(n.lived_in || '').split(',').map(c => countryGu(c.trim())).join(', '));   // only when unlocked
+  document.getElementById('pdLivedInRow').hidden = !n.lived_in;
   set('pdLocation', n.current_location);
   document.getElementById('pdLocationRow').hidden = !n.current_location;
   set('pdBirthPlace', n.birth_place);

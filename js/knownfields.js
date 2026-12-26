@@ -17,7 +17,7 @@
  *                              curator to check: [{ kind, id, name }]
  *
  * Needs treepick.js, treedata.js, kinship.js, names.js, translit.js, lang.js, namefield.js,
- * fieldhints.js, villages.js and L() from the page.
+ * fieldhints.js, livedin.js, villages.js and L() from the page.
  */
 const KnownFields = (() => {
   const CURATOR = 'mailto:bhakta.family.tree@gmail.com';
@@ -149,6 +149,8 @@ const KnownFields = (() => {
     hidden($('aMiddle'), 'middle_name', kept);
     hidden($('aMaiden'), 'maiden_name', kept);
     hidden($('aBirthPlace'), 'birth_place', kept);
+    LivedIn.refresh();   // it follows the first country, filled in above
+    hidden($('aLivedIn-add').parentElement.lastElementChild, 'lived_in', ['✓ Already on file, but kept private. To correct it, add the whole list again.', '✓ પહેલેથી નોંધાયેલું છે, પણ ખાનગી રાખ્યું છે. સુધારવું હોય તો આખી યાદી ફરી ઉમેરો.']);
     hidden($('aNotes'), 'notes', ['✓ There are notes on file, kept private. What you write here is added to them.', '✓ નોંધ પહેલેથી છે, ખાનગી રાખી છે. તમે અહીં લખશો તે તેમાં ઉમેરાશે.'],
       ['No notes on file yet.', 'હજુ કોઈ નોંધ નથી.']);
     if (home && !dead) hidden($('aCurrentLocation-on-tree'), 'home_town', ['✓ Their town is already on file, but kept private. Fill this in only to correct it.', '✓ શહેર પહેલેથી નોંધાયેલું છે, પણ ખાનગી રાખ્યું છે. સુધારવું હોય તો જ ભરો.'],

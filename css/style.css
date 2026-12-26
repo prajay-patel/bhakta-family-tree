@@ -302,6 +302,12 @@ input:placeholder-shown ~ .show-as{display:none}
 .through-name{min-height:36px;padding:.3rem .8rem;font:inherit;font-size:.82rem;color:var(--forest);background:var(--surface);border:1px solid var(--parchment-d);border-radius:18px;cursor:pointer}
 
 /* Named by someone, with no details yet: one tap opens a form for them */
+.lived-in{margin-top:.9rem}
+.lived-in[hidden]{display:none}
+.lived-in .field-hint{display:block}
+.lived-in-list{display:flex;flex-wrap:wrap;gap:.4rem}
+.lived-in-list:not(:empty){margin:.4rem 0 .6rem}
+.lived-in-list .through-name{min-height:44px}
 .named-tray{margin-bottom:1.1rem}
 .named-tray[hidden]{display:none}
 .named-tray .field-hint{margin:0 0 .5rem}
