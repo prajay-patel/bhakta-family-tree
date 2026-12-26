@@ -508,7 +508,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="pd-row" id="pdVillageRow"><span class="pd-label" data-en="Village" data-gu="ગામ">Village</span><span class="pd-val" id="pdVillage">—</span></div>
     <div class="pd-then" id="pdVillageThen" hidden></div>
     <div class="pd-row" id="pdAncestralRow" hidden><span class="pd-label" data-en="Ancestral villages" data-gu="મૂળ ગામ">Ancestral villages</span><span class="pd-val" id="pdAncestral"></span></div>
-    <div class="pd-row" id="pdCountryRow"><span class="pd-label" data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span><span class="pd-val" id="pdCountry">—</span></div>
+    <div class="pd-row" id="pdCountryRow"><span class="pd-label" data-en="First moved to" data-gu="પહેલો સ્થળાંતર દેશ">First moved to</span><span class="pd-val" id="pdCountry">—</span></div>
     <div class="pd-row" id="pdLocationRow"><span class="pd-label" data-en="Lives in" data-gu="હાલ રહે છે">Lives in</span><span class="pd-val" id="pdLocation">—</span></div>
     <div class="pd-row" id="pdBirthPlaceRow" hidden><span class="pd-label" data-en="Birthplace" data-gu="જન્મ સ્થળ">Birthplace</span><span class="pd-val" id="pdBirthPlace">—</span></div>
     <div class="pd-then" id="pdBirthThen" hidden></div>
@@ -618,7 +618,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
           <option value="" data-en="Choose a detail" data-gu="માહિતી પસંદ કરો">Choose a detail</option>
           <option value="village" data-en="Village (gaam)" data-gu="ગામ">Village (gaam)</option>
           <option value="died" data-en="Has died" data-gu="સ્વર્ગસ્થ છે">Has died</option>
-          <option value="country" data-en="Country emigrated to" data-gu="સ્થળાંતર દેશ">Country emigrated to</option>
+          <option value="country" data-en="First country they moved to" data-gu="પહેલો સ્થળાંતર દેશ">First country they moved to</option>
           <option value="home" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</option>
           <option value="gotra" data-en="Gotra" data-gu="ગોત્ર">Gotra</option>
         </select>
@@ -736,10 +736,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
       <div class="sp-field">
         <label for="advLocation"><span data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</span></label>
         <input type="text" id="advLocation" placeholder="City or country, e.g. Leicester" data-en-ph="City or country, e.g. Leicester" data-gu-ph="શહેર કે દેશ, દા.ત. લેસ્ટર" oninput="onAdvancedInput()"/>
-        <span class="sp-hint" data-en="Uses the country emigrated to when no current location was given." data-gu="હાલનું સ્થળ ન આપ્યું હોય તો સ્થળાંતરનો દેશ વપરાય છે.">Uses the country emigrated to when no current location was given.</span>
+        <span class="sp-hint" data-en="If that isn’t known, this uses the first country they moved to." data-gu="તે ખબર ન હોય તો પહેલો સ્થળાંતર દેશ વપરાય છે.">If that isn’t known, this uses the first country they moved to.</span>
       </div>
       <div class="sp-field">
-        <label for="advCountry"><span data-en="Emigrated to" data-gu="સ્થળાંતર">Emigrated to</span></label>
+        <label for="advCountry"><span data-en="First moved to" data-gu="પહેલો સ્થળાંતર દેશ">First moved to</span></label>
         <select id="advCountry" onchange="onAdvancedInput()"><option value="">Any country</option></select>
       </div>
       <div class="sp-field">
@@ -2634,7 +2634,11 @@ function ageOf(n) {
   if (isDeceasedNode(n)) { const dy = yearIn(n.dod); return dy ? dy - by : null; }
   return THIS_YEAR - by;
 }
-function locationOf(n) { return n.current_location || n.country_emigrated || ''; }
+// The public file has only the country someone lives in now. The first country they moved to can be long left
+function homeCountry(n) {
+  try { return n.geo?.current?.cc ? new Intl.DisplayNames(['en'], { type: 'region' }).of(n.geo.current.cc) : ''; } catch (e) { return ''; }
+}
+function locationOf(n) { return n.current_location || homeCountry(n) || n.country_emigrated || ''; }
 
 function nameMatches(n, q) {
   if (!q) return true;
@@ -2790,7 +2794,7 @@ function updateSearchResults() {
     const age = ageOf(p);
     const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, age !== null && !isDeceasedNode(p) && `${T('age', 'ઉંમર')} ${num(age)}`,
                   isDeceasedNode(p) ? T('deceased', 'સ્વર્ગસ્થ') : (!p.is_stub && T('alive', 'જીવિત')), placeGu(villageOf(p)),
-                  p.current_location || countryGu(p.country_emigrated), relativeTag(p), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
+                  p.current_location || countryGu(homeCountry(p) || p.country_emigrated), relativeTag(p), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
     const mt = document.createElement('div'); mt.className = 'm'; mt.textContent = meta || '\u00a0';
     item.append(nm, mt);
     item.addEventListener('click', () => {

@@ -23,7 +23,7 @@ When you submit the form, the following may be collected:
 - Names, dates of birth, places of birth, and dates of death for the family
   members you describe
 - Village or ancestral origin
-- The country someone moved to
+- The first country someone moved to
 - The town or country someone currently lives in (never a street address)
 - Optionally, how a name is written in Gujarati script
 - Gotra (patrilineal clan)
@@ -82,7 +82,7 @@ The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
   first name, surname and nickname (in English and Gujarati script), gender,
-  birth and death **year**, village (gaam), gotra, country emigrated to, and
+  birth and death **year**, village (gaam), gotra, first country moved to, and
   family links. When a couple has divorced or either of them married again, or
   when parents were never married, the public tree shows only "previous
   marriage". It doesn't say why or when it ended. Which children belong to

@@ -216,7 +216,9 @@ function applySelfCopy() {
                      me ? 'મારી વિગત છોડો, ફક્ત સ્વજન ઉમેરો' : `${n} ની વિગત છોડો, ફક્ત સ્વજન ઉમેરો`);
   L(document.querySelector('#sShowAlias + span'), me ? 'Show me by this name on the tree' : 'Show them by this name on the tree',
                      me ? 'વૃક્ષ પર મને આ નામથી બતાવો' : 'વૃક્ષ પર તેમને આ નામથી બતાવો');
-  L(document.querySelector('label[for=sCountryEmigrated]'), me ? 'Country you moved to' : 'Country they moved to', 'સ્થળાંતર દેશ');
+  L(document.querySelector('label[for=sCountryEmigrated]'), me ? 'First country you moved to' : 'First country they moved to', 'પહેલો સ્થળાંતર દેશ');
+  L('sCountryEmigrated-hint', me ? 'The first country after leaving India, or after the country you were born in. Later moves can go in the notes.'
+                                 : 'The first country after leaving India, or after the country they were born in. Later moves can go in the notes.', 'ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ. પછીનાં સ્થળાંતર નોંધમાં લખી શકાય.');
   L(document.querySelector('label[for=sCurrentLocation]'),  me ? 'Where you live now' : 'Where they live now', 'હાલ ક્યાં રહે છે');
   // Nobody fills in their own death
   document.getElementById('sDeath').hidden = me;
@@ -976,7 +978,7 @@ function buildPersonSummary() {
   else add('Approx age', 'આશરે ઉંમર', v('approxAge'));
   add('Died', 'અવસાન', checked('dodUnknown') ? t('date unknown', 'તારીખ ખબર નથી') : buildDate(v('dodDay'), v('dodMonth'), v('dodYear')));
   add('Village', 'ગામ', v('villageOrigin'));
-  add('Moved to', 'સ્થળાંતર', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
+  add('First moved to', 'પહેલો સ્થળાંતર દેશ', document.getElementById('countryEmigrated').value && document.getElementById('countryEmigrated').selectedOptions[0].textContent);
   add('Lives in', 'હાલ રહે છે', v('currentLocation'));
   add('Gotra', 'ગોત્ર', v('pGotra'));
   add('Father', 'પિતા', parent('father'));

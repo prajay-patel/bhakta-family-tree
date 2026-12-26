@@ -434,7 +434,7 @@ function buildPeople(raw) {
   const family = Ancestry(nodeMap, id => [...(parents[id] || [])]);
   people = raw.map(({ n, pl }) => {
     const birth = coarsen(n, pl.birth), current = coarsen(n, pl.current);
-    // Journey: village of origin → birthplace → country emigrated to → home now.
+    // Journey: village of origin → birthplace → first country they moved to → home now.
     // The emigration country is dropped when a more precise stop is in the same country.
     let stops = [['village', pl.village], ['birth', birth], ['emigrated', pl.emigrated], ['current', current]]
       .filter(([, p]) => p).map(([kind, p]) => ({ kind, p }));
@@ -749,7 +749,7 @@ function renderDetail(sel, list) {
                  city: T('Town or city', 'શહેર'), region: T('State or region (shown at its centre)', 'રાજ્ય કે પ્રદેશ (મધ્યમાં બતાવેલ)'),
                  country: T('Country (no town given)', 'દેશ (શહેર આપ્યું નથી)') }[sel.p.precision] || '';
   const body = grp(T('Village of origin', 'મૂળ ગામ'), at(['village'])) + grp(T('Born here', 'અહીં જન્મ'), at(['birth']))
-             + grp(T('Live or lived here', 'અહીં રહે છે / રહ્યા'), at(['current'])) + grp(T('Emigrated here', 'અહીં સ્થળાંતર કર્યું'), at(['emigrated']));
+             + grp(T('Live or lived here', 'અહીં રહે છે / રહ્યા'), at(['current'])) + grp(T('First moved here', 'પહેલાં અહીં સ્થળાંતર કર્યું'), at(['emigrated']));
   box.innerHTML = `<h3>${esc(placeLabel(sel.p))}</h3><div class="prec">${prec}</div>${sel.p.precision === 'country' ? formerName(sel.p.cc) : ''}${body || `<p class="hint">${T('Nobody here with the current filters.', 'આ ફિલ્ટર સાથે અહીં કોઈ નથી.')}</p>`}`;
 }
 
