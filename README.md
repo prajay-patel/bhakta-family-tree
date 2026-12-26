@@ -15,7 +15,7 @@ The form works on any phone, tablet, or computer — no account or app needed.
 1. **Start with yourself** — fill in your own details first (DOB, village, parents, spouse, children)
 2. **Add relatives** — use the relationship picker to add Dada, Dadi, Masi, Kaka, Bhai, Bhen and more
 3. **Fill in only what you know** — every field is optional except your own name and each relative's first name. A name, a rough birth year and the village (gaam) are the most useful. Gotra is optional — skip it if unsure.
-4. **Switch the reference point** mid-session to add relatives of a relative (e.g. your Dadi's siblings)
+4. **Add someone else’s relatives** from the same form, such as your Dadi’s brothers and sisters
 
 ### Tips
 
@@ -24,7 +24,16 @@ The form works on any phone, tablet, or computer — no account or app needed.
 - **Gujarati toggle** — the ગુ / EN button in the top right switches all labels to Gujarati script
 - **Names in either script** — type names in English letters or in Gujarati. If you type in English, you can also give the Gujarati spelling (a suggestion is offered); if you type in Gujarati, the English spelling is worked out for you
 - **Colour schemes** — the colour-dot button in the header opens a palette: pick a preset (Heritage, Saffron, Monsoon, Peacock, Lotus, Night, Midnight, High contrast), tap swatches for individual colours, or type any hex code. Your choice is remembered on that device across every page. The branch colours in the Family and Person views are made from the palette too.
-- **Stub quick-add** — if you know someone exists but not their details, add a placeholder so other relatives can fill it in later
+- **Already on the tree?** Start typing a name and choose the person from the list. They are connected exactly, and nobody is added twice
+- **Same name, different person?** Choose **a new person** at the end of that list. If you type a name that is already on the tree without choosing, the form asks whether it is the same person
+- **The person in between** — for a Masi, Kaka or cousin, the form shows the steps on the tree (you → mother → sister) and asks who is in between if it doesn’t know
+- **Named, with no details yet** — parents, brothers, sisters, spouses and children you named are listed under your entries. Tap one to add more about them, or leave them as a name
+- **Same village** — for a brother, sister or child, one tap fills in the family’s village
+- **Same last name** — one tap for parents, brothers, sisters, husband, wife and children
+- **Places** — a town typed without its country gets the country in one tap, so the map can show it, and every country can be chosen
+- **Countries along the way** — after the first country someone moved to, add any others they lived in, in order. Each person’s list is kept with the private details; the map only shows them in combined family routes
+- **Save, that’s all I know** — stop on any page once you have said what you know about someone
+- **Only know a relative’s name?** Add the name and how they are related, and other relatives can add the rest later
 - **Nothing gets lost** — an unfinished form is kept on your device for two weeks, and the Back button goes back one step. "Recorded" is only shown once your entries have really been received
 - **Not a direct aunt or uncle?** — if you call your mother's cousin Masi, describe it in your own words instead (e.g. "Mom's cousin, called Masi"), then add her parents, so she isn't placed as your mother's sister
 - **Confirmation email** — if you give an email address, you'll receive a summary of what you submitted
@@ -67,7 +76,7 @@ In the viewer you can:
 - People are shown as first name and surname, or by nickname (home name) and surname if that was chosen for them on the form. **View → Show all nicknames** uses the nickname of everyone who has one; it is off to begin with, remembered on your device, and the map follows it. Middle names aren't shown, but searching by a first name still finds the person (and by a middle name once family details are unlocked). Two people shown under the same name get a note, such as a birth year or "child of …"
 - In older generations, **bhai** or **ben** is added to the first name from the person's gender ("Rambhai Bhakta"). The latest three generations of a family are shown without it, and so is anyone whose gender isn't recorded or is something else, who is shown by a nickname, or who has a Western name. Only the display changes; the recorded name doesn't. The rules are in `js/names.js`
 - Pick a village (gaam) from the drop-down to see everyone from that village
-- Use **Advanced** search to filter by location, country emigrated to, age, birth year, living/deceased and gender
+- Use **Advanced** search to filter by location, first country they moved to, age, birth year, living/deceased and gender
 - **Are we related?** — pick two people to see how they're connected (e.g. "first cousin once removed", with the Gujarati term such as Kaka, Masi or Bhatrijo where known), the common ancestor, and the path between them. Show just that path on the tree, or copy a link to share it. People in separate, unlinked branches show as not connected. When several people have the same name, each is listed with their parents (or spouse or children, if no parents are recorded) so that you can pick the right one
 - Choose a **View** — everyone, or the father's side, mother's side or in-laws of the person you've selected on the tree. The same menu has the generations slider and Show all nicknames, and its button says which side and how many generations are showing
 - **Keyboard** — Tab reaches the tree, the arrow keys move from person to person, Enter opens someone and Escape closes the panel
@@ -83,7 +92,7 @@ In the viewer you can:
   - *Poster*: everyone on one sheet, best at 24 × 18 inches or A2 and larger, from a print shop
 
   Both open in a new tab, where you can print them or save them as a PDF. Brothers and sisters keep the order you gave them with Arrange or Move branches
-- **Tools → Update several people** — add the same detail to many people at once: a village, that they have died, the country they emigrated to, where they live, or a gotra. Choose people by tapping them on the tree, by name, or everyone who matches the filters under ⚲. People who already have the detail are left out, and so are people with something else recorded, unless you tick the box to ask for a change. Each person gets their own update, which goes through the same checks as one sent from their form
+- **Tools → Update several people** — add the same detail to many people at once: a village, that they have died, the first country they moved to, where they live, or a gotra. Choose people by tapping them on the tree, by name, or everyone who matches the filters under ⚲. People who already have the detail are left out, and so are people with something else recorded, unless you tick the box to ask for a change. Each person gets their own update, which goes through the same checks as one sent from their form
 - **Where the family comes from**: a person's details show what their village was part of when they were born (British India, Baroda State, Bombay State and so on) and where it is today. If no birth year is recorded, it goes by their children's. **Ancestral villages** gives the village on the father's and mother's side, for people born far from it. The rules are in `js/placehistory.js` and `js/ancestry.js`
 - Click any person to see their details, and use **Add / update info** to add or correct something. Your name and email are optional there: leave both blank to send it anonymously. New details are added at the next update. If you give your name and are on the tree, most corrections are used at the next update too. The curator first checks the ones that could be about someone else, such as a different first name, gender or parent. The form opens with everything the tree already shows about them filled in, along with their parents, brothers and sisters, spouses and children, so you can see what's missing. Only what you add or change is sent. Details kept off the public tree, such as maiden names and birthplaces, are marked as possibly recorded already. For a birthday it says whether the full date is on file, without showing it. *Currently lives in* is grayed out once a death is filled in
 

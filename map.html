@@ -198,13 +198,13 @@ select.ctl:focus{border-color:var(--forest)}
         <b>Privacy.</b> Places are only ever shown as a village, town or country — never an address — and are worked out on this page without sending them to any outside service.
         Homes are shown by <b>country only</b>, and birthplaces aren't shown, unless family details are unlocked with the family passphrase.
         <b>Living relatives are never named on the map</b>; they're only counted. Their birthplace and home appear at town level only when at least 3 relatives share that town; otherwise at state or region level when at least 3 share that; otherwise just the country.
-        <b>Family routes</b> are combined between countries, with no names or years, and a route shared by fewer than 3 relatives isn't given a number.
+        <b>Family routes</b> are combined between countries, with no names or years, and a route shared by fewer than 3 relatives isn't given a number. A country someone lived in along the way is added only when at least 3 relatives gave it, unless family details are unlocked.
         Villages without a known exact location are shown at their district town and marked approximate.
       </div><div class="lang-gu" hidden>
         <b>ગોપનીયતા.</b> સ્થળો ફક્ત ગામ, શહેર કે દેશ તરીકે જ દેખાય છે — ક્યારેય સરનામું નહીં — અને કોઈ બહારની સેવાને મોકલ્યા વિના આ પાનાં પર જ નક્કી થાય છે.
         કૌટુંબિક પાસફ્રેઝથી વિગતો ન ખોલો ત્યાં સુધી ઘર <b>ફક્ત દેશ</b> તરીકે દેખાય છે અને જન્મ સ્થળ દેખાતું નથી.
         <b>જીવિત સગાંનાં નામ નકશા પર ક્યારેય દેખાતાં નથી</b>; ફક્ત ગણતરી થાય છે. તેમનું જન્મ સ્થળ અને ઘર શહેર સ્તરે ત્યારે જ દેખાય જ્યારે ઓછામાં ઓછા ૩ સગાં ત્યાં હોય; નહીં તો રાજ્ય/પ્રદેશ સ્તરે (૩ કે વધુ હોય તો); નહીં તો ફક્ત દેશ.
-        <b>કુટુંબના માર્ગો</b> દેશો વચ્ચે ભેગા કરીને, નામ કે વર્ષ વિના બતાવાય છે; ૩થી ઓછાં સગાંના માર્ગ પર સંખ્યા અપાતી નથી.
+        <b>કુટુંબના માર્ગો</b> દેશો વચ્ચે ભેગા કરીને, નામ કે વર્ષ વિના બતાવાય છે; ૩થી ઓછાં સગાંના માર્ગ પર સંખ્યા અપાતી નથી. વચ્ચે રહ્યા હોય તે દેશ ઓછામાં ઓછા ૩ સગાંએ જણાવ્યો હોય તો જ ઉમેરાય છે, સિવાય કે કૌટુંબિક વિગતો ખોલી હોય.
         જે ગામનું ચોક્કસ સ્થાન ખબર નથી તે તેના જિલ્લાના મુખ્ય શહેરે અંદાજે બતાવાય છે.
       </div></div>
       <p class="hint" id="unmapped"></p>
@@ -214,6 +214,7 @@ select.ctl:focus{border-color:var(--forest)}
 
 <script src="js/villages.js"></script>
 <script src="js/places.js"></script>
+<script src="js/placefind.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/placehistory.js"></script>
 <script src="js/ancestry.js"></script>
@@ -235,48 +236,6 @@ const VILLAGE_EXTRA_POINTS = {};
 // ── Place resolution ─────────────────────────────────────────
 // The pipeline (geocode.py) normally attaches a `geo` block to each person.
 // When it hasn't (older data), the same rules run here from places.js.
-const norm = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
-const ALL_VILLAGE_POINTS = Object.assign({}, VILLAGE_POINTS, VILLAGE_EXTRA_POINTS);
-const ISO2 = Object.fromEntries(Object.keys(COUNTRY_POINTS).map(cc => [cc.toLowerCase(), cc]));
-
-function pt(label, lat, lng, precision, cc, extra) {
-  return Object.assign({ label, lat, lng, precision, cc }, extra || {});
-}
-function countryPoint(cc) {
-  const c = COUNTRY_POINTS[cc];
-  return c ? pt(c[0], c[1], c[2], 'country', cc) : null;
-}
-function countryCode(text) {
-  const k = norm(text);
-  return COUNTRY_ALIASES[k] || null;
-}
-function resolveVillage(text) {
-  if (!text) return null;
-  const v = findVillage(String(text).split(',')[0]);
-  if (!v) return resolvePlace(text, true);
-  if (ALL_VILLAGE_POINTS[v.name]) { const [a, b] = ALL_VILLAGE_POINTS[v.name]; return pt(v.name, a, b, 'village', 'IN'); }
-  const d = DISTRICT_POINTS[VILLAGE_DISTRICT[v.name] || v.district];
-  return d ? pt(v.name, d[0], d[1], 'district', 'IN', { district: VILLAGE_DISTRICT[v.name] || v.district }) : null;
-}
-function resolvePlace(text, skipVillage) {
-  if (!text || !String(text).trim()) return null;
-  let parts = String(text).split(/[,/;]|\s+-\s+/).map(s => s.trim()).filter(Boolean);
-  let cc = null;
-  for (let i = parts.length - 1; i >= 0 && !cc; i--) cc = countryCode(parts[i]);
-  if (!cc && parts.length === 1 && parts[0].includes(' ')) {
-    const i = parts[0].lastIndexOf(' ');
-    const tail = countryCode(parts[0].slice(i + 1));
-    if (tail) { cc = tail; parts = [parts[0].slice(0, i)]; }
-  }
-  if (!skipVillage && (!cc || cc === 'IN') && findVillage(parts[0])) return resolveVillage(parts[0]);
-  for (const p of parts) {
-    const k = norm(p);
-    const hit = cc ? CITY_POINTS[`${k}|${cc}`]
-                   : Object.entries(CITY_POINTS).find(([key]) => key.startsWith(k + '|'))?.[1];
-    if (hit) return pt(hit[0], hit[2], hit[3], 'city', hit[1]);
-  }
-  return cc ? countryPoint(cc) : null;
-}
 function placesOf(n) {
   const g = n.geo || {};
   // The public data gives the current home as a country code only, and no birthplace
@@ -377,8 +336,7 @@ function birthYear(n) {
   if (n.birth_year) return +n.birth_year;
   const m = String(n.dob || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/);
   if (m) return +m[1];
-  const a = parseInt(n.approx_age, 10);
-  return isNaN(a) ? null : THIS_YEAR - a;
+  return null;
 }
 // ── Language (English / Gujarati) ────────────────────────────
 const isGu = () => SiteLang.get() === 'gu';
@@ -425,7 +383,7 @@ function buildPeople(raw) {
   const nodeMap = Object.fromEntries(raw.map(({ n }) => [n.id, n])), parents = {};
   raw.forEach(({ n, pl }) => {
     const cc = p => p ? p.cc : null;
-    n.places = { from: cc(pl.village), born: cc(pl.birth), moved: cc(pl.emigrated), home: cc(pl.current) };
+    n.places = { from: cc(pl.village), born: cc(pl.birth), moved: cc(pl.emigrated), lived: (n.geo && n.geo.lived) || [], home: cc(pl.current) };
   });
   EDGES.forEach(e => {
     const [child, parent] = e.type === 'child_of' ? [e.source, e.target] : e.type === 'parent_of' ? [e.target, e.source] : [];
@@ -434,7 +392,7 @@ function buildPeople(raw) {
   const family = Ancestry(nodeMap, id => [...(parents[id] || [])]);
   people = raw.map(({ n, pl }) => {
     const birth = coarsen(n, pl.birth), current = coarsen(n, pl.current);
-    // Journey: village of origin → birthplace → country emigrated to → home now.
+    // Journey: village of origin → birthplace → first country they moved to → home now.
     // The emigration country is dropped when a more precise stop is in the same country.
     let stops = [['village', pl.village], ['birth', birth], ['emigrated', pl.emigrated], ['current', current]]
       .filter(([, p]) => p).map(([kind, p]) => ({ kind, p }));
@@ -505,6 +463,18 @@ function curve(a, b) {
 
 function radius(n, base) { return base + 3.2 * Math.sqrt(n); }
 
+// Everyone's family paths together: [{ path: ['IN', 'GB', 'US'], n: how many people }].
+// The countries someone lived in between are private, so until family details are
+// unlocked they come as totals for the whole family (`paths` in the public file).
+// Totals can't be narrowed to a village or a year; those views use what is public.
+function familyPaths(list) {
+  const whole = !state.village && state.year === null && PATHS && !NODES.some(n => n._unlocked);
+  const by = whole ? PATHS : {};
+  if (!whole) list.forEach(p => { if (p.path.length) { const k = p.path.join('>'); by[k] = (by[k] || 0) + 1; } });
+  return Object.entries(by).map(([k, n]) => ({ path: k.split('>'), n }));
+}
+const takes = (path, from, to) => path.some((cc, i) => i && path[i - 1] === from && cc === to);
+
 function draw() {
   Object.values(layers).forEach(l => l.clearLayers());
   const list = visiblePeople();
@@ -512,25 +482,25 @@ function draw() {
 
   // Routes: from country to country along each family's path, everyone's together
   const routes = {};
-  list.forEach(person => person.path.forEach((cc, i) => {
-    if (!i) return;
-    const from = person.path[i - 1], k = `${from}>${cc}`;
-    (routes[k] = routes[k] || { key: k, from, to: cc, people: new Set() }).people.add(person);
+  const paths = familyPaths(list);
+  paths.forEach(({ path, n }) => new Set(path.slice(1).map((cc, i) => `${path[i]}>${cc}`)).forEach(k => {
+    const [from, to] = k.split('>');
+    (routes[k] = routes[k] || { key: k, from, to, n: 0 }).n += n;
   }));
   const routeList = Object.values(routes).filter(r => routePoint(r.from) && routePoint(r.to));
-  if (state.path && !list.some(p => p.path.join('>') === state.path)) state.path = null;
+  if (state.path && !paths.some(p => p.path.join('>') === state.path)) state.path = null;
   const lit = state.path && state.path.split('>');
   routeList.forEach(r => {
-    const on = !lit || lit.some((cc, i) => i && cc === r.to && lit[i - 1] === r.from);
-    const w = 1.4 + 1.6 * Math.sqrt(Math.max(r.people.size, MIN_ON_ROUTE));
+    const on = !lit || takes(lit, r.from, r.to);
+    const w = 1.4 + 1.6 * Math.sqrt(Math.max(r.n, MIN_ON_ROUTE));
     const pts = curve(routePoint(r.from), routePoint(r.to));
     L.polyline(pts, { color: C.route, weight: w + 8, opacity: 0.001, interactive: true })   // wide invisible hit area
       .on('click', () => select({ type: 'route', key: r.key }))
-      .bindTooltip(`${esc(routeName([r.from, r.to]))} · ${routeCount(r.people.size)}`, { className: 'place-tip', sticky: true })
+      .bindTooltip(`${esc(routeName([r.from, r.to]))} · ${routeCount(r.n)}`, { className: 'place-tip', sticky: true })
       .addTo(layers.route);
     L.polyline(pts, { color: C.route, weight: w, opacity: on ? 0.75 : 0.15, className: 'route-flow', interactive: false }).addTo(layers.route);
   });
-  drawPaths(list);
+  drawPaths(paths);
 
   const groups = {
     village: groupPlaces(list, ['village']),
@@ -613,7 +583,7 @@ function drawAreas(list, homes) {
   // there): a lighter tint of the theme's primary colour
   const byPast = {};
   list.forEach(person => {
-    new Set(person.stops.slice(0, -1).map(s => s.p.cc)).forEach(cc => {
+    new Set([...person.stops.slice(0, -1).map(s => s.p.cc), ...person.node.places.lived]).forEach(cc => {
       if (!byCountry[cc]) (byPast[cc] = byPast[cc] || []).push(person);
     });
   });
@@ -665,9 +635,8 @@ const routeName = ccs => ccs.map(cc => areaName((COUNTRY_POINTS[cc] || [cc])[0])
 const routeCount = n => n < MIN_ON_ROUTE ? T('a few relatives', 'થોડાં સગાં') : T(`${n} relatives`, `${num(n)} સગાં`);
 
 // The whole paths, most common first. Choosing one picks it out on the map.
-function drawPaths(list) {
-  const by = {};
-  list.forEach(p => { if (p.path.length > 1) { const k = p.path.join('>'); by[k] = (by[k] || 0) + 1; } });
+function drawPaths(paths) {
+  const by = Object.fromEntries(paths.filter(p => p.path.length > 1).map(p => [p.path.join('>'), p.n]));
   const box = document.getElementById('pathList');
   box.innerHTML = '';
   // One that stops partway along a longer path isn't listed again
@@ -736,7 +705,7 @@ function renderDetail(sel, list) {
     return;
   }
   if (sel.type === 'route') {   // no names: only how many
-    const n = list.filter(p => p.path.some((cc, i) => i && `${p.path[i - 1]}>${cc}` === sel.key)).length;
+    const n = familyPaths(list).reduce((sum, p) => sum + (takes(p.path, ...sel.key.split('>')) ? p.n : 0), 0);
     box.innerHTML = `<h3>${esc(routeName(sel.key.split('>')))}</h3>
       <div class="prec">${T(`On the family path of ${routeCount(n)}`, `${routeCount(n)}ના કુટુંબનો માર્ગ`)}</div>`;
     return;
@@ -749,7 +718,7 @@ function renderDetail(sel, list) {
                  city: T('Town or city', 'શહેર'), region: T('State or region (shown at its centre)', 'રાજ્ય કે પ્રદેશ (મધ્યમાં બતાવેલ)'),
                  country: T('Country (no town given)', 'દેશ (શહેર આપ્યું નથી)') }[sel.p.precision] || '';
   const body = grp(T('Village of origin', 'મૂળ ગામ'), at(['village'])) + grp(T('Born here', 'અહીં જન્મ'), at(['birth']))
-             + grp(T('Live or lived here', 'અહીં રહે છે / રહ્યા'), at(['current'])) + grp(T('Emigrated here', 'અહીં સ્થળાંતર કર્યું'), at(['emigrated']));
+             + grp(T('Live or lived here', 'અહીં રહે છે / રહ્યા'), at(['current'])) + grp(T('First moved here', 'પહેલાં અહીં સ્થળાંતર કર્યું'), at(['emigrated']));
   box.innerHTML = `<h3>${esc(placeLabel(sel.p))}</h3><div class="prec">${prec}</div>${sel.p.precision === 'country' ? formerName(sel.p.cc) : ''}${body || `<p class="hint">${T('Nobody here with the current filters.', 'આ ફિલ્ટર સાથે અહીં કોઈ નથી.')}</p>`}`;
 }
 
@@ -813,7 +782,7 @@ function setText(id, t) { const el = document.getElementById(id); if (el) el.tex
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // ── Init ─────────────────────────────────────────────────────
-let NODES = [], EDGES = [];
+let NODES = [], EDGES = [], PATHS;
 // (Re)build everything from the loaded people — again after unlocking
 async function prepare() {
   const raw = NODES.map(n => ({ n, pl: placesOf(n) }));
@@ -862,11 +831,11 @@ SiteLang.onChange(() => {
 
 (async () => {
   const file = name => fetchFeatures(`data/geo/${name}.json`);
-  const [{ nodes, edges }, countries, districts, lakes, cities] = await Promise.all([
+  const [{ nodes, edges, paths }, countries, districts, lakes, cities] = await Promise.all([
     loadTreeData(), file('countries'), file('districts_south_gujarat'), file('lakes'), file('cities')]);
   base.draw({ countries, lakes });
   GEO.countries = countries; GEO.districts = districts; GEO.cities = cities;
-  NODES = nodes; EDGES = edges;
+  NODES = nodes; EDGES = edges; PATHS = paths;
   PersonName.index(nodes, edges, treeGenerations(nodes.map(n => n.id), familyLinks(edges)));
   await prepare();
   fitTo(people.filter(p => p.stops.length));

@@ -133,6 +133,13 @@ function buildDate(day, month, year) {
 // the other parent is. A child can be ticked as adopted, and so can a father or
 // mother (adoptedBox), with a note on who sees it. A list of children knows its list of spouses by this:
 const SPOUSES_OF = { selfChildList: 'selfSpouseList', childList: 'spouseList', addChildList: 'addSpouseList' };
+// Brothers and sisters: the row asks whether they share both parents
+const SIBLING_LISTS = ['selfSiblingList', 'siblingList', 'addSiblingList'];
+const SAME_PARENTS = [
+  ['', 'Yes, the same father and mother', 'હા, માતા અને પિતા બંને એક'],
+  ['father', 'Only the same father', 'ફક્ત પિતા એક'],
+  ['mother', 'Only the same mother', 'ફક્ત માતા એક'],
+];
 // Keep in step with MARRIAGE in the private repo's python/matching.py
 const TOGETHER = [
   ['', 'Choose, if you know', 'ખબર હોય તો પસંદ કરો'],
@@ -160,22 +167,25 @@ function setAdopted(id, on) {
 }
 
 function appendDynRow(listId, rowId, nameField, dobField) {
-  const spouse = !SPOUSES_OF[listId], list = document.getElementById(listId);
+  const sibling = SIBLING_LISTS.includes(listId), spouse = !sibling && !SPOUSES_OF[listId], list = document.getElementById(listId);
   const row = document.createElement('div');
   row.className = 'dyn-row'; row.id = rowId;
   row.innerHTML = `
     <div class="field-group"><label for="${rowId}-name" data-en="Full name" data-gu="પૂરું નામ">Full name</label>
-      <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Spouse name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : 'બાળકનું નામ'}"/></div>
+      <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Husband’s, wife’s or partner’s name' : sibling ? 'Brother’s or sister’s name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : sibling ? 'ભાઈ કે બહેનનું નામ' : 'બાળકનું નામ'}"/></div>
     <div class="field-group"><label for="${rowId}-year" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label>
       <input type="number" id="${rowId}-year" name="${dobField}[]" min="1800" max="${thisYear}" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
     <button type="button" class="btn-remove-rel" data-en-title="Remove" data-gu-title="કાઢી નાખો">✕</button>`
-    + (spouse ? `
+    + (sibling ? `
+    <div class="field-group dyn-more"><label for="${rowId}-shares" data-en="Do they have the same parents?" data-gu="માતા-પિતા એક જ છે?">Do they have the same parents?</label>
+      <select id="${rowId}-shares">${SAME_PARENTS.map(([v, en, gu]) => `<option value="${v}" data-en="${en}" data-gu="${gu}">${en}</option>`).join('')}</select></div>` : spouse ? `
     <div class="field-group dyn-more"><label for="${rowId}-together" data-en="Are they still together?" data-gu="હજુ સાથે છે?">Are they still together?</label>
       <select id="${rowId}-together">${TOGETHER.map(([v, en, gu]) => `<option value="${v}" data-en="${en}" data-gu="${gu}">${en}</option>`).join('')}</select>
       <span class="field-hint" hidden data-en="If they divorced or either married again, anyone viewing the tree sees “previous marriage”. Only family with the passphrase sees why it ended." data-gu="છૂટાછેડા થયા હોય કે બેમાંથી કોઈએ ફરી લગ્ન કર્યાં હોય, તો વૃક્ષ જોનારને ફક્ત “પહેલાંનું લગ્ન” દેખાય છે. કારણ ફક્ત પાસફ્રેઝ ધરાવતા કુટુંબીજનો જોઈ શકે છે."></span></div>` : `
     <div class="field-group dyn-more" hidden><label for="${rowId}-other" data-en="Their other parent" data-gu="બાળકના બીજા માતા/પિતા">Their other parent</label>
       <select id="${rowId}-other"></select></div>
-    <div class="field-group dyn-more">${adoptedBox(`${rowId}-adopted`, 'Adopted', 'દત્તક')}</div>`);
+    <div class="field-group dyn-more">${adoptedBox(`${rowId}-adopted`, 'Adopted', 'દત્તક')}</div>`)
+    + '<input type="hidden" class="dyn-pick"/>';
   row.querySelector('button').addEventListener('click', () => { row.remove(); refreshOtherParents(); list.dispatchEvent(new Event('input', { bubbles: true })); });
   if (spouse) {
     const [name] = row.querySelectorAll('input'), together = row.querySelector('select');
@@ -190,8 +200,14 @@ function appendDynRow(listId, rowId, nameField, dobField) {
   list.appendChild(row);
   refreshOtherParents();
   SiteLang.apply(row);
+  // Someone already on the tree can be chosen instead of typed (js/treepick.js)
+  const [first, year] = row.querySelectorAll('input');
+  TreePick.attach({ first, year, id: row.querySelector('.dyn-pick'), after: row.lastElementChild, without: () => notOffered(listId) });
   return row;
 }
+
+// Nobody is offered twice in one list, and the page can leave out others (add.html)
+const notOffered = listId => [...[...document.querySelectorAll(`#${listId} .dyn-pick`)].map(el => TreePick.read(el.value).id).filter(Boolean), ...(window.notRelatives ? window.notRelatives() : [])];
 
 function showTogetherHint(row) {
   row.querySelector('.field-hint').hidden = ['', 'married'].includes(row.querySelector('select').value);
@@ -215,24 +231,27 @@ function refreshOtherParents(renamed = {}) {
   });
 }
 
-// { name, dob } with status (spouses), or parent and adopted (children), when given
+// { name, dob } with id (chosen from the tree) or not (a new person, and not these on the tree), status (spouses), shares (brothers and
+// sisters: 'father' or 'mother'), or parent and adopted (children), when given
 const isAdopted = row => !!row.querySelector('.adopted-check input')?.checked;
 function collectDynRows(listId, wanted = () => true) {
-  const detail = SPOUSES_OF[listId] ? 'parent' : 'status';
+  const detail = SPOUSES_OF[listId] ? 'parent' : SIBLING_LISTS.includes(listId) ? 'shares' : 'status';
   return [...document.querySelectorAll(`#${listId} .dyn-row`)].filter(wanted).map(row => {
-    const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value;
-    return { name: name || null, dob: year || null, ...(more ? { [detail]: more } : {}), ...(isAdopted(row) ? { adopted: true } : {}) };
+    const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value, { id, not } = TreePick.read(row.querySelector('.dyn-pick').value);
+    return { name: name || null, dob: year || null, ...(id ? { id } : {}), ...(not ? { not } : {}), ...(more ? { [detail]: more } : {}), ...(isAdopted(row) ? { adopted: true } : {}) };
   }).filter(x => x.name || x.dob);
 }
 
-function fillDynRow(row, { name, dob, status, parent, adopted }) {
+function fillDynRow(row, { name, dob, id, not, status, shares, parent, adopted }) {
   const [nameEl, yearEl] = row.querySelectorAll('input'), sel = row.querySelector('select');
   nameEl.value = row.dataset.was = name || '';
   yearEl.value = dob || '';
   refreshOtherParents();
-  sel.value = status || parent || '';
+  sel.value = status || shares || parent || '';
   if (sel.selectedIndex < 0) sel.value = '';
   const box = row.querySelector('.adopted-check input');
   if (box) { box.checked = !!adopted; showAdoptedHint(box); }
-  else showTogetherHint(row);
+  else if (row.querySelector('.field-hint')) showTogetherHint(row);
+  row.querySelector('.dyn-pick').value = TreePick.value({ id, not });
+  TreePick.refresh();
 }

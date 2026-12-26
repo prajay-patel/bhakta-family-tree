@@ -61,5 +61,24 @@ if (typeof kinTerm !== 'undefined') RELATION_GROUPS.forEach(g => g.relations.for
   r.terms = [t.en, ...r.terms.filter(x => x !== t.short)];
   r.gujaratiTerm = t.gu;
 }));
+// The steps a relation goes through on the tree: Masi is a sister of the mother.
+// The sync links the same steps (THROUGH and link() in the private repo's
+// python/kin_links.py), so the form can show them, and ask for who is in between.
+const STEP_WORDS = {
+  father: ['father', 'પિતા'], mother: ['mother', 'માતા'], parents: ['parents', 'માતા-પિતા'], brother: ['brother', 'ભાઈ'], sister: ['sister', 'બહેન'],
+  son: ['son', 'દીકરો'], daughter: ['daughter', 'દીકરી'], husband: ['husband', 'પતિ'], wife: ['wife', 'પત્ની'], spouse: ['husband or wife', 'પતિ કે પત્ની'],
+  child: ['son or daughter', 'દીકરો કે દીકરી'], sisterOrCousin: ['sister or cousin', 'બહેન કે પિતરાઈ બહેન'], brotherOrCousin: ['brother or cousin', 'ભાઈ કે પિતરાઈ ભાઈ'],
+};
+const RELATION_STEPS = {
+  bhai: ['parents', 'son'], bhen: ['parents', 'daughter'],
+  dada: ['father', 'father'], dadi: ['father', 'mother'], nana: ['mother', 'father'], nani: ['mother', 'mother'],
+  kaka: ['father', 'brother'], kaki: ['father', 'brother', 'wife'], foi: ['father', 'sister'], fuva: ['father', 'sister', 'husband'],
+  mama: ['mother', 'brother'], mami: ['mother', 'brother', 'wife'], masi: ['mother', 'sister'], masiyai: ['mother', 'sister', 'husband'],
+  pitrai_bhai: ['father', 'brother', 'son'], pitrai_bhen: ['father', 'brother', 'daughter'], foiferal_bhai: ['father', 'sister', 'son'], foiferal_bhen: ['father', 'sister', 'daughter'],
+  mama_son: ['mother', 'brother', 'son'], mama_daughter: ['mother', 'brother', 'daughter'], masera_bhai: ['mother', 'sister', 'son'], maseri_bhen: ['mother', 'sister', 'daughter'],
+  sasur: ['spouse', 'father'], saas: ['spouse', 'mother'], jeth: ['husband', 'brother'], devar: ['husband', 'brother'], nanad: ['husband', 'sister'],
+  jethani: ['husband', 'brother', 'wife'], devrani: ['husband', 'brother', 'wife'],
+  jija: ['sisterOrCousin', 'husband'], bhabhi: ['brotherOrCousin', 'wife'], pota: ['child', 'son'], poti: ['child', 'daughter'],
+};
 const RELATION_MAP = {};
 RELATION_GROUPS.forEach(g => g.relations.forEach(r => { RELATION_MAP[r.key] = r; }));

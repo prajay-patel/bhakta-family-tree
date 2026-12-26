@@ -13,7 +13,7 @@
  */
 const Draft = (() => {
   const KEY = 'bft-form-draft', KEEP_DAYS = 14;
-  const LISTS = { selfSpouseList: () => addSelfSpouse(), selfChildList: () => addSelfChild(),
+  const LISTS = { selfSiblingList: () => addSelfSibling(), siblingList: () => addSibling(), selfSpouseList: () => addSelfSpouse(), selfChildList: () => addSelfChild(),
                   spouseList: () => addSpouse(), childList: () => addChild() };
   let timer = null;
 
@@ -36,7 +36,7 @@ const Draft = (() => {
     const fields = {}, lists = {};
     controls().forEach(el => { const v = el.type === 'checkbox' ? el.checked : el.value; if (v) fields[el.id] = v; });
     Object.keys(LISTS).forEach(id => {
-      lists[id] = [...document.getElementById(id).children].map(row => [...row.querySelectorAll('input, select')].map(i => (i.type === 'checkbox' ? i.checked : i.value)));
+      lists[id] = collectDynRows(id);
     });
     try {
       localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), step, session, relKey: selectedRelKey, fields, lists }));
@@ -58,15 +58,22 @@ const Draft = (() => {
       .forEach(([box, part]) => toggleHide(part, document.getElementById(box).checked));
     refreshLivesIn();
     document.querySelectorAll('main .adopted-check input').forEach(showAdoptedHint);
-    Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(values => {
+    Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(saved => {
       add();
-      const [name, dob, ...rest] = values, more = rest.find(x => typeof x === 'string'), adopted = rest.includes(true);
-      fillDynRow(document.getElementById(id).lastElementChild, { name, dob, status: more, adopted });
+      const row = document.getElementById(id).lastElementChild;
+      if (!Array.isArray(saved)) { fillDynRow(row, saved); return; }
+      // A draft from before people could be chosen from the tree
+      const [name, dob, ...rest] = saved, more = rest.find(x => typeof x === 'string'), adopted = rest.includes(true);
+      fillDynRow(row, { name, dob, status: more, adopted });
     }));
     ['s', 'p'].forEach(prefix => NameGuField.set(prefix, d.fields[prefix + 'NameGu'] || ''));
     selectedRelKey = d.relKey;
     buildRelPickers();
     if (session.currentPerson) describePersonForm();
+    if (selectedRelKey) describeSteps();
+    LivedIn.refresh();
+    TreePick.refresh();
+    showQuickSave();
     applySelfCopy();
     refreshSessionUI();
     hideOffer();
