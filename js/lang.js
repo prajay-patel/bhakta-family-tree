@@ -4,6 +4,7 @@
  * Mark up text with   data-en="…" data-gu="…"           (text)
  *                     data-en-ph="…" data-gu-ph="…"     (placeholder)
  *                     data-en-title="…" data-gu-title="…" (tooltip)
+ *                     data-en-label="…" data-gu-label="…" (drop-down group, or a name for screen readers)
  * The choice is remembered on this device, so it carries between pages.
  *
  *   SiteLang.init(buttonEl)      wire a toggle button (shows "ગુ / EN" / "EN / ગુ")
@@ -26,6 +27,9 @@ const SiteLang = (() => {
     });
     (root || document).querySelectorAll('[data-en-title]').forEach(el => {
       const v = el.getAttribute(`data-${lang}-title`); if (v != null) { el.setAttribute('title', v); el.setAttribute('aria-label', v); }
+    });
+    (root || document).querySelectorAll('[data-en-label]').forEach(el => {
+      const v = el.getAttribute(`data-${lang}-label`); if (v != null) el.setAttribute(el.tagName === 'OPTGROUP' ? 'label' : 'aria-label', v);
     });
     document.documentElement.lang = lang === 'gu' ? 'gu' : 'en';
     if (btn) {

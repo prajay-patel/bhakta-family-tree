@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/villagepicker.css"/>
   <style>
     /* ── Add page overrides ── */
     .node-card {
@@ -28,11 +29,11 @@
       color: var(--forest);
       margin-bottom: .25rem;
     }
-    .node-card-kicker { font-size: .72rem; color: var(--ink-soft); margin-bottom: .2rem; }
+    .node-card-kicker { font-size:.75rem; color: var(--ink-soft); margin-bottom: .2rem; }
     .node-card-meta { font-size: .8rem; color: var(--ink-soft); line-height: 1.6; }
     .node-card-badge {
       display: inline-block;
-      font-size: .7rem;
+      font-size:.75rem;
       font-weight: 600;
       letter-spacing: .05em;
       text-transform: uppercase;
@@ -50,33 +51,40 @@
       font-style: italic;
     }
     .section-intro strong { color: var(--ink); font-style: normal; }
-    .already-known {
+    /* What the tree already has (js/knownfields.js) */
+    .on-tree, .not-shown { display: block; font-size: .75rem; line-height: 1.45; margin-top: .1rem; color: var(--ink-soft); }
+    .not-yet { display: block; font-size: .75rem; line-height: 1.45; margin-top: .1rem; color: var(--rust); }
+    .on-tree { color: var(--forest); }
+    .on-tree.changed { color: var(--rust); }
+    .on-tree a, .on-tree button { font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+    .date-fieldset :is(.not-shown, .not-yet, .on-tree) { margin-top: .35rem; }
+    .known-person {
+      display: flex; align-items: center; justify-content: space-between; gap: .4rem .9rem; flex-wrap: wrap;
+      grid-column: 1/-1;
       background: color-mix(in srgb,var(--forest) 5%,transparent);
       border: 1px solid color-mix(in srgb,var(--forest) 15%,transparent);
       border-radius: var(--radius);
-      padding: .7rem .9rem;
-      margin-bottom: 1.2rem;
-      font-size: .8rem;
-      color: var(--ink-soft);
+      padding: .5rem .8rem;
     }
-    .already-known .ak-title {
-      font-size: .7rem;
-      font-weight: 600;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--forest);
-      margin-bottom: .4rem;
-    }
-    .ak-row { display: flex; gap: .5rem; margin-top: .2rem; }
-    .ak-label { color: var(--ink-soft); flex-shrink: 0; min-width: 80px; }
-    .ak-val { color: var(--ink); }
+    .rel-fieldset > .known-person { margin-bottom: .5rem; }
+    .known-person .kp-name { font-size: .9rem; font-weight: 500; color: var(--ink); }
+    .known-person .kp-facts { font-size: .78rem; color: var(--ink-soft); }
+    .known-person a { font-size: .78rem; color: var(--forest); }
+    .rel-fieldset [hidden] { display: none; }
+    .known-person .kp-actions { display: flex; align-items: center; gap: .9rem; }
+    .known-person button { font: inherit; font-size: .78rem; color: var(--rust); text-decoration: underline; background: none; border: 0; padding: .35rem 0; cursor: pointer; }
+    .known-person .kp-note { flex-basis: 100%; font-size: .78rem; line-height: 1.45; color: var(--rust); }
+    .known-person .kp-note:empty { display: none; }
+    .known-person.removing { background: color-mix(in srgb,var(--rust) 6%,transparent); border-color: color-mix(in srgb,var(--rust) 30%,transparent); }
+    .known-person.removing .kp-name { text-decoration: line-through; }
+    .dyn-row[data-removed] .dyn-more { display: none; }
     .submitter-section {
       border-top: 1px solid var(--parchment-d);
       margin-top: 1.4rem;
       padding-top: 1.2rem;
     }
     .section-divider {
-      font-size: .7rem;
+      font-size:.75rem;
       font-weight: 600;
       letter-spacing: .07em;
       text-transform: uppercase;
@@ -107,7 +115,7 @@
   <div class="header-inner">
     <div class="tree-glyph" aria-hidden="true">❧</div>
     <div class="header-text">
-      <h1>Bhakta Family Tree</h1>
+      <h1 data-en="Bhakta Family Tree" data-gu="ભક્ત કુટુંબ વૃક્ષ">Bhakta Family Tree</h1>
       <p class="header-sub" data-en="Add or update information about a family member" data-gu="કુટુંબના સભ્ય વિશે માહિતી ઉમેરો કે સુધારો">Add or update information about a family member</p>
     </div>
     <span data-theme-slot></span>
@@ -132,8 +140,16 @@
     </div>
   </div>
 
+  <!-- ── Looking up what the tree has ── -->
+  <div id="phase-loading" class="phase active">
+    <div class="submitting-inner">
+      <div class="spinner"></div>
+      <p data-en="Getting what's already on the tree…" data-gu="વૃક્ષ પરની માહિતી લાવી રહ્યા છીએ…">Getting what's already on the tree…</p>
+    </div>
+  </div>
+
   <!-- ── Main form ── -->
-  <div id="phase-form" class="phase active">
+  <div id="phase-form" class="phase" hidden>
 
     <!-- Node being updated -->
     <div class="node-card" id="nodeCard">
@@ -145,25 +161,31 @@
       </div>
     </div>
 
-    <p class="section-intro" id="formIntro">
-      Fill in whatever you know. Every field is optional.
-      Your submission will be <strong>merged with what's already known</strong> about this person.
-    </p>
+    <p class="section-intro" id="formIntro"></p>
 
-    <!-- What's already known -->
-    <div class="already-known" id="alreadyKnown" hidden>
-      <div class="ak-title" data-en="Known so far" data-gu="અત્યાર સુધી ખબર છે">Known so far</div>
-      <div id="akRows"></div>
-    </div>
+    <!-- Why fill in more, and where it goes. Keep "Who sees what" in step
+         with PRIVACY.md and with what the tree really publishes. -->
+    <aside class="privacy-promise">
+      <p class="pp-lead" data-en="The more you fill in, the more relatives can find each other, and the less of our history is lost. Dates, villages, maiden names, nicknames and stories all help. Skip anything you'd rather not share." data-gu="તમે જેટલું વધુ ભરશો, એટલા સ્વજનો એકબીજાને શોધી શકશે અને આપણો ઇતિહાસ ઓછો ખોવાશે. તારીખો, ગામ, પિયરનું નામ, ઉપનામ અને વાતો — બધું ઉપયોગી છે. જે ન જણાવવું હોય તે છોડી દો.">The more you fill in, the more relatives can find each other, and the less of our history is lost. Dates, villages, maiden names, nicknames and stories all help. Skip anything you'd rather not share.</p>
+      <p class="pp-promise" data-en="Your answers go to the family curator's private Google Sheet. They are never sold, never used for advertising, and never passed on to anyone else. This site has no ads and no tracking." data-gu="તમારા જવાબો કુટુંબના સંચાલકની ખાનગી Google Sheet માં જાય છે. તે ક્યારેય વેચાતા નથી, જાહેરાત માટે વપરાતા નથી, અને બીજા કોઈને અપાતા નથી. આ સાઇટ પર કોઈ જાહેરાત કે ટ્રેકિંગ નથી.">Your answers go to the family curator's private Google Sheet. They are never sold, never used for advertising, and never passed on to anyone else. This site has no ads and no tracking.</p>
+      <details class="pp-details">
+        <summary data-en="Who sees what" data-gu="કોણ શું જુએ છે">Who sees what</summary>
+        <ul>
+          <li><strong data-en="Anyone viewing the tree:" data-gu="વૃક્ષ જોનાર કોઈ પણ:">Anyone viewing the tree:</strong> <span data-en="names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, how people are related, and which marriages are previous ones." data-gu="નામ અને ઉપનામ, જન્મ અને મૃત્યુનું વર્ષ (પૂરી તારીખ ક્યારેય નહીં), ગામ, ગોત્ર, જે દેશમાં ગયા કે રહે છે તે, સંબંધો, અને કયાં લગ્ન પહેલાંનાં છે.">names and nickname, birth and death year (never the full date), village, gotra, the country someone moved to or lives in, how people are related, and which marriages are previous ones.</span></li>
+          <li><strong data-en="Family with the passphrase:" data-gu="પાસફ્રેઝ ધરાવતા કુટુંબીજનો:">Family with the passphrase:</strong> <span data-en="full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, who was adopted, and notes." data-gu="પૂરી તારીખો, જન્મસ્થળ, વચલું અને પિયરનું નામ, રહેઠાણનું શહેર, લગ્ન કેવી રીતે પૂરું થયું, કોણ દત્તક છે, અને નોંધ.">full dates, birthplace, middle and maiden names, the town someone lives in, how a marriage ended, who was adopted, and notes.</span></li>
+          <li><strong data-en="Only the curator:" data-gu="ફક્ત સંચાલક:">Only the curator:</strong> <span data-en="your own name and email." data-gu="તમારું પોતાનું નામ અને ઈ-મેઈલ.">your own name and email.</span></li>
+        </ul>
+        <p><span data-en="You can ask to see, correct or remove anything at any time." data-gu="તમે ક્યારેય પણ કંઈ પણ જોવા, સુધારવા કે કાઢી નાખવા કહી શકો છો.">You can ask to see, correct or remove anything at any time.</span>
+          <a href="PRIVACY.md" target="_blank" rel="noopener" data-en="Read the privacy notice" data-gu="ગોપનીયતા નોંધ વાંચો">Read the privacy notice</a></p>
+      </details>
+    </aside>
 
     <form id="addForm" novalidate>
 
       <!-- Hidden fields carrying node identity -->
       <input type="hidden" id="mergeTargetNodeId"/>
       <input type="hidden" id="mergeTargetName"/>
-      <input type="hidden" id="mergeRelKey"/>
       <input type="hidden" id="mergeRelBranch"/>
-      <input type="hidden" id="mergeRelGeneration"/>
 
       <!-- ── Name ── -->
       <div class="section-divider" data-who="name" data-en="Their name" data-gu="નામ">Their name</div>
@@ -174,8 +196,15 @@
           <span class="field-hint" data-en="Older generations: keep Bhai/Ben if it&#x27;s part of their legal name (e.g. Odhavbhai, Shantaben)" data-gu="જૂની પેઢી: કાયદેસર નામમાં ભાઈ/બેન હોય તો રાખો (દા.ત. ઓધવભાઈ, શાંતાબેન)">Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)</span>
         </div>
         <div class="field-group">
-          <label for="aAlias" data-en="Home / nickname" data-gu="ઘરનું નામ">Home / nickname</label>
-          <input type="text" id="aAlias" placeholder="e.g. Kantu, Bobby" autocomplete="off"/>
+          <label for="aAlias" data-en="Home name or nickname" data-gu="ઘરનું નામ">Home name or nickname</label>
+          <input type="text" id="aAlias" placeholder="e.g. Kantu, Bobby" data-en-ph="e.g. Kantu, Bobby" data-gu-ph="દા.ત. કાંતુ, બોબી" autocomplete="off"/>
+          <span class="field-hint" data-en="If this is the only name you know, that’s enough. Leave the first name empty." data-gu="ફક્ત આ નામ ખબર હોય તો પણ ચાલે. પહેલું નામ ખાલી રાખો.">If this is the only name you know, that’s enough. Leave the first name empty.</span>
+          <label for="aShowAs" class="show-as-label" data-en="Name to show on the tree" data-gu="વૃક્ષ પર બતાવવાનું નામ">Name to show on the tree</label>
+          <select id="aShowAs">
+            <option value="" data-en="Leave as it is" data-gu="જેમ છે તેમ રાખો">Leave as it is</option>
+            <option value="first name" data-en="First name" data-gu="પહેલું નામ">First name</option>
+            <option value="nickname" data-en="Home name or nickname" data-gu="ઘરનું નામ">Home name or nickname</option>
+          </select>
         </div>
       </div>
       <div class="field-row">
@@ -191,17 +220,17 @@
       <div id="aNameGuField"></div>
       <div class="field-row">
         <div class="field-group">
-          <label for="aMaiden" data-en="Maiden / birth name" data-gu="જન્મ અટક">Maiden / birth name</label>
-          <input type="text" id="aMaiden" placeholder="If different" autocomplete="off"/>
+          <label for="aMaiden" data-en="Maiden or birth name" data-gu="જન્મ અટક">Maiden or birth name</label>
+          <input type="text" id="aMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/>
         </div>
         <div class="field-group">
           <label for="aGender" data-en="Gender" data-gu="જાતિ">Gender</label>
           <select id="aGender">
-            <option value="">— unknown —</option>
+            <option value="" data-en="— unknown —" data-gu="— ખબર નથી —">— unknown —</option>
             <option value="female" data-en="Female" data-gu="સ્ત્રી">Female</option>
             <option value="male" data-en="Male" data-gu="પુરુષ">Male</option>
-            <option value="nonbinary">Non-binary</option>
-            <option value="other">Other</option>
+            <option value="nonbinary" data-en="Non-binary" data-gu="નોન-બાઇનરી">Non-binary</option>
+            <option value="other" data-en="Other" data-gu="અન્ય">Other</option>
           </select>
         </div>
       </div>
@@ -220,23 +249,28 @@
         </div>
         <div id="aDobFields">
           <div class="field-row triple">
-            <div class="field-group"><label data-en="Day" data-gu="દિ.">Day</label><input type="number" id="aDobDay" min="1" max="31" placeholder="DD"/></div>
-            <div class="field-group"><label data-en="Month" data-gu="મહિ.">Month</label>
+            <div class="field-group"><label for="aDobDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="aDobDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
+            <div class="field-group"><label for="aDobMonth" data-en="Month" data-gu="મહિ.">Month</label>
               <select id="aDobMonth"><option value="" data-en="Month" data-gu="મહિ.">Month</option>
-                <option value="01">January</option><option value="02">February</option>
-                <option value="03">March</option><option value="04">April</option>
-                <option value="05">May</option><option value="06">June</option>
-                <option value="07">July</option><option value="08">August</option>
-                <option value="09">September</option><option value="10">October</option>
-                <option value="11">November</option><option value="12">December</option>
+                <option value="01" data-en="January" data-gu="જાન્યુઆરી">January</option><option value="02" data-en="February" data-gu="ફેબ્રુઆરી">February</option>
+                <option value="03" data-en="March" data-gu="માર્ચ">March</option><option value="04" data-en="April" data-gu="એપ્રિલ">April</option>
+                <option value="05" data-en="May" data-gu="મે">May</option><option value="06" data-en="June" data-gu="જૂન">June</option>
+                <option value="07" data-en="July" data-gu="જુલાઈ">July</option><option value="08" data-en="August" data-gu="ઑગસ્ટ">August</option>
+                <option value="09" data-en="September" data-gu="સપ્ટેમ્બર">September</option><option value="10" data-en="October" data-gu="ઑક્ટોબર">October</option>
+                <option value="11" data-en="November" data-gu="નવેમ્બર">November</option><option value="12" data-en="December" data-gu="ડિસેમ્બર">December</option>
               </select>
             </div>
-            <div class="field-group"><label data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="aDobYear" min="1800" max="2025" placeholder="YYYY"/></div>
+            <div class="field-group"><label for="aDobYear" data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="aDobYear" min="1800" max="2026" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
           </div>
           <div class="field-row" style="margin-top:.5rem">
             <div class="field-group">
-              <label data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label>
-              <input type="text" id="aBirthPlace" placeholder="City, Country"/>
+              <label for="aBirthPlace" data-en="Place of birth" data-gu="જન્મ સ્થળ">Place of birth</label>
+              <input type="text" id="aBirthPlace" data-place placeholder="City, Country" data-en-ph="City, Country" data-gu-ph="શહેર, દેશ"/>
+            </div>
+            <div class="field-group" id="aApproxAgeGroup">
+              <label for="aApproxAge" data-en="Or approximate age" data-gu="આશરે ઉંમર">Or approximate age</label>
+              <input type="number" id="aApproxAge" min="0" max="130" placeholder="e.g. 72" data-en-ph="e.g. 72" data-gu-ph="દા.ત. ૭૨"/>
+              <span class="field-hint" data-en="Age today, or at death if they have died." data-gu="આજની ઉંમર, અથવા અવસાન થયું હોય તો તે સમયની ઉંમર.">Age today, or at death if they have died.</span>
             </div>
           </div>
         </div>
@@ -245,49 +279,28 @@
       <div class="places-block">
         <div class="field-row">
           <div class="field-group">
-            <label for="aVillageOrigin" data-en="Village / ancestral origin" data-gu="ગ્રામ / મૂળ">Village / ancestral origin</label>
-            <input type="text" id="aVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" autocomplete="off"/>
+            <label for="aVillageOrigin" data-en="Village of origin" data-gu="ગ્રામ / મૂળ">Village of origin</label>
+            <input type="text" id="aVillageOrigin" data-village placeholder="e.g. Chikhli, Bardoli…" data-en-ph="e.g. Chikhli, Bardoli…" data-gu-ph="દા.ત. ચીખલી, બારડોલી…" autocomplete="off"/>
             <span id="aVillageOrigin-hint" class="village-hint" hidden></span>
+            <span class="field-hint" data-en="Born outside India? Put the family’s village in Gujarat, or leave it blank if you’re not sure." data-gu="ભારત બહાર જન્મ? ગુજરાતનું કુટુંબનું મૂળ ગામ લખો, અથવા ખાતરી ન હોય તો ખાલી રાખો.">Born outside India? Put the family’s village in Gujarat, or leave it blank if you’re not sure.</span>
           </div>
           <div class="field-group">
-            <label for="aCountryEmigrated" data-en="Country emigrated to" data-gu="સ્થળાંતર દેશ">Country emigrated to</label>
-            <select id="aCountryEmigrated">
-              <option value="">— select —</option>
-              <optgroup label="Bhakta family countries">
-                <option value="India">India (stayed / returned)</option>
-                <option value="Kenya">Kenya</option>
-                <option value="Uganda">Uganda</option>
-                <option value="Tanzania">Tanzania</option>
-                <option value="Zambia">Zambia</option>
-                <option value="Malawi">Malawi</option>
-                <option value="Zimbabwe">Zimbabwe</option>
-                <option value="Mozambique">Mozambique</option>
-                <option value="South Africa">South Africa</option>
-                <option value="United Kingdom">United Kingdom</option>
-                <option value="United States">United States</option>
-                <option value="Canada">Canada</option>
-                <option value="Australia">Australia</option>
-                <option value="New Zealand">New Zealand</option>
-              </optgroup>
-              <optgroup label="Other">
-                <option value="Myanmar">Myanmar (Burma)</option>
-                <option value="Fiji">Fiji</option>
-                <option value="Trinidad and Tobago">Trinidad and Tobago</option>
-                <option value="Guyana">Guyana</option>
-                <option value="Panama">Panama</option>
-                <option value="Other">Other (add in notes)</option>
-              </optgroup>
+            <label for="aCountryEmigrated" data-en="First country they moved to" data-gu="પહેલો સ્થળાંતર દેશ">First country they moved to</label>
+            <select id="aCountryEmigrated" data-countries>
+              <option value="" data-en="— choose —" data-gu="— પસંદ કરો —">— choose —</option>
             </select>
+                <span id="aCountryEmigrated-hint" class="field-hint" data-en="The first country after leaving India, or after the country they were born in." data-gu="ભારત છોડ્યા પછીનો, અથવા જન્મના દેશ પછીનો, પહેલો દેશ.">The first country after leaving India, or after the country they were born in.</span>
+                <input type="hidden" id="aLivedIn" data-lived-in="aCountryEmigrated"/>
           </div>
         </div>
         <div class="field-row" style="margin-top:.5rem">
           <div class="field-group">
-            <label for="aCurrentLocation" data-en="Currently lives in" data-gu="હાલ ક્યાં રહે છે">Currently lives in</label>
-            <input type="text" id="aCurrentLocation" placeholder="City, Country — e.g. Leicester, UK" autocomplete="off"/>
+            <label for="aCurrentLocation" data-en="Where they live now" data-gu="હાલ ક્યાં રહે છે">Where they live now</label>
+            <input type="text" id="aCurrentLocation" data-place placeholder="City and country, e.g. Leicester, UK" data-en-ph="City and country, e.g. Leicester, UK" data-gu-ph="શહેર, દેશ — દા.ત. લેસ્ટર, યુકે" autocomplete="off"/>
           </div>
           <div class="field-group">
             <label for="aGotra" data-en="Gotra (if known)" data-gu="ગોત્ર (જો ખબર હોય)">Gotra (if known)</label>
-            <input type="text" id="aGotra" placeholder="Skip if unsure" autocomplete="off" list="gotra-list-add"/>
+            <input type="text" id="aGotra" placeholder="Skip if unsure" data-en-ph="Skip if unsure" data-gu-ph="ખબર ન હોય તો ખાલી રાખો" autocomplete="off" list="gotra-list-add"/>
             <datalist id="gotra-list-add">
               <option value="Kashyap"/><option value="Vasishtha"/><option value="Bharadwaj"/>
               <option value="Atri"/><option value="Vishwamitra"/><option value="Jamadagni"/>
@@ -295,7 +308,7 @@
               <option value="Kaundinya"/><option value="Shrivatsa"/><option value="Sandilya"/>
               <option value="Mudgala"/><option value="Shandilya"/><option value="Kapila"/>
             </datalist>
-            <span class="field-hint" data-en="Optional — their village matters more" data-gu="વૈકલ્પિક — ગામ વધુ મહત્વનું છે">Optional — their village matters more</span>
+            <span class="field-hint" data-en="Optional. The village matters more." data-gu="વૈકલ્પિક — ગામ વધુ મહત્વનું છે">Optional. The village matters more.</span>
           </div>
         </div>
       </div>
@@ -305,79 +318,95 @@
         <div class="unknown-row">
           <label class="unknown-check">
             <input type="checkbox" id="aDodUnknown" onchange="document.getElementById('aDodFields').hidden=this.checked"/>
-            <span data-en="Deceased but date unknown" data-gu="અવસાન, તારીખ અજ્ઞાત">Deceased but date unknown</span>
+            <span data-en="They have died, but the date isn’t known" data-gu="અવસાન, તારીખ અજ્ઞાત">They have died, but the date isn’t known</span>
           </label>
         </div>
         <div id="aDodFields">
           <div class="field-row triple">
-            <div class="field-group"><label data-en="Day" data-gu="દિ.">Day</label><input type="number" id="aDodDay" min="1" max="31" placeholder="DD"/></div>
-            <div class="field-group"><label data-en="Month" data-gu="મહિ.">Month</label>
+            <div class="field-group"><label for="aDodDay" data-en="Day" data-gu="દિ.">Day</label><input type="number" id="aDodDay" min="1" max="31" placeholder="DD" data-en-ph="DD" data-gu-ph="દિ."/></div>
+            <div class="field-group"><label for="aDodMonth" data-en="Month" data-gu="મહિ.">Month</label>
               <select id="aDodMonth"><option value="" data-en="Month" data-gu="મહિ.">Month</option>
-                <option value="01">January</option><option value="02">February</option>
-                <option value="03">March</option><option value="04">April</option>
-                <option value="05">May</option><option value="06">June</option>
-                <option value="07">July</option><option value="08">August</option>
-                <option value="09">September</option><option value="10">October</option>
-                <option value="11">November</option><option value="12">December</option>
+                <option value="01" data-en="January" data-gu="જાન્યુઆરી">January</option><option value="02" data-en="February" data-gu="ફેબ્રુઆરી">February</option>
+                <option value="03" data-en="March" data-gu="માર્ચ">March</option><option value="04" data-en="April" data-gu="એપ્રિલ">April</option>
+                <option value="05" data-en="May" data-gu="મે">May</option><option value="06" data-en="June" data-gu="જૂન">June</option>
+                <option value="07" data-en="July" data-gu="જુલાઈ">July</option><option value="08" data-en="August" data-gu="ઑગસ્ટ">August</option>
+                <option value="09" data-en="September" data-gu="સપ્ટેમ્બર">September</option><option value="10" data-en="October" data-gu="ઑક્ટોબર">October</option>
+                <option value="11" data-en="November" data-gu="નવેમ્બર">November</option><option value="12" data-en="December" data-gu="ડિસેમ્બર">December</option>
               </select>
             </div>
-            <div class="field-group"><label data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="aDodYear" min="1800" max="2025" placeholder="YYYY"/></div>
+            <div class="field-group"><label for="aDodYear" data-en="Year" data-gu="વર્ષ">Year</label><input type="number" id="aDodYear" min="1800" max="2026" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
           </div>
         </div>
       </fieldset>
 
       <!-- ── Parents ── -->
       <div class="section-divider" data-who="parents">Their parents</div>
-      <fieldset class="rel-fieldset">
+      <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
+      <p class="field-hint" id="familyHint" style="margin:-.2rem 0 .7rem" hidden><span data-en="People already on the tree are listed here. To add or correct their details, open their own form." data-gu="વૃક્ષ પર પહેલેથી હોય તે લોકો અહીં બતાવ્યા છે. તેમની વિગત ઉમેરવા કે સુધારવા તેમનું પોતાનું ફોર્મ ખોલો."></span> <span id="removeHint" data-en="If someone is linked by mistake, choose Remove beside their name. The curator checks it before anything changes." data-gu="કોઈ ભૂલથી જોડાયું હોય તો તેમના નામની બાજુમાં “કાઢી નાખો” પસંદ કરો. કંઈ બદલાય તે પહેલાં સંચાલક તપાસશે."></span></p>
+      <fieldset class="rel-fieldset" id="parentPart" hidden>
+        <legend data-en="Parent" data-gu="માતા કે પિતા">Parent</legend>
+      </fieldset>
+      <fieldset class="rel-fieldset" id="fatherPart">
         <legend data-en="Father" data-gu="પિતા">Father</legend>
         <div class="field-row">
-          <div class="field-group"><label data-en="First name" data-gu="નામ">First name</label><input type="text" id="aFatherFirst" autocomplete="off"/></div>
-          <div class="field-group"><label data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="aFatherLast" autocomplete="off"/></div>
+          <div class="field-group"><label for="aFatherFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="aFatherFirst" autocomplete="off"/></div>
+          <div class="field-group"><label for="aFatherLast" data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="aFatherLast" autocomplete="off"/></div>
         </div>
         <div class="field-row">
-          <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aFatherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
-          <div class="field-group"><label for="aFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="aFatherVillage" data-village placeholder="e.g. Chikhli"/></div>
+          <div class="field-group"><label for="aFatherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aFatherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
+          <div class="field-group"><label for="aFatherVillage" data-en="Village of origin" data-gu="મૂળ ગામ">Village of origin</label><input type="text" id="aFatherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
         </div>
+        <div data-adopted-by="aFatherAdopted"></div>
       </fieldset>
-      <fieldset class="rel-fieldset">
+      <fieldset class="rel-fieldset" id="motherPart">
         <legend data-en="Mother" data-gu="માતા">Mother</legend>
         <div class="field-row">
-          <div class="field-group"><label data-en="First name" data-gu="નામ">First name</label><input type="text" id="aMotherFirst" autocomplete="off"/></div>
-          <div class="field-group"><label data-en="Last name (married)" data-gu="અટક (લગ્ન પછી)">Last name (married)</label><input type="text" id="aMotherLast" autocomplete="off"/></div>
+          <div class="field-group"><label for="aMotherFirst" data-en="First name" data-gu="નામ">First name</label><input type="text" id="aMotherFirst" autocomplete="off"/></div>
+          <div class="field-group"><label for="aMotherLast" data-en="Last name (married)" data-gu="અટક (લગ્ન પછી)">Last name (married)</label><input type="text" id="aMotherLast" autocomplete="off"/></div>
         </div>
         <div class="field-row">
-          <div class="field-group"><label data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="aMotherMaiden" autocomplete="off"/></div>
-          <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aMotherDOB" min="1800" max="2010" placeholder="YYYY"/></div>
+          <div class="field-group"><label for="aMotherMaiden" data-en="Maiden name" data-gu="જન્મ અટક">Maiden name</label><input type="text" id="aMotherMaiden" autocomplete="off"/></div>
+          <div class="field-group"><label for="aMotherDOB" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label><input type="number" id="aMotherDOB" min="1800" max="2010" placeholder="YYYY" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
         </div>
         <div class="field-row">
-          <div class="field-group"><label for="aMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="aMotherVillage" data-village placeholder="e.g. Chikhli"/></div>
+          <div class="field-group"><label for="aMotherVillage" data-en="Village of origin (her parents' village)" data-gu="મૂળ ગામ (પિયરનું ગામ)">Village of origin (her parents' village)</label><input type="text" id="aMotherVillage" data-village placeholder="e.g. Chikhli" data-en-ph="e.g. Chikhli" data-gu-ph="દા.ત. ચીખલી"/></div>
         </div>
+        <div data-adopted-by="aMotherAdopted"></div>
+      </fieldset>
+
+      <fieldset class="rel-fieldset" id="siblingPart">
+        <legend data-en="Brothers and sisters" data-gu="ભાઈ-બહેન">Brothers and sisters</legend>
+        <div id="siblingCards"></div>
+        <p class="field-hint" id="siblingHint" style="margin:0 0 .5rem" hidden data-en="To remove one, open their form and remove the parent there." data-gu="કોઈને કાઢવા, તેમનું ફોર્મ ખોલીને ત્યાં માતા કે પિતા કાઢો."></p>
+        <div id="addSiblingList"></div>
+        <button type="button" class="btn-add-rel" onclick="addDynRow('addSiblingList','addSibling','addSiblingName','addSiblingDOB')">+ <span data-en="Add brother or sister" data-gu="ભાઈ કે બહેન ઉમેરો">Add brother or sister</span></button>
       </fieldset>
 
       <!-- ── Spouse & children ── -->
-      <div class="section-divider" data-who="family">Their spouse(s) &amp; children</div>
+      <div class="section-divider" data-who="family">Their husband or wife, and children</div>
       <fieldset class="rel-fieldset">
-        <legend data-en="Spouse(s) / partner(s)" data-gu="જીવનસાથી">Spouse(s) / partner(s)</legend>
+        <legend data-en="Husband, wife or partner" data-gu="જીવનસાથી">Husband, wife or partner</legend>
         <div id="addSpouseList"></div>
-        <button type="button" class="btn-add-rel" onclick="addDynRow('addSpouseList','addSpouse','Spouse name','addSpouseName','addSpouseDOB')">+ <span data-en="Add spouse" data-gu="ઉમેરો">Add spouse</span></button>
+        <button type="button" class="btn-add-rel" onclick="addDynRow('addSpouseList','addSpouse','addSpouseName','addSpouseDOB')">+ <span data-en="Add husband, wife or partner" data-gu="ઉમેરો">Add husband, wife or partner</span></button>
       </fieldset>
       <fieldset class="rel-fieldset">
         <legend data-en="Children" data-gu="બાળકો">Children</legend>
+        <p class="field-hint" id="adoptedHint" style="margin:0 0 .5rem" hidden data-en="Whether someone was adopted isn’t shown here for privacy. It may already be recorded." data-gu="કોઈ દત્તક છે કે નહીં તે ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય."></p>
         <div id="addChildList"></div>
-        <button type="button" class="btn-add-rel" onclick="addDynRow('addChildList','addChild','Child\'s name','addChildName','addChildDOB')">+ <span data-en="Add child" data-gu="ઉમેરો">Add child</span></button>
+        <button type="button" class="btn-add-rel" onclick="addDynRow('addChildList','addChild','addChildName','addChildDOB')">+ <span data-en="Add child" data-gu="ઉમેરો">Add child</span></button>
       </fieldset>
 
       <!-- ── Notes ── -->
       <div class="section-divider" data-en="Notes" data-gu="નોંધ">Notes</div>
       <div class="field-group">
-        <label for="aNotes" id="aNotesLabel">Anything else about them — stories, occupation, nicknames…</label>
-        <textarea id="aNotes" rows="3" placeholder="Anything you know that might help…"></textarea>
+        <label for="aNotes" id="aNotesLabel">Anything else about them: work, stories, memories</label>
+        <textarea id="aNotes" rows="3" placeholder="Anything you know that might help…" data-en-ph="Anything you know that might help…" data-gu-ph="મદદરૂપ થાય તેવું કંઈ પણ…"></textarea>
       </div>
 
       <!-- ── Submitter ── -->
       <div class="submitter-section">
-        <div class="section-divider" style="margin-top:0" data-en="About you — the person submitting this" data-gu="તમારા વિશે — જે આ મોકલે છે">About you — the person submitting this</div>
-        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Optional. Your own name and email, so we can follow up if needed. They aren't added to the tree. Leave both blank to send this anonymously.</p>
+        <div class="section-divider" style="margin-top:0" data-en="About you, the person sending this" data-gu="તમારા વિશે — જે આ મોકલે છે">About you, the person sending this</div>
+        <p class="section-intro" style="margin-top:-.4rem" id="submitterIntro">Optional. This is your own name and email, so that we can ask if something is unclear. They aren't added to the tree. An update without a name is checked by hand before it's used.</p>
         <div class="field-row">
           <div class="field-group">
             <label for="aSubmitterName"><span data-en="Your name" data-gu="તમારું નામ">Your name</span> <span class="hint-label" data-en="(optional)" data-gu="(વૈકલ્પિક)">(optional)</span></label>
@@ -412,7 +441,7 @@
     <div class="success-panel">
       <div class="success-glyph">✦</div>
       <h2 data-en="Update submitted" data-gu="સુધારો મોકલ્યો">Update submitted</h2>
-      <p id="successMsg">Your information will be merged into the tree on the next sync.</p>
+      <p id="successMsg">These changes will be applied after the next update.</p>
       <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
         <a class="btn-primary" href="viewer.html" data-en="Back to tree" data-gu="વૃક્ષ પર પાછા">Back to tree</a>
         <a class="btn-secondary" href="viewer.html" data-en="Update someone else" data-gu="બીજા કોઈની માહિતી સુધારો">Update someone else</a>
@@ -425,32 +454,43 @@
 
 <footer class="site-footer">
   <p>
-    <a href="history.html" target="_blank" rel="noopener">Our history</a> ·
-    <a href="PRIVACY.md" target="_blank" rel="noopener">Privacy notice</a> ·
-    <a href="mailto:bhakta.family.tree@gmail.com">Contact curator</a>
+    <a href="history.html" target="_blank" rel="noopener" data-en="Our history" data-gu="આપણો ઇતિહાસ">Our history</a> ·
+    <a href="whats-new.html" target="_blank" rel="noopener" data-en="What's new" data-gu="નવું શું છે">What's new</a> ·
+    <a href="PRIVACY.md" target="_blank" rel="noopener" data-en="Privacy notice" data-gu="ગોપનીયતા">Privacy notice</a> ·
+    <a href="mailto:bhakta.family.tree@gmail.com" data-en="Contact curator" data-gu="સંચાલકનો સંપર્ક">Contact curator</a>
   </p>
 </footer>
 
 <script src="js/kinterms.js"></script>
 <script src="js/relations.js"></script>
+<script src="js/fieldhints.js"></script>
 <script src="js/villages.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/translit.js"></script>
 <script src="js/namefield.js"></script>
+<script src="js/names.js"></script>
+<script src="js/treedata.js"></script>
+<script src="js/kinship.js"></script>
+<script src="js/treepick.js"></script>
+<script src="js/places.js"></script>
+<script src="js/placefind.js"></script>
+<script src="js/placecheck.js"></script>
+<script src="js/countries.js"></script>
+<script src="js/livedin.js"></script>
+<script src="js/knownfields.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/cropper.js"></script>
 <script src="js/photo.js"></script>
 <script>
 // ── Parse URL params ──────────────────────────────────────────
+// The link says who it is about; what the tree has about them is looked up.
+// Birth year and village are only in older links and the review tool's.
 const params = new URLSearchParams(window.location.search);
 const NODE_ID   = params.get('node')   || '';
-const NODE_NAME = params.get('name')   || '';   // full name, to match the update to the person
+const NODE_NAME = params.get('name')   || '';   // first name and surname, to pre-fill the form
 const NODE_SHOW = params.get('show')   || NODE_NAME;   // the name to show: home name, no middle name
 const NODE_DOB  = params.get('dob')    || '';
 const NODE_VILLAGE = params.get('village') || '';
-const NODE_BRANCH  = params.get('branch')  || '';
-const NODE_REL     = params.get('rel')     || '';
-const NODE_GEN     = params.get('gen')     || '';
 const IS_STUB   = params.get('stub')   === '1';
 const UNNAMED   = params.get('unnamed') === '1';   // NODE_SHOW then says who they are to someone
 
@@ -463,18 +503,12 @@ function showPhase(id) {
 }
 
 // ── Init ──────────────────────────────────────────────────────
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   // Set hidden fields
   document.getElementById('mergeTargetNodeId').value   = NODE_ID;
   document.getElementById('mergeTargetName').value     = NODE_NAME;
-  document.getElementById('mergeRelKey').value         = NODE_REL;
-  document.getElementById('mergeRelBranch').value      = NODE_BRANCH;
-  document.getElementById('mergeRelGeneration').value  = NODE_GEN;
 
   SiteLang.init(document.getElementById('langToggle'));
-  // Year fields: allow up to this year (they were capped at 2025)
-  const THIS_YEAR = String(new Date().getFullYear());
-  document.querySelectorAll('input[type=number][max="2025"]').forEach(el => { el.max = THIS_YEAR; });
 
   // A place in the family nobody has named yet (“Asha's mother”)
   if (UNNAMED) document.getElementById('mergeTargetName').value = '';
@@ -486,30 +520,14 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('nodeName').textContent = NODE_SHOW;
   const badge = document.getElementById('nodeBadge');
   if (IS_STUB) {
-    L(badge, 'Needs details — only the name is known', 'વિગત બાકી — ફક્ત નામ ખબર છે');
+    L(badge, 'Needs details', 'વિગત બાકી');
     badge.className = 'node-card-badge badge-stub';
   } else {
     L(badge, 'Already in the tree', 'વૃક્ષમાં પહેલેથી');
     badge.className = 'node-card-badge badge-confirmed';
   }
 
-  // What's already known, shown once (the card used to repeat it). Branch is
-  // left out: paternal/maternal was relative to whoever first submitted them.
-  const akRows = [];
-  if (NODE_DOB)     akRows.push([['Born', 'જન્મ'], NODE_DOB]);
-  if (NODE_VILLAGE) akRows.push([['Village', 'ગામ'], NODE_VILLAGE]);
-  if (akRows.length) {
-    const container = document.getElementById('akRows');
-    akRows.forEach(([[en, gu], val]) => {
-      const row = document.createElement('div');
-      row.className = 'ak-row';
-      const l = document.createElement('span'); l.className = 'ak-label'; L(l, en, gu);
-      const v = document.createElement('span'); v.className = 'ak-val'; v.textContent = val;
-      row.append(l, v);
-      container.appendChild(row);
-    });
-    document.getElementById('alreadyKnown').hidden = false;
-  }
+  const known = await KnownFields.load(NODE_ID);
 
   // Name the person in every section heading so it's clear the fields are
   // about them, not about the submitter.
@@ -517,38 +535,42 @@ window.addEventListener('DOMContentLoaded', () => {
   const pos = /s$/i.test(who) ? `${who}'` : `${who}'s`;
   const whoGu = (typeof Translit !== 'undefined' && who !== 'them') ? Translit.toGu(who) : who;   // name in Gujarati script for the Gujarati text
   const heads = { name: [`${pos} name`, `${whoGu} નું નામ`], dates: [`${pos} dates & places`, `${whoGu} ની તારીખ અને સ્થળ`],
-                  parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} spouse(s) & children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
+                  parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} husband or wife, and children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
   document.querySelectorAll('.section-divider[data-who]').forEach(el => L(el, ...heads[el.dataset.who]));
-  L('aNotesLabel', `Anything else about ${who} — stories, occupation, nicknames…`, `${whoGu} વિશે બીજું કંઈ — વાતો, વ્યવસાય, ઉપનામ…`);
-  L('submitterIntro', `Optional. Your own name and email — not ${pos} — so we can follow up if needed. They aren't added to the tree. Leave both blank to send this anonymously.`,
-                      `વૈકલ્પિક. તમારું પોતાનું નામ અને ઈ-મેઈલ — ${whoGu} નું નહીં — જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી. નામ વગર મોકલવું હોય તો બંને ખાલી રાખો.`);
+  L('aNotesLabel', `Anything else about ${who}: work, stories, memories`, `${whoGu} વિશે બીજું કંઈ: વ્યવસાય, વાતો, યાદો`);
+  L('submitterIntro', `Optional. This is your own name and email, not ${pos}, so that we can ask if something is unclear. They aren't added to the tree. An update without a name is checked by hand before it's used.`,
+                      `વૈકલ્પિક. તમારું પોતાનું નામ અને ઈ-મેઈલ, ${whoGu} નું નહીં, જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી. નામ વગરનો સુધારો વાપરતા પહેલાં તપાસવામાં આવે છે.`);
 
   // Intro text
-  L('formIntro', IS_STUB
-    ? `A relative mentioned ${who} while adding someone else, so only the name is known. Fill in whatever you know — every field is optional.`
-    : `Fill in only what you want to add or correct for ${who}. Blank fields won't overwrite what's already in the tree.`,
-    IS_STUB
-    ? `કોઈ સ્વજને બીજાને ઉમેરતી વખતે ${whoGu} નો ઉલ્લેખ કર્યો, તેથી ફક્ત નામ ખબર છે. જે ખ્યાલ હોય તે ભરો — બધું વૈકલ્પિક છે.`
-    : `${whoGu} વિશે જે ઉમેરવું કે સુધારવું હોય તે જ ભરો. ખાલી ખાનાં વૃક્ષની હાલની માહિતી બદલશે નહીં.`);
-
-  // Pre-fill name from URL
-  if (NODE_NAME && !UNNAMED) {
-    const parts = NODE_NAME.trim().split(' ');
-    if (parts.length >= 2) {
-      document.getElementById('aFirst').value = parts[0];
-      document.getElementById('aLast').value  = parts[parts.length - 1];
-      if (parts.length === 3) document.getElementById('aMiddle').value = parts[1];
-    } else {
-      document.getElementById('aFirst').value = NODE_NAME;
-    }
-  }
+  if (!known) L('formIntro',
+    `We couldn't look up what the tree already has about ${who}, so some of it may be recorded already. Fill in whatever you know. Sending something twice does no harm.`,
+    `${whoGu} વિશે વૃક્ષ પર શું છે તે જોઈ શકાયું નહીં, તેથી અમુક માહિતી પહેલેથી નોંધાયેલી હોઈ શકે. જે ખબર હોય તે ભરો. બે વાર મોકલવાથી વાંધો નથી.`);
+  else if (IS_STUB) L('formIntro',
+    `A relative mentioned ${who} while adding someone else, so not much is known yet. What the tree has is filled in below. Add whatever you know. Every field is optional.`,
+    `કોઈ સ્વજને બીજાને ઉમેરતી વખતે ${whoGu} નો ઉલ્લેખ કર્યો, તેથી હજુ બહુ ઓછું ખબર છે. વૃક્ષ પર જે છે તે નીચે ભરેલું છે. જે ખબર હોય તે ઉમેરો. બધું વૈકલ્પિક છે.`);
+  else L('formIntro',
+    `What the tree already shows about ${who} is filled in below. Add what's missing and correct what's wrong. Only what you add or change is sent.`,
+    `${whoGu} વિશે વૃક્ષ પર જે દેખાય છે તે નીચે ભરેલું છે. જે ખૂટતું હોય તે ઉમેરો અને ખોટું હોય તે સુધારો. તમે જે ઉમેરો કે બદલો તે જ મોકલાય છે.`);
 
   // Village pickers (every input[data-village]); js/villages.js also does
   // this on load, so this only matters if that ran before the form existed.
   if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   PhotoField.attach('aPhotoField', 'a');
   NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
+  for (const [who, g] of [['aFather', 'm'], ['aMother', 'f']]) TreePick.attachPart(who, g).without = () => window.notRelatives ? window.notRelatives() : [NODE_ID];
+  if (known) {
+    document.getElementById('mergeRelBranch').value = known.node.relation_branch || '';
+    KnownFields.fill(known);
+  } else {
+    const parts = UNNAMED ? [] : NODE_NAME.trim().split(' ');
+    document.getElementById('aFirst').value = parts[0] || '';
+    if (parts.length > 1) document.getElementById('aLast').value = parts[parts.length - 1];
+    if (parts.length === 3) document.getElementById('aMiddle').value = parts[1];
+    document.getElementById('aDobYear').value = NODE_DOB;
+    document.getElementById('aVillageOrigin').value = NODE_VILLAGE;
+  }
   SiteLang.apply();
+  showPhase('phase-form');
 });
 
 // Set text in both languages so the EN/ગુ switch keeps working on JS-built copy
@@ -561,60 +583,46 @@ function L(elOrId, en, gu) {
 
 // ── Dynamic rows ──────────────────────────────────────────────
 let dynCounters = {};
-function addDynRow(listId, prefix, placeholder, nameField, dobField) {
+function addDynRow(listId, prefix, nameField, dobField) {
   dynCounters[prefix] = (dynCounters[prefix] || 0) + 1;
-  const rowId = `${prefix}-${dynCounters[prefix]}`;
-  const row = document.createElement('div');
-  row.className = 'dyn-row'; row.id = rowId;
-  row.innerHTML = `
-    <div class="field-group"><label>Full name</label>
-      <input type="text" name="${nameField}[]" placeholder="${placeholder}"/></div>
-    <div class="field-group"><label data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label>
-      <input type="number" name="${dobField}[]" min="1800" max="${new Date().getFullYear()}" placeholder="YYYY"/></div>
-    <button type="button" class="btn-remove-rel"
-      onclick="document.getElementById('${rowId}').remove()" aria-label="Remove">✕</button>`;
-  document.getElementById(listId).appendChild(row);
+  appendDynRow(listId, `${prefix}-${dynCounters[prefix]}`, nameField, dobField);
 }
 
 // ── Collect & submit ──────────────────────────────────────────
 function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 
-function buildDate(day, month, year) {
-  if (!year) return '';
-  if (month && day) return `${String(day).padStart(2,'0')}/${month}/${year}`;
-  if (month) return `${month}/${year}`;
-  return year;
-}
-
-function collectSpouses() {
-  return Array.from(document.querySelectorAll('[name="addSpouseName[]"]'))
-    .map((el, i) => ({ name: el.value.trim()||null, dob: document.querySelectorAll('[name="addSpouseDOB[]"]')[i]?.value.trim()||null }))
-    .filter(s => s.name || s.dob);
-}
-
-function collectChildren() {
-  return Array.from(document.querySelectorAll('[name="addChildName[]"]'))
-    .map((el, i) => ({ name: el.value.trim()||null, dob: document.querySelectorAll('[name="addChildDOB[]"]')[i]?.value.trim()||null }))
-    .filter(c => c.name || c.dob);
+// People already on the tree are sent again only with something new about them
+const isNews = row => {
+  const choice = row.querySelector('select').value;
+  if (row.hasAttribute('data-removed')) return false;
+  return !row.dataset.known || isAdopted(row) || !!choice && choice !== row.dataset.before;
+};
+function collectFamily() {
+  const children = collectDynRows('addChildList', isNews), others = children.map(c => c.parent);
+  return { children, spouses: collectDynRows('addSpouseList', row => isNews(row) || !row.hasAttribute('data-removed') && others.includes(row.querySelector('input').value.trim())) };
 }
 
 // Warn before leaving with something typed but not sent
 let unsent = false;
-document.getElementById('addForm').addEventListener('input', () => { unsent = true; });
+document.getElementById('addForm').addEventListener('input', () => { unsent = true; document.getElementById('sendError').hidden = true; });
 window.addEventListener('beforeunload', e => { if (unsent) e.preventDefault(); });
 
 let sending = null;   // one update keeps its time, so trying again can't add it twice
 async function submitUpdate() {
   // Name and email are optional: both blank sends the update anonymously
   const submitterName = v('aSubmitterName') || null;
+  if (!checkFields('addForm')) return;
   if (PhotoField.check('a')) { document.getElementById('aPhotoField').scrollIntoView({ block: 'center' }); return; }
 
-  showPhase('phase-submitting');
-
-  const dob = document.getElementById('aDobUnknown').checked
-    ? null : buildDate(v('aDobDay'), v('aDobMonth'), v('aDobYear')) || null;
-  const dod = document.getElementById('aDodUnknown').checked
-    ? null : buildDate(v('aDodDay'), v('aDodMonth'), v('aDodYear')) || null;
+  const fresh = KnownFields.news;
+  const ticked = id => { const box = document.getElementById(id); return box.checked && !box.dataset.known; };
+  // A date is sent whole when any part of it is new
+  const date = (box, prefix) => {
+    if (document.getElementById(box).checked) return null;
+    const typed = buildDate(v(prefix + 'Day'), v(prefix + 'Month'), v(prefix + 'Year'));
+    return typed && typed !== KnownFields.value(prefix + 'Year') ? typed : null;
+  };
+  const dob = date('aDobUnknown', 'aDob'), dod = date('aDodUnknown', 'aDod');
 
   const data = {
     // Merge target — tells collate.py to merge directly
@@ -623,47 +631,52 @@ async function submitUpdate() {
     is_node_update:       true,
 
     // Identity
-    firstName:    v('aFirst')   || null,
-    alias:        v('aAlias')   || null,
-    middleName:   v('aMiddle')  || null,
-    lastName:     v('aLast')    || null,
-    maidenName:   v('aMaiden')  || null,
-    gotra:        v('aGotra')   || null,
-    nameGu:       NameGuField.get('a'),
-    gender:       v('aGender')  || null,
+    // The name goes with every update, so that it can be read on its own
+    firstName:    v('aFirst')   || KnownFields.value('aFirst') || null,
+    alias:        fresh('aAlias'),
+    showAs:       fresh('aShowAs'),   // 'nickname' or 'first name'
+    middleName:   fresh('aMiddle'),
+    lastName:     v('aLast')    || KnownFields.value('aLast') || null,
+    maidenName:   fresh('aMaiden'),
+    gotra:        fresh('aGotra'),
+    nameGu:       NameGuField.get('a') && fresh('aNameGu'),
+    gender:       fresh('aGender'),
 
-    // Relationship context (from URL)
-    relationKey:        document.getElementById('mergeRelKey').value || null,
-    relationBranch:     document.getElementById('mergeRelBranch').value || null,
-    relationGeneration: document.getElementById('mergeRelGeneration').value
-                          ? Number(document.getElementById('mergeRelGeneration').value) : null,
+    relationBranch: document.getElementById('mergeRelBranch').value || null,
 
     // Dates & places
-    dob, dobUnknown: document.getElementById('aDobUnknown').checked,
-    birthPlace:   v('aBirthPlace')       || null,
-    villageOrigin: v('aVillageOrigin')   || null,
-    countryEmigrated: v('aCountryEmigrated') || null,
-    currentLocation: v('aCurrentLocation') || null,
+    dob, dobUnknown: ticked('aDobUnknown'),
+    approxAge:    fresh('aApproxAge'),
+    birthPlace:   fresh('aBirthPlace'),
+    villageOrigin: fresh('aVillageOrigin'),
+    countryEmigrated: fresh('aCountryEmigrated'),
+    livedIn: LivedIn.get('aLivedIn'),
+    currentLocation: fresh('aCurrentLocation'),
     photo:        PhotoField.get('a'),
-    dod, dodUnknown: document.getElementById('aDodUnknown').checked,
+    dod, dodUnknown: ticked('aDodUnknown'),
 
     // Parents
     father: {
+      ...TreePick.read(v('aFatherPick')),   // id: chosen from the tree. not: a new person
       firstName: v('aFatherFirst') || null,
       lastName:  v('aFatherLast')  || null,
       dob:       v('aFatherDOB')   || null,
       village:   v('aFatherVillage') || null,
+      adopted:   document.getElementById('aFatherAdopted').checked || null,
     },
     mother: {
+      ...TreePick.read(v('aMotherPick')),
       firstName:  v('aMotherFirst')  || null,
       lastName:   v('aMotherLast')   || null,
       maidenName: v('aMotherMaiden') || null,
       dob:        v('aMotherDOB')    || null,
       village:    v('aMotherVillage') || null,
+      adopted:    document.getElementById('aMotherAdopted').checked || null,
     },
 
-    spouses:  collectSpouses(),
-    children: collectChildren(),
+    ...collectFamily(),
+    siblings: collectDynRows('addSiblingList'),
+    removed:  KnownFields.removed(),   // links that are wrong; they wait for the curator
     notes:    v('aNotes') || null,
 
     // Submitter
@@ -677,6 +690,26 @@ async function submitUpdate() {
     anchorLastName:  document.getElementById('mergeTargetName').value.split(' ').slice(-1)[0] || '',
   };
 
+  // Nothing to send: everything on the form is on the tree already
+  const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender,
+                 dob, data.dobUnknown, data.approxAge, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.livedIn, data.currentLocation, dod, data.dodUnknown, data.photo,
+                 ...Object.values({ ...data.father, not: null }), ...Object.values({ ...data.mother, not: null }), data.spouses.length, data.children.length, data.siblings.length, data.removed.length, data.notes];
+  if (!about.some(Boolean)) {
+    L('sendError', 'Everything here is on the tree already. Add or change something first, then press “Submit update”.',
+      'અહીં બધું વૃક્ષ પર પહેલેથી છે. પહેલાં કંઈક ઉમેરો કે બદલો, પછી “સુધારો મોકલો” દબાવો.');
+    document.getElementById('sendError').hidden = false;
+    return;
+  }
+  // Someone nobody has named yet can only be added with a name
+  if (UNNAMED && !data.firstName && !data.alias) {
+    L('sendError', 'Add their first name too. We can’t put these details on the tree without it.',
+      'તેમનું નામ પણ ઉમેરો. નામ વગર આ વિગતો વૃક્ષ પર મૂકી શકાતી નથી.');
+    document.getElementById('sendError').hidden = false;
+    document.getElementById('aFirst').focus();
+    return;
+  }
+  showPhase('phase-submitting');
+
   const typed = JSON.stringify(data);
   if (!sending || sending.typed !== typed) sending = { typed, at: new Date().toISOString() };
   data.submittedAt = sending.at;
@@ -685,9 +718,12 @@ async function submitUpdate() {
   try {
     await submitToSheets(data);
     unsent = false;
-    document.getElementById('successMsg').textContent = SiteLang.t(
-      `Thank you — your update for ${data.merge_target_name || 'this person'} was received. It will appear on the tree after the curator's next update.`,
-      `આભાર — ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. ક્યુરેટરના આગામી અપડેટ પછી વૃક્ષ પર દેખાશે.`);
+    L('successMsg',
+      `Thank you. Your update for ${data.merge_target_name || 'this person'} was received. These changes will be applied after the next update.`,
+      `આભાર. ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. આ ફેરફારો આગામી અપડેટ પછી લાગુ થશે.`);
+    if (data.removed.length) L('successMsg',
+      `Thank you. Your update for ${data.merge_target_name || 'this person'} was received. It asks to remove a link between people, so the curator checks it before any of it is used.`,
+      `આભાર. ${data.merge_target_name || 'આ વ્યક્તિ'} માટેનો તમારો સુધારો મળ્યો. તેમાં કોઈનું જોડાણ કાઢવાનું છે, તેથી વાપરતા પહેલાં સંચાલક તે તપાસશે.`);
     showPhase('phase-success');
   } catch(e) {
     console.warn('Not confirmed:', e.message);

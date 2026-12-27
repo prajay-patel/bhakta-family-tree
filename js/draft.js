@@ -13,7 +13,7 @@
  */
 const Draft = (() => {
   const KEY = 'bft-form-draft', KEEP_DAYS = 14;
-  const LISTS = { selfSpouseList: () => addSelfSpouse(), selfChildList: () => addSelfChild(),
+  const LISTS = { selfSiblingList: () => addSelfSibling(), siblingList: () => addSibling(), selfSpouseList: () => addSelfSpouse(), selfChildList: () => addSelfChild(),
                   spouseList: () => addSpouse(), childList: () => addChild() };
   let timer = null;
 
@@ -36,7 +36,7 @@ const Draft = (() => {
     const fields = {}, lists = {};
     controls().forEach(el => { const v = el.type === 'checkbox' ? el.checked : el.value; if (v) fields[el.id] = v; });
     Object.keys(LISTS).forEach(id => {
-      lists[id] = [...document.getElementById(id).children].map(row => [...row.querySelectorAll('input')].map(i => i.value));
+      lists[id] = collectDynRows(id);
     });
     const draft = { v: 1, at: Date.now(), step, session, relKey: selectedRelKey, fields, lists };
     try {
@@ -61,14 +61,24 @@ const Draft = (() => {
     controls().forEach(el => { if (el.id in d.fields) { if (el.type === 'checkbox') el.checked = true; else el.value = d.fields[el.id]; } });
     [['sDobUnknown', 'sDobFields'], ['sDodUnknown', 'sDodFields'], ['dobUnknown', 'dobFields'], ['dodUnknown', 'dodFields']]
       .forEach(([box, part]) => toggleHide(part, document.getElementById(box).checked));
-    Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(values => {
+    refreshLivesIn();
+    document.querySelectorAll('main .adopted-check input').forEach(showAdoptedHint);
+    Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(saved => {
       add();
-      document.getElementById(id).lastElementChild.querySelectorAll('input').forEach((el, i) => { el.value = values[i] || ''; });
+      const row = document.getElementById(id).lastElementChild;
+      if (!Array.isArray(saved)) { fillDynRow(row, saved); return; }
+      // A draft from before people could be chosen from the tree
+      const [name, dob, ...rest] = saved, more = rest.find(x => typeof x === 'string'), adopted = rest.includes(true);
+      fillDynRow(row, { name, dob, status: more, adopted });
     }));
     ['s', 'p'].forEach(prefix => NameGuField.set(prefix, d.fields[prefix + 'NameGu'] || ''));
     selectedRelKey = d.relKey;
     buildRelPickers();
     if (session.currentPerson) describePersonForm();
+    if (selectedRelKey) describeSteps();
+    LivedIn.refresh();
+    TreePick.refresh();
+    showQuickSave();
     applySelfCopy();
     refreshSessionUI();
     hideOffer();
@@ -124,6 +134,17 @@ const FormSteps = (() => {
     showPhase(step.phase);
   }
 
+  // The button that was pressed is gone, so a keyboard or a screen reader
+  // would start again from the top of the page. Carry on at the step's heading.
+  function startAtTop() {
+    const at = document.activeElement;
+    if (at && at !== document.body && at.offsetParent) return;
+    const phase = document.querySelector('.phase.active');
+    const heading = phase.querySelector('.sub.active .sub-label') || phase.querySelector('.phase-title, h2, p');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+
   // Several steps can change in one click, so look once they have settled
   function changed() {
     if (queued) return;
@@ -135,6 +156,7 @@ const FormSteps = (() => {
     if (ignorePop) { setTimeout(changed, 30); return; }
     const step = current();
     Draft.save();
+    if (trail.length && !same(step, trail[trail.length - 1])) startAtTop();
     if (step.phase === 'phase-submitting' || same(step, trail[trail.length - 1])) return;
     // Returning to a step already behind us rewinds to it, so Back never
     // walks through the same pages twice.
