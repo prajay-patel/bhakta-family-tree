@@ -466,9 +466,10 @@ function radius(n, base) { return base + 3.2 * Math.sqrt(n); }
 // Everyone's family paths together: [{ path: ['IN', 'GB', 'US'], n: how many people }].
 // The countries someone lived in between are private, so until family details are
 // unlocked they come as totals for the whole family (`paths` in the public file).
+// There are none when the sync couldn't look up places; this page then works them out itself.
 // Totals can't be narrowed to a village or a year; those views use what is public.
 function familyPaths(list) {
-  const whole = !state.village && state.year === null && PATHS && !NODES.some(n => n._unlocked);
+  const whole = !state.village && state.year === null && PATHS && Object.keys(PATHS).length && !NODES.some(n => n._unlocked);
   const by = whole ? PATHS : {};
   if (!whole) list.forEach(p => { if (p.path.length) { const k = p.path.join('>'); by[k] = (by[k] || 0) + 1; } });
   return Object.entries(by).map(([k, n]) => ({ path: k.split('>'), n }));
