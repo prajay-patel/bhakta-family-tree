@@ -179,6 +179,16 @@ Learn about the Leuva Patidar migration from Gujarat to East Africa and beyond:
 
 ---
 
+## What's new
+
+The major changes are in the [changelog](CHANGELOG.md), and on the site at
+[https://prajay-patel.github.io/bhakta-family-tree/whats-new.html](https://prajay-patel.github.io/bhakta-family-tree/whats-new.html).
+The page reads `CHANGELOG.md`, so that file is the only one to edit. A new set of
+major changes gets a new entry at the top. The last three digits are the number of
+the last pull request in it.
+
+---
+
 ## Questions or corrections
 
 Contact the tree curator at **bhakta.family.tree@gmail.com** or use the
