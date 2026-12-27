@@ -3619,7 +3619,11 @@ try { tree3d = localStorage.getItem(TREE3D_KEY) === '1'; } catch (e) { /* storag
 // Single dots are too small to tap on a phone
 const roomFor3d = () => !window.matchMedia('(max-width:600px), (max-height:500px) and (pointer:coarse)').matches;
 const tree3dShown = () => tree3d && styleShown() === 'tree' && !arrangeMode && roomFor3d();
-window.addEventListener('resize', () => { if (tree3d && styleShown() === 'tree' && G.nodes.length && flatWaiting !== tree3dShown()) buildLayout(); });
+window.addEventListener('resize', () => {
+  if (styleShown() !== 'tree' || !G.nodes.length) return;
+  if (tree3d && flatWaiting !== tree3dShown()) buildLayout();
+  else if (document.getElementById('mapFlat').hidden === roomFor3d()) updateStyleBar();   // the switch comes and goes with the room
+});
 
 function set3d(on) {
   if (styleShown() === 'family') { setMap3d(on); return; }
