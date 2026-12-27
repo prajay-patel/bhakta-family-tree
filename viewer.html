@@ -141,6 +141,24 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 #btnFamilyMap[aria-pressed=true],#btnMoveBranches[aria-pressed=true],#btnEveryone[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
 #familyPick[hidden],#btnFamilyMap[hidden],#btnMoveBranches[hidden],#btnEveryone[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
 #styleNote{font-size:.76rem;color:var(--ink-soft);background:color-mix(in srgb,var(--parchment) 85%,transparent);padding:.2rem .4rem;border-radius:var(--radius)}
+/* The map of families in 3D */
+#map3d{position:absolute;inset:0;z-index:2;background:var(--parchment)}
+#map3d[hidden],.map3d-card[hidden],.map3d-hint[hidden],#mapFlat[hidden]{display:none}
+#canvas.in-3d .legend{display:none}
+#map3d canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#map3d canvas:focus-visible{outline:3px solid var(--gold);outline-offset:-4px}
+#map3d canvas:active{cursor:grabbing}
+.map3d-list{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.map3d-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 300px));text-align:center;font-size:.8rem;color:var(--ink-soft);background:color-mix(in srgb,var(--surface) 88%,transparent);padding:.35rem .7rem;border-radius:var(--radius);pointer-events:none}
+.map3d-card{position:absolute;top:12px;right:12px;width:270px;max-height:calc(100% - 210px);overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--parchment-d);border-radius:10px;padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.09);font-size:.8rem}
+.map3d-top{display:flex;justify-content:space-between;align-items:start;gap:8px;font-size:.95rem}
+.map3d-card button{font:inherit;color:var(--ink);cursor:pointer}
+.map3d-shut{border:none;background:none;padding:2px 6px}
+.map3d-note{color:var(--ink-soft);margin-top:4px}
+.map3d-card .map3d-open{margin:8px 0;width:100%;border:none;border-radius:var(--radius);background:var(--forest-bg);color:var(--on-primary);padding:.5rem;font-weight:600}
+.map3d-row{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px}
+.map3d-go{flex:1 1 100%;text-align:start;font-weight:600!important;background:none;border:none;border-inline-start:4px solid;padding:4px 8px}
+.map3d-couple{border:none;border-radius:8px;background:color-mix(in srgb,var(--gold) 30%,var(--surface));padding:4px 8px;font-size:.75rem!important}
 
 /* Detail panel */
 #panel{position:absolute;top:12px;right:12px;width:220px;max-height:calc(100% - 24px);overflow-y:auto;background:var(--surface);border:1px solid var(--parchment-d);border-radius:10px;padding:14px 16px;font-size:12.5px;color:var(--ink-soft);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.09);transition:opacity var(--t)}
@@ -405,6 +423,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   .me-tap{display:none}
   .tb-select{flex:1 1 120px;max-width:none}
   .legend{display:none}
+  .map3d-card{top:auto;right:0;left:0;bottom:0;width:auto;max-height:44%;border-radius:14px 14px 0 0;z-index:11}
+  .map3d-couple,.map3d-go{min-height:34px}
+  #canvas:has(.map3d-card:not([hidden])) :is(.zoom-btns,.history-toggle-btn,.connectors-toggle-btn,.update-times){display:none}
+  .map3d-hint{bottom:60px;max-width:calc(100% - 130px)}
   #styleBar{top:8px;left:8px;right:8px;max-width:none}
   #relChip{top:58px}
   .style-seg button{padding:.36rem .6rem}
@@ -489,11 +511,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     </div>
     <select id="familyPick" onchange="showFamily(this.value)" aria-label="Which family to show" data-en-label="Which family to show" data-gu-label="કયો પરિવાર બતાવવો" hidden></select>
     <button type="button" id="btnFamilyMap" onclick="toggleFamilyMap()" aria-pressed="false" data-en="Map of families" data-gu="પરિવારોનો નકશો" hidden>Map of families</button>
+    <div class="style-seg" id="mapFlat" role="group" aria-label="How to draw the map" data-en-label="How to draw the map" data-gu-label="નકશો કેવી રીતે દોરવો" hidden>
+      <button type="button" data-map="2d" onclick="setMap3d(false)">2D</button>
+      <button type="button" data-map="3d" onclick="setMap3d(true)">3D</button>
+    </div>
     <button type="button" id="btnMoveBranches" onclick="toggleArrange()" aria-pressed="false" data-en="Move branches" data-gu="શાખાઓ ખસેડો" hidden>Move branches</button>
     <button type="button" id="btnEveryone" onclick="toggleEveryone()" aria-pressed="false" data-en="See everyone" data-gu="બધાને જુઓ" hidden>See everyone</button>
     <span id="styleNote" hidden></span>
   </div>
   <svg id="tree" role="group" aria-label="Family tree" data-en-label="Family tree. Use the arrow keys to move and Enter to open a person." data-gu-label="વંશવૃક્ષ. ખસવા માટે તીર કી અને વ્યક્તિ ખોલવા Enter દબાવો."><g id="root"></g></svg>
+  <!-- The map of families in 3D (js/familymap3d.js) -->
+  <div id="map3d" hidden>
+    <canvas tabindex="0" role="img" aria-label="Map of families in 3D" data-en-label="Map of families in 3D. Use the arrow keys to turn it, or Tab to go through the families." data-gu-label="પરિવારોનો 3D નકશો. ફેરવવા માટે તીર કી, અને પરિવારો જોવા Tab દબાવો."></canvas>
+    <div class="map3d-list" role="group" aria-label="Families" data-en-label="Families" data-gu-label="પરિવારો"></div>
+    <div class="map3d-hint" data-en="Drag to turn it. Choose a family to see who it married into." data-gu="ફેરવવા માટે ખેંચો. કોની સાથે લગ્નસંબંધ છે તે જોવા પરિવાર પસંદ કરો.">Drag to turn it. Choose a family to see who it married into.</div>
+    <div class="map3d-card" role="region" aria-live="polite" aria-label="Chosen family" data-en-label="Chosen family" data-gu-label="પસંદ કરેલો પરિવાર" hidden></div>
+  </div>
   <div id="panel" class="hidden">
     <button id="panelClose" onclick="closePanel()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
     <h3 id="pdName"></h3>
@@ -815,6 +848,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/families.js"></script>
 <script src="js/untangle.js"></script>
 <script src="js/familyview.js"></script>
+<script src="js/familymap3d.js"></script>
 <script src="js/printcharts.js"></script>
 <script src="js/villages.js"></script>
 <script src="js/placehistory.js"></script>
@@ -2041,6 +2075,7 @@ function sizeToFit(text, size, bold) {
 function render() {
   updateViewOptions();   // its labels name the selected person
   updateStyleBar();
+  showMap3d();
   if (drawing) { renderDrawing(); MultiEdit.mark(); return; }
   const svgEl = document.getElementById('tree');
   const hadKeyboard = svgEl.contains(document.activeElement);   // the boxes are drawn again below
@@ -3499,6 +3534,44 @@ function showFamily(key) {
   buildLayout();
 }
 
+// The map of families can also be drawn in 3D (js/familymap3d.js), on top
+// of the flat one. The flat map is what people see until they choose 3D.
+const MAP3D_KEY = 'bft-map3d-v1';
+let map3d = false, familyMap3d = null;
+try { map3d = localStorage.getItem(MAP3D_KEY) === '1'; } catch (e) { /* storage blocked */ }
+const map3dShown = () => map3d && mapShown && styleShown() === 'family';
+
+function setMap3d(on) {
+  map3d = on;
+  try { localStorage.setItem(MAP3D_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ }
+  render();
+}
+
+function showMap3d() {
+  const host = document.getElementById('map3d'), on = map3dShown();
+  document.getElementById('tree').style.visibility = on ? 'hidden' : '';
+  if (!on) { if (familyMap3d) familyMap3d.hide(); return; }
+  familyMap3d = familyMap3d || FamilyMap3D(host, {
+    clear: () => document.getElementById('styleBar').offsetHeight + 12,
+    onOpen: (family, person) => followLink({ family, person }),
+    words: {
+      close: () => T('Close', 'બંધ કરો'),
+      open: () => T('Open this family', 'આ પરિવાર ખોલો'),
+      connected: n => T(`Married into ${n} ${n === 1 ? 'family' : 'families'}:`, `${num(n)} પરિવાર સાથે લગ્નસંબંધ:`),
+      more: drawingWords.more,
+      alone: () => T('No marriages into the other families yet', 'હજી બીજા પરિવારો સાથે લગ્નસંબંધ નોંધાયા નથી'),
+    },
+  });
+  const marriages = familyMarriages(families), joined = new Set(marriages.flatMap(m => [m.a, m.b]));
+  const shown = families.families.filter(f => f.size > 1 || joined.has(f));
+  familyMap3d.show({
+    families: shown.map(f => { const [name, note] = drawingWords.circle(f); return { key: f.key, name, note, hue: f.index }; }),
+    sizes: shown.map(f => f.size),
+    ties: marriages.map(m => ({ a: shown.indexOf(m.a), b: shown.indexOf(m.b), couples: m.couples.map(c => ({
+      text: drawingWords.couple(c), family: families.unitOf.get(c[0]).family.key, person: c[0] })) })),
+  });
+}
+
 function toggleFamilyMap() {
   mapShown = !mapShown;
   arrangeMode = false;
@@ -3529,7 +3602,10 @@ function updateStyleBar() {
     el.hidden = el.dataset.for === 'people' ? now === 'family' && mapShown : (el.dataset.for === 'tree') !== (now === 'tree')
       || (el.id === 'legPrevious' && !kinGraph.previous.size);
   });
-  document.querySelectorAll('.style-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
+  document.querySelectorAll('.style-seg [data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
+  document.getElementById('canvas').classList.toggle('in-3d', map3dShown());
+  document.getElementById('mapFlat').hidden = !family || !mapShown;
+  document.querySelectorAll('#mapFlat button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.map === '3d') === map3d)));
   const pick = document.getElementById('familyPick'), map = document.getElementById('btnFamilyMap'), note = document.getElementById('styleNote');
   updateGenRow();
   pick.hidden = map.hidden = !family;
@@ -3553,10 +3629,12 @@ function updateStyleBar() {
 
 // ── Zoom controls ─────────────────────────────────────────────
 function zoomBy(factor) {
+  if (map3dShown()) { familyMap3d.zoomBy(factor); return; }
   d3.select('#tree').transition().duration(250).call(zoom.scaleBy, factor);
 }
 
 function resetView() {
+  if (map3dShown()) { familyMap3d.reset(); return; }
   needsCenter = true;
   centerGraph(true);
 }
