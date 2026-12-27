@@ -193,41 +193,54 @@ function spreadRows(groups, parentKeys, gap) {
 // them, are packed side by side until the row is full, and the next brothers
 // and sisters start a new row underneath, joined by a line down the side.
 //
-// Everything is built from blocks: { rows: { row: [{ l, r, grp }…] } }, with
+// Everything is built from blocks: { rows: row → { list: [{ l, r, grp }…] } }, with
 // rows and x relative to the block's own top person. Blocks are pushed together
 // row by row, so nothing in them can overlap.
 
+// Each row also keeps how far it reaches, `l` to `r`, because that is asked for
+// far more often than anything is added.
+const newBlock = () => ({ rows: new Map(), trunks: [] });
+function addToRow(b, r, list, left, right) {
+  const row = b.rows.get(r);
+  if (!row) { b.rows.set(r, { list, l: left, r: right }); return; }
+  row.list = row.list.concat(list);
+  row.l = Math.min(row.l, left);
+  row.r = Math.max(row.r, right);
+}
 function blockOf(grp) {
-  return { rows: { 0: [{ l: -grp.w / 2, r: grp.w / 2, grp }] }, trunks: [] };
+  const l = -grp.w / 2, r = grp.w / 2, b = newBlock();
+  addToRow(b, 0, [{ l, r, grp }], l, r);
+  return b;
 }
 function shiftBlock(b, dRow, dx) {
-  const rows = {};
-  Object.entries(b.rows).forEach(([r, list]) => {
-    rows[+r + dRow] = list.map(s => ({ ...s, l: s.l + dx, r: s.r + dx }));
-  });
-  return { rows, trunks: b.trunks.map(t => ({ ...t, x: t.x + dx })) };
+  const out = newBlock();
+  b.rows.forEach((row, r) => out.rows.set(r + dRow,
+    { list: row.list.map(s => ({ l: s.l + dx, r: s.r + dx, grp: s.grp })), l: row.l + dx, r: row.r + dx }));
+  out.trunks = b.trunks.map(t => ({ ...t, x: t.x + dx }));
+  return out;
 }
 function addBlock(a, b) {
-  Object.entries(b.rows).forEach(([r, list]) => { a.rows[r] = (a.rows[r] || []).concat(list); });
+  b.rows.forEach((row, r) => addToRow(a, r, row.list, row.l, row.r));
   a.trunks = a.trunks.concat(b.trunks);
   return a;
 }
-const rowLeft  = (b, r) => Math.min(...b.rows[r].map(s => s.l));
-const rowRight = (b, r) => Math.max(...b.rows[r].map(s => s.r));
-const rowsOf   = b => Object.keys(b.rows).map(Number);
-const blockLeft  = b => Math.min(...rowsOf(b).map(r => rowLeft(b, r)));
-const blockRight = b => Math.max(...rowsOf(b).map(r => rowRight(b, r)));
+const rowsOf = b => [...b.rows.keys()];
+function blockLeft(b)  { let x = Infinity;  b.rows.forEach(row => { if (row.l < x) x = row.l; }); return x; }
+function blockRight(b) { let x = -Infinity; b.rows.forEach(row => { if (row.r > x) x = row.r; }); return x; }
 
 // How far right b has to move to sit clear of a in every row they share
 function clearance(a, b, gap) {
-  const shared = rowsOf(b).filter(r => a.rows[r]);
-  return shared.length ? Math.max(...shared.map(r => rowRight(a, r) + gap - rowLeft(b, r)))
-                       : blockRight(a) + gap - blockLeft(b);
+  let most = -Infinity;
+  b.rows.forEach((row, r) => {
+    const beside = a.rows.get(r);
+    if (beside) most = Math.max(most, beside.r + gap - row.l);
+  });
+  return most > -Infinity ? most : blockRight(a) + gap - blockLeft(b);
 }
 
 // The free place in a row nearest to `want` for something `w` wide
 function freeSlot(b, row, want, w, gap) {
-  const taken = (b.rows[row] || []).slice().sort((x, y) => x.l - y.l);
+  const taken = (b.rows.has(row) ? b.rows.get(row).list : []).slice().sort((x, y) => x.l - y.l);
   const fits = x => taken.every(s => x + w / 2 + gap <= s.l + .01 || x - w / 2 - gap >= s.r - .01);
   return [want, ...taken.flatMap(s => [s.l - gap - w / 2, s.r + gap + w / 2])]
     .filter(fits).sort((x, y) => Math.abs(x - want) - Math.abs(y - want))[0];
@@ -302,7 +315,8 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
 
   groups.forEach(g => { g.home = home[g.key] && home[g.key].key; });
 
-  let done = new Set();
+  const done = new Set(), placedSoFar = [];
+  const place = g => { done.add(g.key); placedSoFar.push(g.key); };
   const apart = new Set();   // oldest couples whose families are too wide to go beside the couple who link them
 
   // Side by side while there's room, then a new row. The first line's row is
@@ -329,7 +343,7 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
   };
 
   const build = grp => {
-    done.add(grp.key);
+    place(grp);
     const mine = inOrder(kids[grp.key].filter(k => home[k.key] === grp && !done.has(k.key)));
     let block = blockOf(grp);
     if (mine.length) {
@@ -340,11 +354,11 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
       if (lines.length > 1) {
         // Keep a clear strip down the side for the line to the lower rows
         const last = lines[lines.length - 1].row;
-        const x = Math.min(...rowsOf(below).filter(r => r >= 1 && r <= last).map(r => rowLeft(below, r))) - gap;
-        for (let r = 1; r < last; r++) (below.rows[r] = below.rows[r] || []).push({ l: x - 4, r: x + 4 });
+        const x = Math.min(...rowsOf(below).filter(r => r >= 1 && r <= last).map(r => below.rows.get(r).l)) - gap;
+        for (let r = 1; r < last; r++) addToRow(below, r, [{ l: x - 4, r: x + 4 }], x - 4, x + 4);
         below.trunks.push({ grp, x });
       }
-      const first = below.rows[1].filter(s => s.grp && mine.includes(s.grp)).map(s => (s.l + s.r) / 2);
+      const first = below.rows.get(1).list.filter(s => s.grp && mine.includes(s.grp)).map(s => (s.l + s.r) / 2);
       const x = freeSlot(below, 0, (Math.min(...first) + Math.max(...first)) / 2, grp.w, gap);
       block = addBlock(shiftBlock(block, 0, x), below);
       block = shiftBlock(block, 0, -x);
@@ -352,7 +366,7 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
     // The other parent of these children, with no family of their own on the tree
     kids[grp.key].flatMap(parentsOf).forEach(o => {
       if (done.has(o.key) || home[o.key] || !kids[o.key].every(k => home[k.key] === grp)) return;
-      done.add(o.key);
+      place(o);
       const x = freeSlot(block, 0, (grp.w + o.w) / 2 + gap, o.w, gap);
       addBlock(block, shiftBlock(blockOf(o), 0, x));
     });
@@ -365,13 +379,13 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
     parentsOf(grp).filter(p => p !== home[grp.key]).forEach(p => {
       const top = topOf(p);
       if (done.has(top.key) || apart.has(top.key)) return;    // elsewhere on the tree: just a longer line
-      const before = new Set(done);
+      const before = placedSoFar.length;
       let family = withInLaws(top);
-      const at = rowsOf(family).find(r => family.rows[r].some(s => s.grp === p));
+      const at = rowsOf(family).find(r => family.rows.get(r).list.some(s => s.grp === p));
       if (at === undefined) return;
       // Families linked in a chain would make one very wide row of a large tree
       if (groups.length > LARGE && blockRight(family) - blockLeft(family) + blockRight(block) - blockLeft(block) > maxW * 1.1) {
-        done = before;
+        placedSoFar.splice(before).forEach(key => done.delete(key));
         apart.add(top.key);
         return;
       }
@@ -392,8 +406,8 @@ function stackFamilies(groups, parentKeys, inOrder, sideOf, gap, maxW, known = {
   groups.forEach(g => { if (!done.has(g.key)) blocks.push(withInLaws(g)); });
 
   pack(blocks, 0).forEach(({ block }) => {
-    Object.entries(block.rows).forEach(([r, list]) => list.forEach(s => {
-      if (s.grp) { s.grp.x = (s.l + s.r) / 2; s.grp.row = +r; }
+    block.rows.forEach(({ list }, r) => list.forEach(s => {
+      if (s.grp) { s.grp.x = (s.l + s.r) / 2; s.grp.row = r; }
     }));
     block.trunks.forEach(t => { t.grp.trunkX = t.x; });
   });
@@ -433,8 +447,16 @@ function stackToFitPage(groups, parentKeys, inOrder, sideOf, gap, rowH, aspect, 
   groups.forEach(g => { byKey[g.key] = g; });
   let plan = { order: {}, turned: {} }, lists = {}, lines = null, unit = 0;
 
+  // The usual order depends only on who is asked about, and the same families
+  // come up in every plan
+  const usual = new Map();
+  const usualOrder = list => {
+    const name = list.map(g => g.key).join('|');
+    if (!usual.has(name)) usual.set(name, inOrder(list));
+    return usual.get(name);
+  };
   const ordered = list => {
-    const base = inOrder(list), at = base.length && base[0].home, mine = plan.order[at];
+    const base = usualOrder(list), at = base.length && base[0].home, mine = plan.order[at];
     if (at && (!lists[at] || lists[at].length < base.length)) lists[at] = base;
     // Children of someone who married more than once stay with their own marriage
     if (at && byKey[at].members.length > 2) base.fixed = true;

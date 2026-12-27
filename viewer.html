@@ -1198,30 +1198,11 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
     children.forEach(c => layoutEdges.push({ source: id, target: c, type: 'parent_of' }));
   });
 
-  // Dagre works out the left-to-right order. minlen holds each couple to
-  // its generation row.
-  const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: 'TB', nodesep: GROUP_GAP, ranksep: RANK_SEP, edgesep: 10 });
-  g.setDefaultEdgeLabel(() => ({}));
-  layoutGroups.forEach(grp => g.setNode(grp.key, { width: grp.w, height: NODE_H }));
-  const parentsOf = {}, parentKeys = {};
-  layoutEdges.forEach(e => {
-    if ((e.type || 'parent_of') !== 'parent_of') return;
-    const p = e.source || e.from, c = e.target || e.to;
-    const gp = groupOf[p], gc = groupOf[c];
-    if (!gp || !gc || gp === gc) return;
-    (parentsOf[c] = parentsOf[c] || []).push(gp);
-    const keys = parentKeys[gc] = parentKeys[gc] || [];
-    if (!keys.includes(gp)) keys.push(gp);
-    const existing = g.edge(gp, gc);
-    if (existing) existing.weight += 1;
-    else g.setEdge(gp, gc, { weight: 1, minlen: Math.max(1, byKey[gc].row - byKey[gp].row) });
-  });
-  const graph = JSON.stringify([layoutGroups.map(grp => [grp.key, grp.w]), g.edges().map(e => [e.v, e.w, g.edge(e)]), GROUP_GAP, NODE_H]);
-  const autoX = remember(autoBefore, graph, () => { dagre.layout(g); return layoutGroups.map(grp => g.node(grp.key).x); });
-  layoutGroups.forEach((grp, i) => { grp.autoX = autoX[i]; });
+  // A generation wider than this fills several rows instead (js/treelayout.js)
+  const rowW = {};
+  layoutGroups.forEach(grp => { rowW[grp.row] = (rowW[grp.row] || 0) + grp.w + GROUP_GAP; });
+  layoutStacked = posterAspect > 0 || Math.max(0, ...Object.values(rowW)) > MAX_ROW_W;
 
-  // ── 2. Positions along each row ──
   // The whole tree uses the arrangement: the shared layout everyone sees
   // (data/layout.json), then this viewer's own changes on top. Searches,
   // one side of the family and branches are laid out on their own.
@@ -1231,6 +1212,42 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
   const hasShared = Object.keys(shared).length > 0;
   const saved = Object.assign({}, shared, own);
 
+  // Dagre works out the left-to-right order. minlen holds each couple to its
+  // generation row. A tree that fills several rows and has an arrangement is
+  // stacked from that instead, because Dagre takes seconds with 1,000 people.
+  const g = new dagre.graphlib.Graph();
+  g.setGraph({ rankdir: 'TB', nodesep: GROUP_GAP, ranksep: RANK_SEP, edgesep: 10 });
+  g.setDefaultEdgeLabel(() => ({}));
+  layoutGroups.forEach(grp => g.setNode(grp.key, { width: grp.w, height: NODE_H }));
+  const parentsOf = {}, parentKeys = {};
+  let rowsAgree = true;   // every child is on a row below their parents
+  layoutEdges.forEach(e => {
+    if ((e.type || 'parent_of') !== 'parent_of') return;
+    const p = e.source || e.from, c = e.target || e.to;
+    const gp = groupOf[p], gc = groupOf[c];
+    if (!gp || !gc || gp === gc) return;
+    (parentsOf[c] = parentsOf[c] || []).push(gp);
+    const keys = parentKeys[gc] = parentKeys[gc] || [];
+    if (!keys.includes(gp)) keys.push(gp);
+    if (byKey[gc].row <= byKey[gp].row) rowsAgree = false;
+    const existing = g.edge(gp, gc);
+    if (existing) existing.weight += 1;
+    else g.setEdge(gp, gc, { weight: 1, minlen: Math.max(1, byKey[gc].row - byKey[gp].row) });
+  });
+  if (layoutStacked && hasShared) {
+    let x = 0;
+    layoutGroups.forEach(grp => { grp.autoX = x + grp.w / 2; x += grp.w + GROUP_GAP; });
+  } else {
+    // The rows are known already, so in a large tree Dagre needn't search for the
+    // best ones, which takes most of its time. Entries that contradict each other
+    // leave it something to work out.
+    if (rowsAgree && layoutGroups.length > LARGE) g.graph().ranker = 'tight-tree';
+    const graph = JSON.stringify([layoutGroups.map(grp => [grp.key, grp.w]), g.edges().map(e => [e.v, e.w, g.edge(e)]), GROUP_GAP, NODE_H]);
+    const autoX = remember(autoBefore, graph, () => { dagre.layout(g); return layoutGroups.map(grp => g.node(grp.key).x); });
+    layoutGroups.forEach((grp, i) => { grp.autoX = autoX[i]; });
+  }
+
+  // ── 2. Positions along each row ──
   // Order partners so each sits on the side nearest their own parents,
   // which keeps the lines up to each family from crossing — unless they
   // were all arranged already.
@@ -1254,11 +1271,6 @@ function computeLayout(visibleIds, keepView, automatic, joined = []) {
   });
 
   if (!hasShared) sortByMarriage(parentsOf);
-
-  // A generation wider than this fills several rows instead (js/treelayout.js)
-  const rowW = {};
-  layoutGroups.forEach(grp => { rowW[grp.row] = (rowW[grp.row] || 0) + grp.w + GROUP_GAP; });
-  layoutStacked = posterAspect > 0 || Math.max(0, ...Object.values(rowW)) > MAX_ROW_W;
 
   const slot = (grp, id) => memberOffset(grp, grp.members.indexOf(id));
   layoutGroups.forEach(grp => { grp.trunkX = grp.home = undefined; });
@@ -1315,7 +1327,16 @@ function remember(map, key, work) {
   return map.get(key);
 }
 
-const isHiddenParent = id => !!(layoutGroups.find(g => g.key === id) || {}).hidden;
+// The group with this key among those laid out now. Asked for many thousands of times in a large tree.
+let groupIndex = { of: null, size: 0, byKey: null };
+function groupAt(key) {
+  if (groupIndex.of !== layoutGroups || groupIndex.size !== layoutGroups.length) {
+    groupIndex = { of: layoutGroups, size: layoutGroups.length, byKey: new Map(layoutGroups.map(g => [g.key, g])) };
+  }
+  return groupIndex.byKey.get(key);
+}
+
+const isHiddenParent = id => !!(groupAt(id) || {}).hidden;
 
 function groupWidth(n) { return n * NODE_W + (n - 1) * COUPLE_GAP; }
 
@@ -1368,13 +1389,13 @@ function sortByMarriage(parentsOf) {
 
 // Who in a couple is a child of the couple they're drawn under
 function bloodOf(grp) {
-  const home = layoutGroups.find(g => g.key === grp.home);
+  const home = groupAt(grp.home);
   return home ? grp.members.filter(id => [...(kinGraph.parents.get(id) || [])].some(p => home.members.includes(p))) : [];
 }
 
 // Where in a row of husbands and wives a child's own parents stand: the
 // children of each marriage stay together, under that marriage.
-function marriageOf(grp, home = grp.home && layoutGroups.find(g => g.key === grp.home)) {
+function marriageOf(grp, home = grp.home && groupAt(grp.home)) {
   if (!home || home.members.length < 3) return null;
   const at = grp.members.flatMap(id => [...(kinGraph.parents.get(id) || [])]).map(p => home.members.indexOf(p)).filter(i => i >= 0);
   return at.length ? at.reduce((a, b) => a + b, 0) / at.length : null;
@@ -1664,7 +1685,7 @@ function attachDrag(sel) {
   sel.call(d3.drag()
     .clickDistance(4)
     .on('start', function (ev) {
-      const grp = layoutGroups.find(g => g.key === groupOf[this.dataset.id]);
+      const grp = groupAt(groupOf[this.dataset.id]);
       this.__grp = grp;
       d3.selectAll('.node-g').filter(function () { return groupOf[this.dataset.id] === grp.key; }).raise().classed('dragging', true);
     })
@@ -1991,10 +2012,10 @@ function edgeShapes() {
   // lower row.
   const bars = [], trunks = {};
   fams.filter(f => f.below).forEach(f => {
-    const grp = layoutGroups.find(g => g.key === groupOf[f.parents[0]]);
+    const grp = groupAt(groupOf[f.parents[0]]);
     let trunkX = grp.trunkX;
     const lower = trunkX === undefined ? [] : f.kids.filter(k => k.d.y > f.y + ROW_STEP + 1
-      && layoutGroups.find(g => g.key === groupOf[k.id]).home === grp.key);
+      && groupAt(groupOf[k.id]).home === grp.key);
     // Two marriages with children on lower rows: a line down the side for each
     if (lower.length) { trunks[grp.key] = (trunks[grp.key] ?? -1) + 1; trunkX += Math.min(trunks[grp.key], 2) * 6; }
     const add = (y, kids, x) => {
@@ -3920,7 +3941,7 @@ function posterSVG(opts, paper) {
     });
     layoutNodes.forEach(n => {
       const at = dGraph.node(n.id);
-      const marriedIn = !(kinGraph.parents.get(n.id) || new Set()).size && groupOf[n.id].includes('+') && layoutGroups.find(g => g.key === groupOf[n.id]).home;
+      const marriedIn = !(kinGraph.parents.get(n.id) || new Set()).size && groupOf[n.id].includes('+') && groupAt(groupOf[n.id]).home;
       out.push(printCell(at.x - NODE_W / 2, at.y - NODE_H / 2, NODE_W, NODE_H, chartCell(n.id), marriedIn));
     });
     out.push('</g></svg>');
