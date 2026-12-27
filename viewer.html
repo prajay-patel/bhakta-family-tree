@@ -1140,7 +1140,7 @@ let generationOf = {};       // person id → generation row, worked out once fr
 let drawing = null;          // what Family view or Person view shows (null = the whole tree)
 let layoutArranged = false;  // whole tree on screen, so arranged positions apply
 let layoutStacked = false;   // too wide for one row per generation, so families fill several rows
-let frameX = 0;              // on-screen x + frameX = the x that is saved
+let frameX = 0, frameY = 0;  // on-screen x + frameX = the x that is saved
 
 function buildLayout() {
   // Filter nodes by branch and generation depth
@@ -1501,8 +1501,8 @@ function placeGroup(grp, cx, cy) {
 }
 
 // Shift everything so the tree starts at (0,0) and record its size — the
-// fit-to-screen and export code assume that. If the view is already
-// placed, compensate so nothing visibly jumps.
+// fit-to-screen and export code assume that. If the view is already placed,
+// move it by as much as the edge has moved since last time, so nothing jumps.
 function normaliseBounds(keepView) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   dGraph.nodes().forEach(id => {
@@ -1513,14 +1513,15 @@ function normaliseBounds(keepView) {
   });
   layoutGroups.forEach(grp => { if (grp.trunkX !== undefined) minX = Math.min(minX, grp.trunkX); });
   if (!isFinite(minX)) { minX = minY = maxX = maxY = 0; }
-  frameX = minX;
+  const movedX = minX - frameX, movedY = minY - frameY;
+  frameX = minX; frameY = minY;
   if (minX || minY) {
     dGraph.nodes().forEach(id => { const d = dGraph.node(id); d.x -= minX; d.y -= minY; });
     layoutGroups.forEach(grp => { grp.x -= minX; grp.y -= minY; if (grp.trunkX !== undefined) grp.trunkX -= minX; });
-    if (keepView && !needsCenter && zoom) {
-      transform = transform.translate(minX, minY);
-      d3.select('#tree').call(zoom.transform, transform);
-    }
+  }
+  if (keepView && !needsCenter && zoom && (movedX || movedY)) {
+    transform = transform.translate(movedX, movedY);
+    d3.select('#tree').call(zoom.transform, transform);
   }
   dGraph.graph().width = maxX - minX;
   dGraph.graph().height = maxY - minY;
@@ -1715,7 +1716,16 @@ function attachDrag(sel) {
     .on('end', function () {
       const grp = this.__grp;
       d3.selectAll('.node-g.dragging').classed('dragging', false);
-      if (layoutStacked) { dropAmongSiblings(grp); buildLayout(); return; }
+      if (layoutStacked) {
+        // Whole branches can change rows, so keep the person dropped where they are on the screen
+        const id = grp.members[0], { x, y } = dGraph.node(id);
+        dropAmongSiblings(grp);
+        buildLayout();
+        const now = dGraph.node(id);
+        transform = transform.translate(x - now.x, y - now.y);
+        d3.select('#tree').call(zoom.transform, transform);
+        return;
+      }
       // Keep a personal change only where it differs from the shared layout
       const own = loadManualLayout();
       grp.members.forEach(id => {
@@ -3364,7 +3374,7 @@ function useDrawing() {
   layoutGroups = [];
   groupOf = {};
   layoutArranged = layoutStacked = false;
-  frameX = 0;
+  frameX = frameY = 0;
   dGraph = new dagre.graphlib.Graph();
   dGraph.setGraph({ width: drawing.w, height: drawing.h });
   drawing.nodes.forEach((at, id) => dGraph.setNode(id, { x: at.x - drawing.left, y: at.y - drawing.top }));
@@ -3829,7 +3839,8 @@ function openExport() {
 
   // Counts and the branch option
   const people = n => `(${num(n)} ${T(n === 1 ? 'person' : 'people', 'વ્યક્તિ')})`;
-  q('#exCountView').textContent = people(shownIds({ scope: 'view' }).size);
+  const onMap = familyMapOnly({ scope: 'view' }) && drawing.boxes.length;
+  q('#exCountView').textContent = onMap ? `(${num(onMap)} ${T(onMap === 1 ? 'family' : 'families', 'પરિવાર')})` : people(shownIds({ scope: 'view' }).size);
   q('#exCountAll').textContent = people(G.nodes.length);
   const branch = q('#exScopeBranch');
   if (focusNodeId && nodeMap[focusNodeId]) {
@@ -3945,7 +3956,9 @@ function arrangedOrder(ids) {
 
 // Whether a chart is of the family in Family view. The people who married into
 // it are then only partners: the families they come from are left out.
-const oneFamilyOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family';
+const oneFamilyOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family' && !mapShown;
+// The map of families: circles, not people. A printed chart has everyone instead.
+const familyMapOnly = opts => opts.scope === 'view' && !!drawing && styleShown() === 'family' && mapShown;
 
 // What's on screen, for a download: without the links, and the dotted lines that
 // connect places again. Family view then has everyone below the oldest couple,
@@ -4060,15 +4073,16 @@ function branchIds(id) {
 // positions (they're made for the whole tree).
 function withLayoutFor(ids, fn, automatic, joined) {
   if (!ids) return fn();
-  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, layoutStacked, frameX };
+  const snap = { layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, layoutStacked, frameX, frameY };
   try { computeLayout(ids, false, automatic, joined); return fn(); }
-  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, layoutStacked, frameX } = snap); }
+  finally { ({ layoutNodes, layoutEdges, dGraph, layoutGroups, groupOf, layoutArranged, layoutStacked, frameX, frameY } = snap); }
 }
 
 function exportIds(opts) {
   if (opts.scope === 'all') return new Set(G.nodes.map(n => n.id));
   if (opts.scope === 'branch' && focusNodeId) return branchIds(focusNodeId);
   if (tree3dShown()) return new Set(layoutNodes.map(n => n.id));   // drawn flat
+  if (familyMapOnly(opts) && opts.style !== 'screen') return new Set(G.nodes.map(n => n.id));
   return null;   // what's on screen
 }
 
@@ -4085,7 +4099,7 @@ function exportColours(look) {
 function buildPictureSVG(opts) {
   const shown = opts.scope === 'view' && drawing ? paperDrawing() : null;
   return withLayoutFor(exportIds(opts), () => {
-    if (!layoutNodes.length) return null;
+    if (!layoutNodes.length && !shown) return null;
     const C = exportColours(opts.look);
     const PAD = 40;
     const gs = dGraph.graph();
@@ -4099,8 +4113,9 @@ function buildPictureSVG(opts) {
     if (opts.date) subParts.push(new Date().toLocaleDateString(isGu() ? 'gu-IN-u-nu-gujr' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
     const sub = subParts.join('  ·  ');
     const headH = (title ? 34 : 0) + (sub ? 22 : 0) + (title || sub ? 18 : 0);
-    const keyH = opts.legend ? 46 : 0;
-    const W = Math.max(treeW + PAD * 2, opts.legend ? 620 : 0, title ? Math.min(900, title.length * 13 + 80) : 0);
+    const key = opts.legend && !familyMapOnly(opts);   // the key is about people
+    const keyH = key ? 46 : 0;
+    const W = Math.max(treeW + PAD * 2, key ? 620 : 0, title ? Math.min(900, title.length * 13 + 80) : 0);
     const H = headH + treeH + PAD * 2 + keyH;
     const ox = (W - treeW) / 2, oy = headH + PAD;
 
@@ -4144,7 +4159,7 @@ function buildPictureSVG(opts) {
     });
     L.push(`</g>`);
 
-    if (opts.legend) {
+    if (key) {
       const ky = H - keyH / 2;
       const items = [
         { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.box}" stroke="${C.boxStroke}" stroke-width="0.8"/>`, label: T('Confirmed', 'પુષ્ટિ થયેલ') },
@@ -4188,7 +4203,7 @@ function downloadBlob(blob, name) {
 function buildPlainSVG(opts) {
   const shown = opts.scope === 'view' && drawing ? paperDrawing() : null;
   return withLayoutFor(exportIds(opts), () => {
-    if (!layoutNodes.length) return null;
+    if (!layoutNodes.length && !shown) return null;
     const C = exportColours('white'), PAD = 10;
     const { width, height } = shown ? { width: shown.w, height: shown.h } : dGraph.graph();
     const W = Math.ceil(width + PAD * 2), H = Math.ceil(height + PAD * 2);
