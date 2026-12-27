@@ -81,6 +81,75 @@ function namesWithRoom(spots, order) {
   return new Set(kept);
 }
 
+// Turning and zooming a 3D view with the mouse, fingers and keys: the map of
+// families, and the whole tree in js/tree3d.js.
+//   view = { yaw, pitch, zoom }, changed here; under(x, y) = what is there, -1 for nothing
+//   touched() = someone took over; move() = draw again; held(n) = fingers down
+function turnByHand(canvas, { view, zoomTo, touched, move, under, onTap, onDouble, onEscape, onHover, held }) {
+  const fingers = new Map();
+  let moved = 0, spread = 0;
+  const inside = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  const tilt = by => { view.pitch = Math.max(-1.4, Math.min(1.4, view.pitch + by)); };
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    if (!fingers.size) moved = 0;
+    fingers.set(e.pointerId, inside(e));
+    held(fingers.size);
+    if (fingers.size === 2) { spread = gap(); moved = 99; }
+    touched();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId)) {
+      const there = under(...inside(e));
+      canvas.style.cursor = there >= 0 ? 'pointer' : 'grab';
+      if (onHover) onHover(there);
+      return;
+    }
+    const [x, y] = inside(e), [x0, y0] = fingers.get(e.pointerId);
+    fingers.set(e.pointerId, [x, y]);
+    if (fingers.size === 1) {
+      moved += Math.hypot(x - x0, y - y0);
+      if (moved < 5) return;
+      view.yaw += (x - x0) * .007;
+      tilt((y0 - y) * .007);
+    } else if (fingers.size === 2) { const now = gap(); zoomTo(view.zoom * now / (spread || now)); spread = now; }
+    move();
+  });
+  const lift = e => {
+    if (!fingers.delete(e.pointerId)) return;
+    held(fingers.size);
+    if (e.type === 'pointerup' && moved < 5) onTap(under(...inside(e)));
+  };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
+  canvas.addEventListener('pointerleave', () => { if (onHover) onHover(-1); });
+  canvas.addEventListener('dblclick', e => { if (onDouble) onDouble(under(...inside(e))); });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); touched(); zoomTo(view.zoom * Math.exp(-e.deltaY * .0015)); move(); }, { passive: false });
+  // The page pinches the flat tree on these
+  ['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  canvas.addEventListener('keydown', e => {
+    const turn = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key];
+    if (turn) { view.yaw += turn[0]; tilt(turn[1]); }
+    else if (e.key === '+' || e.key === '=') zoomTo(view.zoom * 1.2);
+    else if (e.key === '-') zoomTo(view.zoom / 1.2);
+    else if (e.key === 'Escape') { onEscape(); return; }
+    else return;
+    e.preventDefault(); touched(); move();
+  });
+}
+
+// The visitor's palette (js/theme.js), and how to mix two of its colours
+function colours3d() {
+  const css = getComputedStyle(document.documentElement), get = name => css.getPropertyValue(`--${name}`).trim();
+  const branches = Array.from({ length: 9 }, (_, i) => ({ c: get(`branch-${i + 1}`), on: get(`on-branch-${i + 1}`) }));
+  const primary = get('forest-bg'), onPrimary = get('on-primary');
+  return { page: get('parchment'), ink: get('ink'), soft: get('ink-soft'), gold: get('gold'), box: get('surface'), line: get('parchment-d'), strong: get('forest'),
+           fill: hue => (hue ? branches[(hue - 1) % 9].c : primary), on: hue => (hue ? branches[(hue - 1) % 9].on : onPrimary) };
+}
+const rgb3d = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix3d = (a, b, share) => { const p = rgb3d(a), q = rgb3d(b); return `rgb(${p.map((v, i) => Math.round(v * share + q[i] * (1 - share))).join(',')})`; };
+
 function FamilyMap3D(host, { words, onOpen, clear }) {
   const canvas = host.querySelector('canvas'), pen = canvas.getContext('2d');
   const card = host.querySelector('.map3d-card'), hint = host.querySelector('.map3d-hint'), list = host.querySelector('.map3d-list');
@@ -92,19 +161,10 @@ function FamilyMap3D(host, { words, onOpen, clear }) {
   let closer = 1;
   let facing = null;          // the way round it is turning to
   let turning = 0;            // how much of the slow turn at the start is left
-  const fingers = new Map();
-  let moved = 0, spread = 0;
+  let fingers = 0;            // how many are on the map
 
-  // ── Colours, from js/theme.js ──
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const mix = (a, b, share) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v * share + q[i] * (1 - share))).join(',')})`; };
-  const readColours = () => {
-    const css = getComputedStyle(document.documentElement), get = name => css.getPropertyValue(`--${name}`).trim();
-    colours = { page: get('parchment'), ink: get('ink'), gold: get('gold'), primary: get('forest-bg'), onPrimary: get('on-primary'),
-                branches: Array.from({ length: 9 }, (_, i) => ({ c: get(`branch-${i + 1}`), on: get(`on-branch-${i + 1}`) })) };
-  };
-  const fill = hue => (hue ? colours.branches[(hue - 1) % 9].c : colours.primary);
-  const onFill = hue => (hue ? colours.branches[(hue - 1) % 9].on : colours.onPrimary);
+  const mix = mix3d, readColours = () => { colours = colours3d(); };
+  const fill = hue => colours.fill(hue), onFill = hue => colours.on(hue);
   document.addEventListener('bft-theme-change', () => { if (data) { readColours(); draw(); } });
 
   // ── Drawing ──
@@ -186,7 +246,7 @@ function FamilyMap3D(host, { words, onOpen, clear }) {
     const dt = Math.min(50, now - (last || now));
     last = now;
     let more = false;
-    if (turning > 0 && !fingers.size) { const by = Math.min(turning, dt * .00026); view.yaw += by; turning -= by; more = turning > 0; }
+    if (turning > 0 && !fingers) { const by = Math.min(turning, dt * .00026); view.yaw += by; turning -= by; more = turning > 0; }
     if (facing) {
       const step = still.matches ? 1 : 1 - Math.exp(-dt / 140), by = turned(facing.yaw), up = facing.pitch - view.pitch;
       view.yaw += by * step; view.pitch += up * step;
@@ -276,48 +336,14 @@ function FamilyMap3D(host, { words, onOpen, clear }) {
     return best;
   };
 
-  // ── Mouse, fingers and keys ──
-  const inside = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-  canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId);
-    if (!fingers.size) moved = 0;
-    fingers.set(e.pointerId, inside(e));
-    if (fingers.size === 2) { spread = gap(); moved = 99; }
-    touched();
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (!fingers.has(e.pointerId)) { canvas.style.cursor = familyAt(...inside(e)) >= 0 ? 'pointer' : 'grab'; return; }
-    const [x, y] = inside(e), [x0, y0] = fingers.get(e.pointerId);
-    fingers.set(e.pointerId, [x, y]);
-    if (fingers.size === 1) {
-      moved += Math.hypot(x - x0, y - y0);
-      if (moved < 5) return;
-      view.yaw += (x - x0) * .007;
-      view.pitch = Math.max(-1.4, Math.min(1.4, view.pitch - (y - y0) * .007));
-    } else if (fingers.size === 2) { const now = gap(); zoomTo(view.zoom * now / (spread || now)); spread = now; }
-    move();
-  });
-  const lift = e => {
-    if (!fingers.delete(e.pointerId)) return;
-    if (e.type === 'pointerup' && moved < 5) { const i = familyAt(...inside(e)); if (i >= 0 || chosen >= 0) choose(i); }
-  };
-  canvas.addEventListener('pointerup', lift);
-  canvas.addEventListener('pointercancel', lift);
-  canvas.addEventListener('dblclick', e => { const i = familyAt(...inside(e)); if (i >= 0) onOpen(data.families[i].key); });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); touched(); zoomTo(view.zoom * Math.exp(-e.deltaY * .0015)); move(); }, { passive: false });
-  // The page pinches the flat tree on these
-  ['touchstart', 'touchmove'].forEach(t => host.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  canvas.addEventListener('keydown', e => {
-    const turn = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key];
-    if (turn) { view.yaw += turn[0]; view.pitch = Math.max(-1.4, Math.min(1.4, view.pitch + turn[1])); }
-    else if (e.key === '+' || e.key === '=') zoomTo(view.zoom * 1.2);
-    else if (e.key === '-') zoomTo(view.zoom / 1.2);
-    else if (e.key === 'Escape' && chosen >= 0) choose(-1);
-    else return;
-    e.preventDefault(); touched(); move();
-  });
   const zoomTo = z => { closer = view.zoom = Math.max(.5, Math.min(5, z)); };
+  turnByHand(canvas, {
+    view, zoomTo, touched, move, under: familyAt,
+    onTap: i => { if (i >= 0 || chosen >= 0) choose(i); },
+    onDouble: i => { if (i >= 0) onOpen(data.families[i].key); },
+    onEscape: () => { if (chosen >= 0) choose(-1); },
+    held: n => { fingers = n; },
+  });
 
   // Every family is also a button for keyboards and screen readers
   function fillList() {
@@ -371,4 +397,4 @@ function FamilyMap3D(host, { words, onOpen, clear }) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { placeFamilies, projector, namesWithRoom };
+if (typeof module !== 'undefined') module.exports = { placeFamilies, projector, namesWithRoom, turnByHand };

@@ -137,17 +137,18 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .style-seg button{font:inherit;font-size:.78rem;border:none;background:none;color:var(--ink-soft);padding:.36rem .7rem;cursor:pointer;white-space:nowrap}
 .style-seg button+button{border-left:1px solid var(--parchment-d)}
 .style-seg button[aria-pressed=true]{background:var(--forest-bg);color:var(--on-primary);font-weight:600}
+.style-seg button[aria-disabled=true]{background:var(--parchment-d);color:var(--ink-soft);opacity:.6}
 #familyPick,#btnFamilyMap,#btnMoveBranches,#btnEveryone{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
 #btnFamilyMap[aria-pressed=true],#btnMoveBranches[aria-pressed=true],#btnEveryone[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
 #familyPick[hidden],#btnFamilyMap[hidden],#btnMoveBranches[hidden],#btnEveryone[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
 #styleNote{font-size:.76rem;color:var(--ink-soft);background:color-mix(in srgb,var(--parchment) 85%,transparent);padding:.2rem .4rem;border-radius:var(--radius)}
 /* The map of families in 3D */
-#map3d{position:absolute;inset:0;z-index:2;background:var(--parchment)}
-#map3d[hidden],.map3d-card[hidden],.map3d-hint[hidden],#mapFlat[hidden]{display:none}
+#map3d,.space{position:absolute;inset:0;z-index:2;background:var(--parchment)}
+#map3d[hidden],.space[hidden],.map3d-card[hidden],.map3d-hint[hidden],#mapFlat[hidden]{display:none}
 #canvas.in-3d .legend{display:none}
-#map3d canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
-#map3d canvas:focus-visible{outline:3px solid var(--gold);outline-offset:-4px}
-#map3d canvas:active{cursor:grabbing}
+#map3d canvas,.space canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#map3d canvas:focus-visible,.space canvas:focus-visible{outline:3px solid var(--gold);outline-offset:-4px}
+#map3d canvas:active,.space canvas:active{cursor:grabbing}
 .map3d-list{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .map3d-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 300px));text-align:center;font-size:.8rem;color:var(--ink-soft);background:color-mix(in srgb,var(--surface) 88%,transparent);padding:.35rem .7rem;border-radius:var(--radius);pointer-events:none}
 .map3d-card{position:absolute;top:12px;right:12px;width:270px;max-height:calc(100% - 210px);overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--parchment-d);border-radius:10px;padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.09);font-size:.8rem}
@@ -511,9 +512,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     </div>
     <select id="familyPick" onchange="showFamily(this.value)" aria-label="Which family to show" data-en-label="Which family to show" data-gu-label="કયો પરિવાર બતાવવો" hidden></select>
     <button type="button" id="btnFamilyMap" onclick="toggleFamilyMap()" aria-pressed="false" data-en="Map of families" data-gu="પરિવારોનો નકશો" hidden>Map of families</button>
-    <div class="style-seg" id="mapFlat" role="group" aria-label="How to draw the map" data-en-label="How to draw the map" data-gu-label="નકશો કેવી રીતે દોરવો" hidden>
-      <button type="button" data-map="2d" onclick="setMap3d(false)">2D</button>
-      <button type="button" data-map="3d" onclick="setMap3d(true)">3D</button>
+    <div class="style-seg" id="mapFlat" role="group" aria-label="Flat or in 3D" data-en-label="Flat or in 3D" data-gu-label="સપાટ કે 3D" hidden>
+      <button type="button" data-map="2d" onclick="set3d(false)">2D</button>
+      <button type="button" data-map="3d" onclick="set3d(true)">3D</button>
     </div>
     <button type="button" id="btnMoveBranches" onclick="toggleArrange()" aria-pressed="false" data-en="Move branches" data-gu="શાખાઓ ખસેડો" hidden>Move branches</button>
     <button type="button" id="btnEveryone" onclick="toggleEveryone()" aria-pressed="false" data-en="See everyone" data-gu="બધાને જુઓ" hidden>See everyone</button>
@@ -526,6 +527,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     <div class="map3d-list" role="group" aria-label="Families" data-en-label="Families" data-gu-label="પરિવારો"></div>
     <div class="map3d-hint" data-en="Drag to turn it. Choose a family to see who it married into." data-gu="ફેરવવા માટે ખેંચો. કોની સાથે લગ્નસંબંધ છે તે જોવા પરિવાર પસંદ કરો.">Drag to turn it. Choose a family to see who it married into.</div>
     <div class="map3d-card" role="region" aria-live="polite" aria-label="Chosen family" data-en-label="Chosen family" data-gu-label="પસંદ કરેલો પરિવાર" hidden></div>
+  </div>
+  <!-- The whole tree in 3D (js/tree3d.js) -->
+  <div id="tree3d" class="space" hidden>
+    <canvas tabindex="0" role="img" aria-label="Whole tree in 3D" data-en-label="Whole tree in 3D. Search for a name to move in on them, and use the arrow keys to turn it." data-gu-label="આખું વૃક્ષ 3Dમાં. નજીક જવા નામ શોધો, અને ફેરવવા તીર કી વાપરો."></canvas>
+    <div class="map3d-hint" id="tree3dHint"></div>
   </div>
   <div id="panel" class="hidden">
     <button id="panelClose" onclick="closePanel()" aria-label="Close" data-en-label="Close" data-gu-label="બંધ કરો">✕</button>
@@ -849,6 +855,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/untangle.js"></script>
 <script src="js/familyview.js"></script>
 <script src="js/familymap3d.js"></script>
+<script src="js/tree3d.js"></script>
 <script src="js/printcharts.js"></script>
 <script src="js/villages.js"></script>
 <script src="js/placehistory.js"></script>
@@ -1139,7 +1146,17 @@ function buildLayout() {
   // Filter nodes by branch and generation depth
   const ids = getVisibleIds();
   drawing = styleShown() === 'tree' ? null : makeDrawing(ids);
+  flatWaiting = tree3dShown();
   if (drawing) useDrawing();
+  else if (flatWaiting) {   // nobody needs a place on the flat tree
+    layoutNodes = G.nodes.filter(n => ids.has(n.id));
+    layoutEdges = [];
+    layoutGroups = [];
+    groupOf = {};
+    layoutArranged = layoutStacked = false;
+    dGraph = new dagre.graphlib.Graph();
+    dGraph.setGraph({ width: 0, height: 0 });
+  }
   else computeLayout(ids, true, false, generationsLimited() ? offScreenParents(ids) : []);
   render();
   updateArrangeUi();
@@ -1625,6 +1642,7 @@ function useOldArrangement() {
 function toggleArrange() {
   arrangeMode = !arrangeMode;
   if (arrangeMode) MultiEdit.close();
+  if (flatWaiting) buildLayout();   // arranging is done on the flat tree
   if (arrangeMode) toast(movingBranches()
     ? T('Drag a branch to a new place among its brothers and sisters, or drop it on one of them to swap', 'શાખાને તેનાં ભાઈ-બહેનો વચ્ચે નવી જગ્યાએ ખેંચો, અથવા અદલાબદલી કરવા કોઈ એક પર મૂકો')
     : layoutArranged
@@ -2094,9 +2112,11 @@ function sizeToFit(text, size, bold) {
 }
 
 function render() {
+  if (flatWaiting && !tree3dShown()) { buildLayout(); return; }
   updateViewOptions();   // its labels name the selected person
   updateStyleBar();
   showMap3d();
+  if (showTree3d()) return;
   if (drawing) { renderDrawing(); MultiEdit.mark(); return; }
   const svgEl = document.getElementById('tree');
   const hadKeyboard = svgEl.contains(document.activeElement);   // the boxes are drawn again below
@@ -3555,8 +3575,9 @@ function showFamily(key) {
   buildLayout();
 }
 
-// The map of families can also be drawn in 3D (js/familymap3d.js), on top
-// of the flat one. The flat map is what people see until they choose 3D.
+// The map of families can also be drawn in 3D (js/familymap3d.js), and so can
+// the whole tree (js/tree3d.js), on top of the flat ones. Those are what people
+// see until they choose 3D. Each is remembered on its own.
 const MAP3D_KEY = 'bft-map3d-v1';
 let map3d = false, familyMap3d = null;
 try { map3d = localStorage.getItem(MAP3D_KEY) === '1'; } catch (e) { /* storage blocked */ }
@@ -3570,7 +3591,7 @@ function setMap3d(on) {
 
 function showMap3d() {
   const host = document.getElementById('map3d'), on = map3dShown();
-  document.getElementById('tree').style.visibility = on ? 'hidden' : '';
+  document.getElementById('tree').style.visibility = on || tree3dShown() ? 'hidden' : '';
   if (!on) { if (familyMap3d) familyMap3d.hide(); return; }
   familyMap3d = familyMap3d || FamilyMap3D(host, {
     clear: () => document.getElementById('styleBar').offsetHeight + 12,
@@ -3592,6 +3613,64 @@ function showMap3d() {
       text: drawingWords.couple(c), family: families.unitOf.get(c[0]).family.key, person: c[0] })) })),
   });
 }
+
+const TREE3D_KEY = 'bft-tree3d-v1';
+let tree3d = true, wholeTree3d = null, families3d = null, flatWaiting = false;   // flatWaiting = the flat tree hasn't been laid out
+try { tree3d = localStorage.getItem(TREE3D_KEY) !== '0'; } catch (e) { /* storage blocked */ }
+// The whole tree starts in 3D, except on a phone: single dots are too small to tap there
+const roomFor3d = () => !window.matchMedia('(max-width:600px), (max-height:500px) and (pointer:coarse)').matches;
+const tree3dShown = () => tree3d && styleShown() === 'tree' && !arrangeMode && roomFor3d();
+window.addEventListener('resize', () => {
+  if (styleShown() !== 'tree' || !G.nodes.length) return;
+  if (tree3d && flatWaiting !== tree3dShown()) buildLayout();
+  else updateStyleBar();   // 3D is greyed out when there's no room for it
+});
+
+function set3d(on) {
+  if (styleShown() === 'family') { setMap3d(on); return; }
+  if (!roomFor3d()) {
+    if (on) toast(T('The 3D tree needs a bigger screen. Open this page on a computer to see it.', '3D વૃક્ષ માટે મોટી સ્ક્રીન જોઈએ. તે જોવા આ પાનું કમ્પ્યુટર પર ખોલો.'), 4500);
+    return;
+  }
+  tree3d = on;
+  arrangeMode = false;
+  try { localStorage.setItem(TREE3D_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ }
+  needsCenter = true;
+  buildLayout();
+  if (!on && focusNodeId) panToNode(focusNodeId);
+}
+
+// Everyone is always there. A selected person, a path, a search, a side of the
+// family or fewer generations light up the people meant and move in on them.
+function showTree3d() {
+  const host = document.getElementById('tree3d');
+  if (!tree3dShown()) { if (wholeTree3d) wholeTree3d.hide(); return false; }
+  document.getElementById('tree').innerHTML = '<g id="root"></g>';
+  wholeTree3d = wholeTree3d || Tree3D(host, {
+    nameOf: id => nameOf(nodeMap[id], '?'),
+    picked: id => MultiEdit.picked(id),
+    clear: () => ({ ...clearArea(), top: document.getElementById('styleBar').offsetHeight + 12 }),
+    onChoose: id => { if (id) onNodeClick(nodeMap[id]); else if (focusNodeId) closePanel(); },
+  });
+  let lit = null, named = [];
+  if (relPathIds) lit = named = relPathIds;
+  else if (focusNodeId && nodeMap[focusNodeId]) {
+    const near = map => [...(map.get(focusNodeId) || [])].filter(id => nodeMap[id]);
+    const parents = near(kinGraph.parents);
+    named = [...new Set([focusNodeId, ...near(kinGraph.spouses), ...parents, ...near(kinGraph.children),
+      ...parents.flatMap(p => [...(kinGraph.children.get(p) || [])]), ...near(kinGraph.siblings)])].filter(id => nodeMap[id]);
+    lit = named;
+  } else if (matchIds) lit = named = [...matchIds];
+  else if (layoutNodes.length < G.nodes.length) lit = named = layoutNodes.map(n => n.id);
+  // The same families until there are other people, so it stays as it was left
+  if (!families3d || families3d.people !== G.nodes) families3d = { people: G.nodes, index: families || readFamilies() };
+  const byBranch = wholeTree3d.show({ index: families3d.index, lit, named, focus: focusNodeId, path: relPathIds });
+  document.getElementById('tree3dHint').textContent = byBranch
+    ? T('Each dot is a person and each colour a branch. Search for a name or choose a dot to move in.', 'દરેક ટપકું એક વ્યક્તિ અને દરેક રંગ એક શાખા છે. નજીક જવા નામ શોધો કે ટપકું પસંદ કરો.')
+    : T('Each dot is a person and each colour a family. Search for a name or choose a dot to move in.', 'દરેક ટપકું એક વ્યક્તિ અને દરેક રંગ એક પરિવાર છે. નજીક જવા નામ શોધો કે ટપકું પસંદ કરો.');
+  return true;
+}
+document.addEventListener('bft-picked', () => { if (wholeTree3d && tree3dShown()) wholeTree3d.redraw(); });
 
 function toggleFamilyMap() {
   mapShown = !mapShown;
@@ -3624,9 +3703,12 @@ function updateStyleBar() {
       || (el.id === 'legPrevious' && !kinGraph.previous.size);
   });
   document.querySelectorAll('.style-seg [data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
-  document.getElementById('canvas').classList.toggle('in-3d', map3dShown());
-  document.getElementById('mapFlat').hidden = !family || !mapShown;
-  document.querySelectorAll('#mapFlat button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.map === '3d') === map3d)));
+  document.getElementById('canvas').classList.toggle('in-3d', map3dShown() || tree3dShown());
+  const could = now === 'tree' || (family && mapShown), in3d = now === 'tree' ? tree3dShown() : map3d;
+  document.getElementById('mapFlat').hidden = !could;
+  document.querySelectorAll('#mapFlat button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.map === '3d') === in3d)));
+  // Greyed out, but a tap still says where to find it
+  document.querySelector('#mapFlat [data-map="3d"]').setAttribute('aria-disabled', String(now === 'tree' && !roomFor3d()));
   const pick = document.getElementById('familyPick'), map = document.getElementById('btnFamilyMap'), note = document.getElementById('styleNote');
   updateGenRow();
   pick.hidden = map.hidden = !family;
@@ -3641,8 +3723,8 @@ function updateStyleBar() {
   }
   document.getElementById('pdFamilyView').hidden = family;
   document.getElementById('pdPersonView').hidden = now === 'person';
-  const everyone = document.getElementById('btnEveryone'), dots = now === 'tree' && levelShown === 'dots';
-  everyone.hidden = now !== 'tree' || !!relPathIds;
+  const everyone = document.getElementById('btnEveryone'), dots = now === 'tree' && levelShown === 'dots' && !tree3dShown();
+  everyone.hidden = now !== 'tree' || !!relPathIds || tree3dShown();
   everyone.setAttribute('aria-pressed', String(dots));
   if (dots) { note.hidden = false; note.textContent = T('Choose anyone to zoom in', 'નજીકથી જોવા કોઈને પસંદ કરો'); }
   if (now === 'person') note.textContent = T('Choose anyone to put them in the middle', 'કોઈને વચ્ચે લાવવા તેમના પર ક્લિક કરો');
@@ -3651,11 +3733,13 @@ function updateStyleBar() {
 // ── Zoom controls ─────────────────────────────────────────────
 function zoomBy(factor) {
   if (map3dShown()) { familyMap3d.zoomBy(factor); return; }
+  if (tree3dShown()) { wholeTree3d.zoomBy(factor); return; }
   d3.select('#tree').transition().duration(250).call(zoom.scaleBy, factor);
 }
 
 function resetView() {
   if (map3dShown()) { familyMap3d.reset(); return; }
+  if (tree3dShown()) { wholeTree3d.reset(); return; }
   needsCenter = true;
   centerGraph(true);
 }
@@ -3692,7 +3776,7 @@ function startWith() {
 }
 
 function centerGraph(smoothly) {
-  if (!needsCenter) return;
+  if (!needsCenter || tree3dShown()) return;
   if (!dGraph || !(drawing || layoutNodes.length)) return;
   const { W, H } = clearArea(), fit = wholeFit();
   const gs = dGraph.graph();
@@ -3984,6 +4068,7 @@ function withLayoutFor(ids, fn, automatic, joined) {
 function exportIds(opts) {
   if (opts.scope === 'all') return new Set(G.nodes.map(n => n.id));
   if (opts.scope === 'branch' && focusNodeId) return branchIds(focusNodeId);
+  if (tree3dShown()) return new Set(layoutNodes.map(n => n.id));   // drawn flat
   return null;   // what's on screen
 }
 
@@ -4218,6 +4303,9 @@ let toastTimer;
 function toast(msg, ms) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
+  // On a phone it goes under the buttons, so it doesn't cover the one just tapped
+  const bar = document.getElementById('styleBar').getBoundingClientRect();
+  el.style.top = roomFor3d() || !bar.height ? '' : bar.bottom + 8 - el.offsetParent.getBoundingClientRect().top + 'px';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), ms || 2500);
 }
