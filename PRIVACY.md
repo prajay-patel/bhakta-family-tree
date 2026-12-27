@@ -9,7 +9,7 @@ how it is stored, who can see it, and what your rights are.
 
 ## Who is the data controller
 
-This family tree project is run by Prajay Patel, reachable at
+This family tree project is run by Prajay Patel, Ph.D., reachable at
 **[bhakta.family.tree@gmail.com]**. There is no company or organisation involved —
 this is a personal project for family use.
 
@@ -23,11 +23,16 @@ When you submit the form, the following may be collected:
 - Names, dates of birth, places of birth, and dates of death for the family
   members you describe
 - Village or ancestral origin
-- Country of emigration
+- The first country someone moved to
 - The town or country someone currently lives in (never a street address)
 - Optionally, how a name is written in Gujarati script
 - Gotra (patrilineal clan)
+- Names and birth years of parents, brothers and sisters, spouses and children
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
+- Optionally, whether a couple is still together (married, divorced or
+  separated, widowed, or never married), and which of someone's husbands or
+  wives is each child's other parent
+- Optionally, whether a child was adopted, and by which parent
 - Any notes or stories you choose to add
 
 On the main form, only your own name and the first name of each person you add
@@ -47,6 +52,13 @@ Until you submit, an unfinished form is kept only in the browser on the device
 you are using, so that you can carry on later. It is removed when you submit,
 when you choose "Delete it", or after two weeks.
 
+If you send a family tree file (PDF or GEDCOM), it is emailed to the curator with
+the name, email address and note you give. It may name many people and include
+full dates and birthplaces. Nothing in it is published until the curator has
+checked it and added it to the Google Sheet. From then on it is treated like any
+other submission. A PDF may be read with an AI assistant (Claude) to turn the
+chart into entries. You can ask for the file to be deleted at any time.
+
 The same Google Sheet also holds a combined list with one row per person, made
 from the submissions. It leaves out submitters' names and email addresses.
 
@@ -64,19 +76,26 @@ Google Sheet described above.
 
 ## Who can see your information
 
-Only the tree curator (Prajay Patel) can access the raw submissions.
+Only the tree curator (Prajay Patel, Ph.D.) can access the raw submissions.
 
 The processed family tree is published on this website in two tiers:
 
 - **Public — anyone visiting the site.** Enough to recognise who someone is:
-  names and nickname (in English and Gujarati script; middle names are in the
-  published file for searching, though the site doesn't show them), gender,
-  birth and death **year**, village (gaam), gotra, country emigrated to, and
-  family links. On the family map, birthplaces and
-  homes appear by country only.
+  first name, surname and nickname (in English and Gujarati script), gender,
+  birth and death **year**, village (gaam), gotra, first country moved to, and
+  family links. When a couple has divorced or either of them married again, or
+  when parents were never married, the public tree shows only "previous
+  marriage". It doesn't say why or when it ended. Which children belong to
+  which marriage, and so who are half-brothers and half-sisters, can be seen
+  from the links to their parents. An adopted child is shown like any other
+  child. If their birth parents are on the tree as well, all of them are shown
+  as parents, without saying who adopted them. On the family map, homes appear by country
+  only.
 - **Family details — only with the family passphrase.** This part is optional
   and is only on the site if the curator publishes it. Full dates of birth
-  and death, maiden names, town-level birthplace and current home, and notes.
+  and death, middle and maiden names, birthplace, town-level current home,
+  how a marriage ended (divorced or separated, one of them died, or never
+  married), who was adopted and by whom, and notes.
   These are stored in a separate file encrypted with AES-256 (the same
   standard banks use); the key is derived from a passphrase the curator shares
   privately with a few family members. Without the passphrase the file cannot
@@ -91,24 +110,51 @@ this when submitting or contact the curator directly.
 
 ---
 
+## Common security questions
+
+Banks and websites often ask for a full date of birth, a birthplace, a middle
+name or a mother's maiden name. None of these are recorded in the public data,
+and that includes the file behind the pages, not just what the pages show.
+
+A family tree still gives some things away by its nature. If a mother's own
+parents are on the tree, their surname suggests hers before marriage. Birth
+years, home villages and nicknames are also public. Avoid using any of these as
+a security answer, and contact the curator if you would like something about you
+left off.
+
+Versions of the public file published before December 2026 included some middle
+names, and they remain in this website's change history on GitHub.
+
 ## Dates of birth
 
 - **On the public site**, everyone's dates appear as a **year** only. An
   exact date of birth alongside a full name is commonly used to verify
-  identity (banks, government services, etc.), and so is a mother's maiden
-  name — so neither is ever in the public data.
+  identity (banks, government services, etc.), so it is never in the public
+  data. The public data does say **whether** a full date of birth is recorded, so
+  that the forms can say it is already on file and nobody sends it again. It says
+  the same about a full date of death, middle and maiden names, birthplace, home
+  town and notes: only that they are recorded, never what they are.
 - **With the family passphrase**, full dates are shown (for a deceased person
   this is standard genealogical practice; for a living person it is limited
   to the few family members who hold the passphrase).
-- The "Add / update info" button only ever passes a birth **year** in its
-  link, even when family details are unlocked, because links can end up in
-  browser history.
+- The "Add / update info" button passes only a **name** in its link, because
+  links can end up in browser history. The form it opens is filled in from the
+  public data, so it never shows full dates, middle or maiden names,
+  birthplaces, towns or notes, even when family details are unlocked. It only
+  says which of them are already on file. It never says whether someone
+  was adopted or how a marriage ended.
 
 ### The family map (`map.html`)
 
-The map shows villages of origin, birthplaces, where people settled, and the
-routes between them. It adds further protections:
+The map shows villages of origin, where people settled, and the routes families
+took between countries. Birthplaces are added only when family details are unlocked. It adds further protections:
 
+- **Family routes are combined**, country to country, worked out from where
+  parents and their children settled. They carry no names or years, and a route
+  shared by fewer than 3 relatives isn't given a number.
+- **Countries lived in along the way** are kept with the private details. Without
+  the passphrase they appear only inside those combined routes, once at least 3
+  relatives have given the same country and at least 3 share the whole path.
 - **Living people are never named on the map** — they are only counted.
 - A living person's birthplace or current home is shown at town level only
   when **at least 3 living relatives** share that town; otherwise at state or
@@ -169,10 +215,8 @@ dimension and no disclosure to an indefinite number of persons.
 This site uses no cookies, no analytics, no advertising, and no tracking of
 any kind. The only external connection made when using this form is to
 Google's servers (to receive your submission) and to Google Fonts (to load
-the Playfair Display and Inter typefaces). The family map also loads map
-images from CARTO's map tile servers; those requests reveal only which part of
-the world is being viewed, never any family information. Country, state and
-district borders are stored on this site itself.
+the Playfair Display and Inter typefaces). The family map is drawn entirely
+from files stored on this site, so no map service sees what is being viewed.
 
 ---
 

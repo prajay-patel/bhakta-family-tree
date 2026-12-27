@@ -36,7 +36,7 @@ const FamilyUnlock = (() => {
     dlg = el('div', { class: 'fu-back', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fuTitle' }, `
       <form class="fu-box" autocomplete="off">
         <h2 id="fuTitle">🔒 Unlock family details</h2>
-        <p>Full dates, maiden names, birthplaces, where people live now and notes are only shown to family members with the passphrase. Ask the tree curator if you need it. It stays unlocked in this browser tab until you close it.</p>
+        <p>Full dates, middle and maiden names, birthplaces, where people live now and notes are only shown to family members with the passphrase. Ask the tree curator if you need it. It stays unlocked in this browser tab until you close it.</p>
         <input type="password" id="fuPass" placeholder="Family passphrase" aria-label="Family passphrase" autocomplete="current-password"/>
         <label class="fu-show"><input type="checkbox" id="fuShow" style="width:auto"/> Show passphrase</label>
         <div class="fu-err" id="fuErr" role="alert"></div>

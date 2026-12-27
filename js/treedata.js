@@ -21,7 +21,7 @@ async function loadTreeData() {
   ];
   for (const { url, encoded } of attempts) {
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-cache' });
       if (!res.ok) continue;
       let data;
       if (encoded) {
@@ -35,7 +35,7 @@ async function loadTreeData() {
       }
       const nodes = data.nodes || data.people || [];
       nodes.forEach(n => { n.id = n.id || n.node_id; });
-      return { nodes, edges: data.links || data.edges || [] };
+      return { nodes, edges: data.links || data.edges || [], paths: data.paths };
     } catch (e) {
       console.warn(`Could not load ${url}:`, e.message);
     }
