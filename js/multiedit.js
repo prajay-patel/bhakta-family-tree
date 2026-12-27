@@ -91,6 +91,7 @@ const MultiEdit = (() => {
     if (chosen.delete(id)) refresh(); else add([id]);
   }
   function mark() {
+    document.dispatchEvent(new CustomEvent('bft-picked'));   // for the 3D tree
     document.querySelectorAll('#tree :is(.node-g,.card-g)').forEach(g => g.classList.toggle('picked', picking && chosen.has(g.dataset.id)));
   }
 
@@ -211,5 +212,5 @@ const MultiEdit = (() => {
     window.addEventListener('beforeunload', e => { if (sending) e.preventDefault(); });
   }
 
-  return { init, open, close, pickOnTree, picking: () => picking, toggle, mark, refresh };
+  return { init, open, close, pickOnTree, picking: () => picking, picked: id => picking && chosen.has(id), toggle, mark, refresh };
 })();
