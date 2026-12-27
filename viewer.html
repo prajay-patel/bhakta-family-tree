@@ -137,6 +137,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .style-seg button{font:inherit;font-size:.78rem;border:none;background:none;color:var(--ink-soft);padding:.36rem .7rem;cursor:pointer;white-space:nowrap}
 .style-seg button+button{border-left:1px solid var(--parchment-d)}
 .style-seg button[aria-pressed=true]{background:var(--forest-bg);color:var(--on-primary);font-weight:600}
+.style-seg button[aria-disabled=true]{background:var(--parchment-d);color:var(--ink-soft);opacity:.6}
 #familyPick,#btnFamilyMap,#btnMoveBranches,#btnEveryone{font:inherit;font-size:.78rem;border:1px solid var(--parchment-d);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:.34rem .5rem;max-width:260px;cursor:pointer}
 #btnFamilyMap[aria-pressed=true],#btnMoveBranches[aria-pressed=true],#btnEveryone[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--surface))}
 #familyPick[hidden],#btnFamilyMap[hidden],#btnMoveBranches[hidden],#btnEveryone[hidden],#styleNote[hidden],.mi-gen[hidden]{display:none}
@@ -3614,19 +3615,23 @@ function showMap3d() {
 }
 
 const TREE3D_KEY = 'bft-tree3d-v1';
-let tree3d = false, wholeTree3d = null, families3d = null, flatWaiting = false;   // flatWaiting = the flat tree hasn't been laid out
-try { tree3d = localStorage.getItem(TREE3D_KEY) === '1'; } catch (e) { /* storage blocked */ }
-// Single dots are too small to tap on a phone
+let tree3d = true, wholeTree3d = null, families3d = null, flatWaiting = false;   // flatWaiting = the flat tree hasn't been laid out
+try { tree3d = localStorage.getItem(TREE3D_KEY) !== '0'; } catch (e) { /* storage blocked */ }
+// The whole tree starts in 3D, except on a phone: single dots are too small to tap there
 const roomFor3d = () => !window.matchMedia('(max-width:600px), (max-height:500px) and (pointer:coarse)').matches;
 const tree3dShown = () => tree3d && styleShown() === 'tree' && !arrangeMode && roomFor3d();
 window.addEventListener('resize', () => {
   if (styleShown() !== 'tree' || !G.nodes.length) return;
   if (tree3d && flatWaiting !== tree3dShown()) buildLayout();
-  else if (document.getElementById('mapFlat').hidden === roomFor3d()) updateStyleBar();   // the switch comes and goes with the room
+  else updateStyleBar();   // 3D is greyed out when there's no room for it
 });
 
 function set3d(on) {
   if (styleShown() === 'family') { setMap3d(on); return; }
+  if (!roomFor3d()) {
+    if (on) toast(T('The 3D tree needs a bigger screen. Open this page on a computer to see it.', '3D વૃક્ષ માટે મોટી સ્ક્રીન જોઈએ. તે જોવા આ પાનું કમ્પ્યુટર પર ખોલો.'), 4500);
+    return;
+  }
   tree3d = on;
   arrangeMode = false;
   try { localStorage.setItem(TREE3D_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ }
@@ -3699,9 +3704,11 @@ function updateStyleBar() {
   });
   document.querySelectorAll('.style-seg [data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
   document.getElementById('canvas').classList.toggle('in-3d', map3dShown() || tree3dShown());
-  const could = now === 'tree' ? roomFor3d() : family && mapShown, in3d = now === 'tree' ? tree3dShown() : map3d;
+  const could = now === 'tree' || (family && mapShown), in3d = now === 'tree' ? tree3dShown() : map3d;
   document.getElementById('mapFlat').hidden = !could;
   document.querySelectorAll('#mapFlat button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.map === '3d') === in3d)));
+  // Greyed out, but a tap still says where to find it
+  document.querySelector('#mapFlat [data-map="3d"]').setAttribute('aria-disabled', String(now === 'tree' && !roomFor3d()));
   const pick = document.getElementById('familyPick'), map = document.getElementById('btnFamilyMap'), note = document.getElementById('styleNote');
   updateGenRow();
   pick.hidden = map.hidden = !family;
@@ -4296,6 +4303,9 @@ let toastTimer;
 function toast(msg, ms) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
+  // On a phone it goes under the buttons, so it doesn't cover the one just tapped
+  const bar = document.getElementById('styleBar').getBoundingClientRect();
+  el.style.top = roomFor3d() || !bar.height ? '' : bar.bottom + 8 - el.offsetParent.getBoundingClientRect().top + 'px';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), ms || 2500);
 }
