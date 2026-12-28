@@ -42,7 +42,8 @@ The form works on any phone, tablet, or computer — no account or app needed.
 
 - **More than one husband or wife** — add a row for each, and choose whether they are still together, if you know: married, until one of them died, divorced or separated, or never married. Parents who never married go here too
 - **Whose child is whose** — once there are two spouses, each child's row asks who their other parent is
-- **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half, step and adopted family". For step-children and step-siblings, use your own words ("step-son")
+- **Half-brothers, half-sisters and step-parents** — under *Show all relationships*, pick them from "Half, step and adopted family". For step-children, use your own words ("step-son")
+- **Step-brothers and step-sisters** — in the same group, choose the father's side (his wife's child) or the mother's side (her husband's child), then add their own mother or father. In a list of brothers and sisters, choose "No, step-sibling" under *Do they have the same parents?*
 - **Someone already on the tree** — open them and choose **Add / update info**. Their spouses and children are listed, so you can set the same two things. To correct a relative's own details, use **Open their form** beside their name. If someone is linked by mistake, use **Remove** beside their name. The curator checks every removal first. It takes away that link, not the other person's entry. The curator checks a divorce or a different parent before it shows, unless you are that person or sent their entry
 
 - **Adopted children** — add them like any other child and tick **Adopted**. On their own form, tick **Adoptive father** or **Adoptive mother** instead. Tick it only for a parent who adopted them, so a step-father who adopted his wife's son is ticked and she isn't. When adding relatives one by one, "Half, step and adopted family" has adopted son and daughter. The curator checks it first when it is about someone already on the tree, unless that person says it about their own parents
@@ -111,7 +112,7 @@ curator hasn't yet confirmed whether they are the same person.
 children hang from that line. This is for couples who divorced, never married, or
 where one of them married again. It doesn't say which. On the printed charts it is
 the double marriage line with a stroke through it. Someone's details list "Previous
-spouse", "Half-siblings", and the children of each marriage separately. **Are we
+spouse", "Half-siblings", "Step-siblings", and the children of each marriage separately. **Are we
 related?** says half-brother, step-mother and so on, in both languages. The
 Family and Person views don't mark any of this.
 

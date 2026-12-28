@@ -422,6 +422,8 @@ function refreshSessionUI() {
 // ── Named, with no details yet ────────────────────────────────
 // Someone's parents, brothers, sisters, spouses and children who are only a name
 // so far. One tap opens a form for them with the name and relationship filled in.
+const SIBLING_KEYS = { '': ['bhai', 'bhen'], father: ['savko_bhai_baap', 'savki_bhen_baap'], mother: ['savko_bhai_maa', 'savki_bhen_maa'],
+  step_father: ['step_bhai_baap', 'step_bhen_baap'], step_mother: ['step_bhai_maa', 'step_bhen_maa'] };
 function namedOnly() {
   const entries = [['self', session.selfRecord], ...session.people.map(p => [p._key, p])].filter(([key, p]) => key && p);
   const plain = name => (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -437,7 +439,7 @@ function namedOnly() {
     const full = x => ({ ...x, ...nameParts(x.name) });
     if (owner.father?.firstName) add(['baap'], ['father', 'પિતા'], owner.father);
     if (owner.mother?.firstName) add(['maa'], ['mother', 'માતા'], owner.mother);
-    (owner.siblings || []).forEach(x => add(x.shares === 'father' ? ['savko_bhai_baap', 'savki_bhen_baap'] : x.shares === 'mother' ? ['savko_bhai_maa', 'savki_bhen_maa'] : ['bhai', 'bhen'], ['brother or sister', 'ભાઈ કે બહેન'], full(x)));
+    (owner.siblings || []).forEach(x => add(SIBLING_KEYS[x.shares || ''] || SIBLING_KEYS[''], ['brother or sister', 'ભાઈ કે બહેન'], full(x)));
     (owner.spouses  || []).forEach(x => add(['husband', 'wife'], ['husband or wife', 'પતિ કે પત્ની'], full(x)));
     (owner.children || []).forEach(x => add(x.adopted ? ['adopted_son', 'adopted_daughter'] : ['beta', 'beti'], ['son or daughter', 'દીકરો કે દીકરી'], full(x)));
   });
@@ -724,7 +726,10 @@ function famNote(f, a) {
     child:   [`${a ? `${a} is` : 'You are'} already connected as a parent. Add only the other parent.`, `${a || 'તમે'} માતા કે પિતા તરીકે પહેલેથી જોડાયેલા છો. ફક્ત બીજા માતા કે પિતા ઉમેરો.`],
     parent:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} child. Add only the others.`, `${a || 'તમે'} સંતાન તરીકે પહેલેથી જોડાયેલા છો. ફક્ત બીજાં ઉમેરો.`],
     spouse:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} husband or wife. Add only a previous marriage.`, `${a || 'તમે'} પતિ કે પત્ની તરીકે પહેલેથી જોડાયેલા છો. ફક્ત પહેલાંનાં લગ્ન ઉમેરો.`],
-  }[{ bhai: 'parents', bhen: 'parents', beta: 'child', beti: 'child', adopted_son: 'child', adopted_daughter: 'child', baap: 'parent', maa: 'parent', husband: 'spouse', wife: 'spouse' }[selectedRelKey]];
+    stepF:   [`Add the mother of ${f === 'This person' ? 'this person' : f} here. She is the wife of ${a ? possessive(a) : 'your'} father.`, `${f} ની માતા અહીં ઉમેરો. તે ${a ? `${a} ના` : 'તમારા'} પિતાની પત્ની છે.`],
+    stepM:   [`Add the father of ${f === 'This person' ? 'this person' : f} here. He is the husband of ${a ? possessive(a) : 'your'} mother.`, `${f} ના પિતા અહીં ઉમેરો. તે ${a ? `${a} ની` : 'તમારી'} માતાના પતિ છે.`],
+  }[{ bhai: 'parents', bhen: 'parents', beta: 'child', beti: 'child', adopted_son: 'child', adopted_daughter: 'child', baap: 'parent', maa: 'parent', husband: 'spouse', wife: 'spouse',
+       step_bhai_baap: 'stepF', step_bhen_baap: 'stepF', step_bhai_maa: 'stepM', step_bhen_maa: 'stepM' }[selectedRelKey]];
   document.getElementById('famNote').hidden = !said;
   if (said) L('famNote', ...said);
 }
@@ -988,7 +993,7 @@ function buildPersonSummary() {
   const listed = listId => collectDynRows(listId).filter(x => x.name).map(x => {
     const [, en, gu] = TOGETHER.find(([v]) => v && v !== 'married' && v === x.status) || [];
     const more = en ? { widowed: t('until one of them died', gu), divorced: t('divorced or separated', 'છૂટાછેડા કે અલગ'), unmarried: t('never married', 'લગ્ન નહોતાં થયાં') }[x.status]
-      : x.shares === 'father' ? t('same father', 'પિતા એક') : x.shares === 'mother' ? t('same mother', 'માતા એક') : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
+      : x.shares === 'father' ? t('same father', 'પિતા એક') : x.shares === 'mother' ? t('same mother', 'માતા એક') : /^step_/.test(x.shares) ? t('step-sibling', 'સાવકાં') : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
     const said = [x.adopted && t('adopted', 'દત્તક'), more].filter(Boolean).join(', ');
     return x.name + (said ? ` (${said})` : '');
   }).join(', ');

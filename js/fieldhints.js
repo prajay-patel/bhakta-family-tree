@@ -133,12 +133,15 @@ function buildDate(day, month, year) {
 // the other parent is. A child can be ticked as adopted, and so can a father or
 // mother (adoptedBox), with a note on who sees it. A list of children knows its list of spouses by this:
 const SPOUSES_OF = { selfChildList: 'selfSpouseList', childList: 'spouseList', addChildList: 'addSpouseList' };
-// Brothers and sisters: the row asks whether they share both parents
+// Brothers and sisters: the row asks whether they share both parents, one or none
 const SIBLING_LISTS = ['selfSiblingList', 'siblingList', 'addSiblingList'];
+// Keep in step with SHARES in the private repo's python/matching.py
 const SAME_PARENTS = [
   ['', 'Yes, the same father and mother', 'હા, માતા અને પિતા બંને એક'],
   ['father', 'Only the same father', 'ફક્ત પિતા એક'],
   ['mother', 'Only the same mother', 'ફક્ત માતા એક'],
+  ['step_father', 'No, step-sibling: child of the father’s wife', 'ના, સાવકાં: પિતાની પત્નીનું બાળક'],
+  ['step_mother', 'No, step-sibling: child of the mother’s husband', 'ના, સાવકાં: માતાના પતિનું બાળક'],
 ];
 // Keep in step with MARRIAGE in the private repo's python/matching.py
 const TOGETHER = [
@@ -232,7 +235,7 @@ function refreshOtherParents(renamed = {}) {
 }
 
 // { name, dob } with id (chosen from the tree) or not (a new person, and not these on the tree), status (spouses), shares (brothers and
-// sisters: 'father' or 'mother'), or parent and adopted (children), when given
+// sisters: 'father', 'mother', 'step_father' or 'step_mother'), or parent and adopted (children), when given
 const isAdopted = row => !!row.querySelector('.adopted-check input')?.checked;
 function collectDynRows(listId, wanted = () => true) {
   const detail = SPOUSES_OF[listId] ? 'parent' : SIBLING_LISTS.includes(listId) ? 'shares' : 'status';

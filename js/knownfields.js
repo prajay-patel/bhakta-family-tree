@@ -274,10 +274,12 @@ const KnownFields = (() => {
     // Not offered again under parents, spouses, children or brothers and sisters
     window.notRelatives = () => [node.id, ...parents, ...spouses, ...children, ...siblings];
     siblings.forEach(id => $('siblingCards').append(card(byId[id], areHalfSiblings(kin, node.id, id) && ['half', 'સાવકા'])));
+    const steps = people(stepSiblingsOf(kin, node.id).keys());
+    steps.forEach(id => $('siblingCards').append(card(byId[id], ['step', 'સાવકા'])));
     $('siblingHint').hidden = !siblings.size;
     $('adoptedHint').hidden = !children.length;
     if (!may) L('removeHint', 'If someone is linked by mistake, open their form and remove the link there.', 'કોઈ ભૂલથી જોડાયું હોય તો તેમનું ફોર્મ ખોલીને ત્યાં જોડાણ કાઢો.');
-    $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size);
+    $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size || steps.length);
   }
 
   function fill(k) { fillPerson(k.node); fillFamily(k); refreshLivesIn(); }
