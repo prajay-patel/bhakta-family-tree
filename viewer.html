@@ -922,7 +922,7 @@ const T = (en, gu) => SiteLang.t(en, gu);
 const enName = n => PersonName.en(n);
 const guName = n => PersonName.gu(n);
 function nameOf(n, fallback) { if (!n) return fallback || ''; const v = isGu() ? guName(n) : enName(n); return v || fallback || T('Unknown', 'અજ્ઞાત'); }
-function firstNameOf(n) { return nameOf(n).split(' ')[0]; }
+function firstNameOf(n) { return n && n.unnamed ? nameOf(n) : nameOf(n).split(' ')[0]; }   // all of "Neel's mother"
 // For places that show a name with nothing beside it: "Priya Bhakta (b. 1979)"
 // when someone else is shown under the same name, otherwise just the name.
 // Given a list of ids, only when that someone is in the list.
@@ -2455,7 +2455,8 @@ function renderPanelFamily(n) {
   const children = real(kinGraph.children.get(n.id));
   const sibs = new Set(real(kinGraph.siblings.get(n.id)));
   [...(kinGraph.parents.get(n.id) || [])].forEach(p => real(kinGraph.children.get(p)).forEach(c => sibs.add(c)));
-  const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...children];
+  const step = real(stepSiblingsOf(kinGraph, n.id).keys());
+  const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...step, ...children];
   const half = [...sibs].filter(id => areHalfSiblings(kinGraph, n.id, id)), full = [...sibs].filter(id => !half.includes(id));
   const before = spouses.filter(id => isPrevious(kinGraph, n.id, id)), now = spouses.filter(id => !before.includes(id));
   // With more than one husband or wife, whose child each one is
@@ -2475,7 +2476,7 @@ function renderPanelFamily(n) {
   const adoptedBy = (child, parent) => (nodeMap[child].adopted_by || []).includes(parent);
   const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
   [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), now], [T('Previous spouse', 'પહેલાંના જીવનસાથી'), before],
-   [T('Siblings', 'ભાઈ-બહેન'), full], [T('Half-siblings', 'સાવકાં ભાઈ-બહેન'), half], ...childRows].forEach(([label, ids]) => {
+   [T('Siblings', 'ભાઈ-બહેન'), full], [T('Half-siblings', 'સાવકાં ભાઈ-બહેન'), half], [T('Step-siblings', 'સાવકાં ભાઈ-બહેન (માતા-પિતા જુદાં)'), step], ...childRows].forEach(([label, ids]) => {
     if (!ids.length) return;
     const row = document.createElement('div'); row.className = 'pf-row';
     const l = document.createElement('span'); l.className = 'pf-label'; l.textContent = label; row.appendChild(l);
@@ -3295,6 +3296,7 @@ function makeDrawing(visible) {
 
 function familyDrawing(more) {
   return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, born: id => birthYearOf(nodeMap[id]), ...more,
+    stepsOf: id => [...stepSiblingsOf(kinGraph, id).keys()],
     ...(generationsLimited() ? { near: generationsAround(kinGraph, genFromId, currentGenDepth), hues: nearHues() } : { hues: branchHues }) }));
 }
 
@@ -3336,6 +3338,7 @@ function personDrawing(visible) {
   const near = generationsLimited() ? generationsAround(kinGraph, middleId, currentGenDepth) : null;
   return frameDrawing(personBranches(ids, kinGraph, middleId, {
     up: 99, down: 99, near, above: near ? partners : currentFilter === 'inlaw' ? partners.slice(0, 1) : [],
+    stepsOf: id => new Map([...stepSiblingsOf(kinGraph, id)].map(([k, chain]) => [k, chain[1]])),
     hueOf: id => familyOf(id).index, sort: arrangedOrder, say: drawingWords, text: drawingText,
     isFather: id => (/^m/i.test(nodeMap[id].gender || '') ? 1 : 0),
   }));
@@ -3354,6 +3357,7 @@ const drawingWords = {
 };
 
 const drawingText = {
+  get step() { return T(' (step)', ' (સાવકા)'); },
   name: id => firstNameOf(nodeMap[id]) || '?',
   // Partners are all shown the same way. Only someone further along a chain of
   // marriages, who isn't the first person's partner, needs to say whose.

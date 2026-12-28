@@ -39,6 +39,10 @@ const RELATION_GROUPS = [
     { key:'savko_bhai_maa',  terms:['Savko bhai'], gujaratiTerm:'સાવકો ભાઈ', heading:'Half-brother — same mother', label:'You share a mother, not a father', labelGu:'માતા એક, પિતા જુદા', gender:'m', branch:'direct', generation:0 },
     { key:'savki_bhen_baap', terms:['Savki bhen'], gujaratiTerm:'સાવકી બહેન', heading:'Half-sister — same father', label:'You share a father, not a mother', labelGu:'પિતા એક, માતા જુદી', gender:'f', branch:'direct', generation:0 },
     { key:'savki_bhen_maa',  terms:['Savki bhen'], gujaratiTerm:'સાવકી બહેન', heading:'Half-sister — same mother', label:'You share a mother, not a father', labelGu:'માતા એક, પિતા જુદા', gender:'f', branch:'direct', generation:0 },
+    { key:'step_bhai_baap', terms:['Step-brother', 'Savko bhai'], gujaratiTerm:'સાવકો ભાઈ', heading:'Step-brother — father’s side', label:"Your father's wife's son, no shared parent", labelGu:'પિતાની પત્નીનો દીકરો, માતા-પિતા બંને જુદાં', gender:'m', branch:'direct', generation:0 },
+    { key:'step_bhai_maa', terms:['Step-brother', 'Savko bhai'], gujaratiTerm:'સાવકો ભાઈ', heading:'Step-brother — mother’s side', label:"Your mother's husband's son, no shared parent", labelGu:'માતાના પતિનો દીકરો, માતા-પિતા બંને જુદાં', gender:'m', branch:'direct', generation:0 },
+    { key:'step_bhen_baap', terms:['Step-sister', 'Savki bhen'], gujaratiTerm:'સાવકી બહેન', heading:'Step-sister — father’s side', label:"Your father's wife's daughter, no shared parent", labelGu:'પિતાની પત્નીની દીકરી, માતા-પિતા બંને જુદાં', gender:'f', branch:'direct', generation:0 },
+    { key:'step_bhen_maa', terms:['Step-sister', 'Savki bhen'], gujaratiTerm:'સાવકી બહેન', heading:'Step-sister — mother’s side', label:"Your mother's husband's daughter, no shared parent", labelGu:'માતાના પતિની દીકરી, માતા-પિતા બંને જુદાં', gender:'f', branch:'direct', generation:0 },
     { key:'savka_baap', terms:['Savka pita'], gujaratiTerm:'સાવકા પિતા', heading:'Step-father', label:"Mother's husband, not your father", labelGu:'માતાના પતિ, પણ જન્મદાતા પિતા નહીં', gender:'m', branch:'direct', generation:-1 },
     { key:'savki_maa',  terms:['Savki maa'],  gujaratiTerm:'સાવકી મા', heading:'Step-mother', label:"Father's wife, not your mother", labelGu:'પિતાની પત્ની, પણ જન્મદાતા માતા નહીં', gender:'f', branch:'direct', generation:-1 },
     { key:'adopted_son',      terms:['Dattak dikro'], gujaratiTerm:'દત્તક દીકરો', heading:'Adopted son',      label:'A son you adopted', labelGu:'દત્તક લીધેલો દીકરો', gender:'m', branch:'direct', generation:1 },
@@ -78,6 +82,7 @@ const RELATION_STEPS = {
   mama_son: ['mother', 'brother', 'son'], mama_daughter: ['mother', 'brother', 'daughter'], masera_bhai: ['mother', 'sister', 'son'], maseri_bhen: ['mother', 'sister', 'daughter'],
   sasur: ['spouse', 'father'], saas: ['spouse', 'mother'], jeth: ['husband', 'brother'], devar: ['husband', 'brother'], nanad: ['husband', 'sister'],
   jethani: ['husband', 'brother', 'wife'], devrani: ['husband', 'brother', 'wife'],
+  step_bhai_baap: ['father', 'wife', 'son'], step_bhen_baap: ['father', 'wife', 'daughter'], step_bhai_maa: ['mother', 'husband', 'son'], step_bhen_maa: ['mother', 'husband', 'daughter'],
   jija: ['sisterOrCousin', 'husband'], bhabhi: ['brotherOrCousin', 'wife'], pota: ['child', 'son'], poti: ['child', 'daughter'],
 };
 const RELATION_MAP = {};

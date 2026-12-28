@@ -20,7 +20,7 @@ function buildKinGraph(nodes, edges) {
   const add = (m, a, b) => { if (!m.has(a)) m.set(a, new Set()); m.get(a).add(b); };
   const ids = new Set(nodes.map(n => n.id));
   const unnamed = new Set(nodes.filter(n => n.unnamed).map(n => n.id));     // "Asha's mother": could be anyone
-  const halves = new Map(), previous = new Map();
+  const halves = new Map(), steps = new Map(), previous = new Map();
   edges.forEach(e => {
     const s = e.source || e.from, t = e.target || e.to, type = e.type || '';
     if (!ids.has(s) || !ids.has(t) || s === t) return;
@@ -28,6 +28,7 @@ function buildKinGraph(nodes, edges) {
     else if (type.includes('child_of')) { add(parents, s, t); add(children, t, s); }
     else if (type.includes('spouse')) { add(spouses, s, t); add(spouses, t, s); if (e.previous) { add(previous, s, t); add(previous, t, s); } }
     else if (type === 'half_of') { add(halves, s, t); add(halves, t, s); }
+    else if (type === 'step_of') { add(steps, s, t); add(steps, t, s); }
     else if (type.includes('sibling')) { add(siblings, s, t); add(siblings, t, s); }
   });
   // Siblings recorded only as "sibling_of" (no shared parent in the tree) get
@@ -47,7 +48,7 @@ function buildKinGraph(nodes, edges) {
     const v = `~sib~${start}`;
     group.forEach(x => { add(parents, x, v); add(children, v, x); });
   });
-  return { parents, children, spouses, siblings, halves, previous, unnamed };
+  return { parents, children, spouses, siblings, halves, steps, previous, unnamed };
 }
 // A marriage that has ended, when one of them has married again or they divorced
 const isPrevious = (kg, a, b) => (kg.previous.get(a) || new Set()).has(b);
@@ -62,6 +63,19 @@ function areHalfSiblings(kg, a, b) {
   if (!shared.length || shared.some(isVirtual)) return false;
   const others = ps => ps.filter(p => !shared.includes(p) && !isVirtual(p) && !kg.unnamed.has(p));
   return others(pa).length > 0 && others(pb).length > 0;
+}
+// Step-brothers and step-sisters: a parent of each is married to the other's, and
+// they share none. Unless the form said so, each needs another parent on the tree.
+// person → [id, parent, the parent's husband or wife, person]
+function stepSiblingsOf(kg, id) {
+  const of = x => [...(kg.parents.get(x) || [])], out = new Map();
+  const other = (x, known, not) => of(x).some(p => p !== known && p !== not && !isVirtual(p) && !kg.unnamed.has(p));
+  of(id).forEach(p => (kg.spouses.get(p) || []).forEach(s => (kg.children.get(s) || []).forEach(c => {
+    if (c === id || out.has(c) || of(c).some(q => of(id).includes(q))) return;
+    const said = (kg.steps.get(id) || new Set()).has(c);
+    if (said || !isPrevious(kg, p, s) && other(id, p, s) && other(c, s, p)) out.set(c, [id, p, s, c]);
+  })));
+  return out;
 }
 const isVirtual = id => typeof id === 'string' && id.startsWith('~sib~');
 
@@ -345,12 +359,11 @@ function findRelationship(kg, nodeMap, a, b) {
     const child = r && r.dA === 0 && r.dB === 1;
     if (r) { const l = spousesRelLabel(r, g(b), g(s), child ? isPrevious(kg, a, s) : over(a, s), child && hasOtherParent(b, s, a)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, a, s) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, call: l.call, extended: l.extended, chain: [a].concat(r.chain) }); }
   });
-  (kg.parents.get(a) || []).forEach(p => (kg.spouses.get(p) || []).forEach(s => {     // their parents are married to each other
-    if (isPrevious(kg, p, s) || !(kg.parents.get(b) || new Set()).has(s)) return;
-    if (!hasOtherParent(a, p, s) || !hasOtherParent(b, s, p)) return;
+  const step = stepSiblingsOf(kg, a).get(b);         // their parents are married to each other
+  if (step) {
     const t = pick(g(b), plain('Savko bhai', 'સાવકો ભાઈ'), plain('Savki bhen', 'સાવકી બહેન'));
-    options.push({ cost: 3, en: pick(g(b), 'step-brother', 'step-sister', 'step-sibling'), gu: t ? t.gu : null, guShort: t ? t.guShort : null, chain: [a, p, s, b] });
-  }));
+    options.push({ cost: 3, en: pick(g(b), 'step-brother', 'step-sister', 'step-sibling'), gu: t ? t.gu : null, guShort: t ? t.guShort : null, chain: step });
+  }
   if (options.length) {
     const o = options.sort((x, y) => x.cost - y.cost)[0];
     return { kind: 'marriage', en: o.en, gu: o.gu, guShort: o.guShort, call: o.call || callOf(o.gu), extended: !!o.extended, chain: o.chain, steps: describe(kg, nodeMap, o.chain) };
@@ -485,7 +498,7 @@ function familySides(kg, nodeMap, rootId) {
  * generationsAround(kg, rootId, n) → Set of the people within n generations of
  * someone, counted as real generations: brothers, sisters and cousins are 0,
  * parents, aunts and uncles 1 up, children, nieces, nephews and cousins'
- * children 1 down.
+ * children 1 down. Step-brothers and step-sisters are 0 too.
  *
  * Goes up n + 1 generations and follows every line down from there, so ±1
  * reaches first cousins (through the grandparents), ±2 second cousins, and so
@@ -510,8 +523,9 @@ function generationsAround(kg, rootId, n) {
       }
     });
   });
+  stepSiblingsOf(kg, rootId).forEach((_, id) => out.add(id));
   [...out].forEach(id => partners(id).forEach(sp => out.add(sp)));
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { buildKinGraph, areHalfSiblings, isPrevious, findRelationship, bloodLabel, familySides, generationsAround };
+if (typeof module !== 'undefined') module.exports = { buildKinGraph, areHalfSiblings, stepSiblingsOf, isPrevious, findRelationship, bloodLabel, familySides, generationsAround };
