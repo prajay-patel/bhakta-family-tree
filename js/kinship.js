@@ -64,16 +64,22 @@ function areHalfSiblings(kg, a, b) {
   const others = ps => ps.filter(p => !shared.includes(p) && !isVirtual(p) && !kg.unnamed.has(p));
   return others(pa).length > 0 && others(pb).length > 0;
 }
+// Someone's parent besides `known` isn't `not`: they have another one, or the form
+// said they are only a half-brother or half-sister of a child those two have
+function hasOtherParent(kg, id, known, not) {
+  const of = x => kg.parents.get(x) || new Set();
+  return [...of(id)].some(p => p !== known && p !== not && !isVirtual(p) && !kg.unnamed.has(p))
+    || !of(id).has(not) && [...(kg.halves.get(id) || [])].some(h => of(h).has(known) && of(h).has(not));
+}
 // Step-brothers and step-sisters: a parent of each is married to the other's, and
-// they share none. Unless the form said so, each needs another parent on the tree.
+// they share none. Unless the form said so, each has to have another parent.
 // person → [id, parent, the parent's husband or wife, person]
 function stepSiblingsOf(kg, id) {
   const of = x => [...(kg.parents.get(x) || [])], out = new Map();
-  const other = (x, known, not) => of(x).some(p => p !== known && p !== not && !isVirtual(p) && !kg.unnamed.has(p));
   of(id).forEach(p => (kg.spouses.get(p) || []).forEach(s => (kg.children.get(s) || []).forEach(c => {
     if (c === id || out.has(c) || of(c).some(q => of(id).includes(q))) return;
     const said = (kg.steps.get(id) || new Set()).has(c);
-    if (said || !isPrevious(kg, p, s) && other(id, p, s) && other(c, s, p)) out.set(c, [id, p, s, c]);
+    if (said || !isPrevious(kg, p, s) && hasOtherParent(kg, id, p, s) && hasOtherParent(kg, c, s, p)) out.set(c, [id, p, s, c]);
   })));
   return out;
 }
@@ -332,8 +338,6 @@ function findRelationship(kg, nodeMap, a, b) {
   // A husband or wife who has died is still Kaka or Kaki. After a divorce, or when nobody said, they aren't.
   const over = (x, y) => isPrevious(kg, x, y) && ((nodeMap[x].partners || {})[y] !== undefined
     ? nodeMap[x].partners[y] !== 'widowed' : [x, y].every(id => nodeMap[id].is_living !== false));
-  // Someone's parent besides `known`, when it isn't `not`
-  const hasOtherParent = (id, known, not) => [...(kg.parents.get(id) || [])].some(p => p !== known && p !== not && !isVirtual(p) && !kg.unnamed.has(p));
 
   const direct = blood(a, b);
   if (direct) return { kind: 'blood', en: direct.en, gu: direct.gu, guShort: direct.guShort, call: direct.call, extended: direct.extended, chain: direct.chain,
@@ -352,12 +356,12 @@ function findRelationship(kg, nodeMap, a, b) {
   (kg.spouses.get(b) || []).forEach(s => {           // B married into A's family
     const r = blood(a, s);
     const parent = r && r.dA === 1 && r.dB === 0;
-    if (r) { const l = spouseOfLabel(r, g(b), parent ? isPrevious(kg, s, b) : over(s, b), parent && hasOtherParent(a, s, b)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, s, b) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, call: l.call, extended: l.extended, chain: r.chain.concat(b) }); }
+    if (r) { const l = spouseOfLabel(r, g(b), parent ? isPrevious(kg, s, b) : over(s, b), parent && hasOtherParent(kg, a, s, b)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, s, b) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, call: l.call, extended: l.extended, chain: r.chain.concat(b) }); }
   });
   (kg.spouses.get(a) || []).forEach(s => {           // B is in A's spouse's family
     const r = blood(s, b);
     const child = r && r.dA === 0 && r.dB === 1;
-    if (r) { const l = spousesRelLabel(r, g(b), g(s), child ? isPrevious(kg, a, s) : over(a, s), child && hasOtherParent(b, s, a)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, a, s) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, call: l.call, extended: l.extended, chain: [a].concat(r.chain) }); }
+    if (r) { const l = spousesRelLabel(r, g(b), g(s), child ? isPrevious(kg, a, s) : over(a, s), child && hasOtherParent(kg, b, s, a)); options.push({ cost: r.dA + r.dB + (isPrevious(kg, a, s) ? 1.5 : 1), en: l.en, gu: l.gu, guShort: l.guShort, call: l.call, extended: l.extended, chain: [a].concat(r.chain) }); }
   });
   const step = stepSiblingsOf(kg, a).get(b);         // their parents are married to each other
   if (step) {
