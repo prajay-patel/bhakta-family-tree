@@ -498,7 +498,7 @@ function familySides(kg, nodeMap, rootId) {
  * generationsAround(kg, rootId, n) → Set of the people within n generations of
  * someone, counted as real generations: brothers, sisters and cousins are 0,
  * parents, aunts and uncles 1 up, children, nieces, nephews and cousins'
- * children 1 down.
+ * children 1 down. Step-brothers and step-sisters are 0 too.
  *
  * Goes up n + 1 generations and follows every line down from there, so ±1
  * reaches first cousins (through the grandparents), ±2 second cousins, and so
@@ -523,8 +523,9 @@ function generationsAround(kg, rootId, n) {
       }
     });
   });
+  stepSiblingsOf(kg, rootId).forEach((_, id) => out.add(id));
   [...out].forEach(id => partners(id).forEach(sp => out.add(sp)));
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { buildKinGraph, areHalfSiblings, isPrevious, findRelationship, bloodLabel, familySides, generationsAround };
+if (typeof module !== 'undefined') module.exports = { buildKinGraph, areHalfSiblings, stepSiblingsOf, isPrevious, findRelationship, bloodLabel, familySides, generationsAround };
