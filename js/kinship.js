@@ -20,6 +20,7 @@ function buildKinGraph(nodes, edges) {
   const add = (m, a, b) => { if (!m.has(a)) m.set(a, new Set()); m.get(a).add(b); };
   const ids = new Set(nodes.map(n => n.id));
   const unnamed = new Set(nodes.filter(n => n.unnamed).map(n => n.id));     // "Asha's mother": could be anyone
+  const pets = new Set(nodes.filter(n => n.pet).map(n => n.id));             // linked below their owners, like children
   const halves = new Map(), steps = new Map(), previous = new Map();
   edges.forEach(e => {
     const s = e.source || e.from, t = e.target || e.to, type = e.type || '';
@@ -48,7 +49,7 @@ function buildKinGraph(nodes, edges) {
     const v = `~sib~${start}`;
     group.forEach(x => { add(parents, x, v); add(children, v, x); });
   });
-  return { parents, children, spouses, siblings, halves, steps, previous, unnamed };
+  return { parents, children, spouses, siblings, halves, steps, previous, unnamed, pets };
 }
 // A marriage that has ended, when one of them has married again or they divorced
 const isPrevious = (kg, a, b) => (kg.previous.get(a) || new Set()).has(b);
@@ -250,7 +251,11 @@ function spouseOfLabel(relR, gB, ended, step) {
   const spouseTitle = { kaka: 'kaki', mama: 'mami', masi: 'masa', foi: 'fuva', bhai: 'bhabhi', bhen: 'banevi',
                         'cousin-m': 'bhabhi', 'cousin-f': 'banevi', dada: 'dadi', dadi: 'dada', nana: 'nani', nani: 'nana' };
   let t = null;
-  if (spouseTitle[relR.key]) t = title(spouseTitle[relR.key]);
+  // Kaki, Fuva and the rest say whether it is a man or a woman, so they don't fit everyone
+  const forMan = { kaki: 0, mami: 0, bhabhi: 0, dadi: 0, nani: 0, masa: 1, fuva: 1, banevi: 1, dada: 1, nana: 1 }[spouseTitle[relR.key]];
+  const fits = forMan === undefined || !gB || (gB === 'm') === !!forMan;
+  if (spouseTitle[relR.key]) t = fits ? title(spouseTitle[relR.key]) : null;
+  else if (gB === 'm' && /^(son|nephew)$/.test(relR.key) || gB === 'f' && /^(daughter|niece)$/.test(relR.key)) t = null;      // Vahu is a wife, Jamai a husband
   else if (relR.key === 'son') t = plain('Vahu', 'વહુ');
   else if (relR.key === 'daughter' || relR.key === 'niece') t = plain('Jamai', 'જમાઈ');
   else if (relR.key === 'nephew') t = plain('Vahu', 'વહુ');
@@ -315,6 +320,7 @@ function inlawTitle(relB, gB, gS) {
 function findRelationship(kg, nodeMap, a, b) {
   const g = id => G_((nodeMap[id] || {}).gender);
   if (a === b) return { kind: 'same', chain: [a], steps: [] };
+  if (kg.pets.has(a) || kg.pets.has(b)) return petRelationship(kg, nodeMap, a, b);
 
   const blood = (x, y) => {
     const r = bloodRelation(kg, x, y);
@@ -379,13 +385,31 @@ function findRelationship(kg, nodeMap, a, b) {
   return { kind: 'none', chain: [], steps: [] };
 }
 
+// A pet is said through whoever owns it: "Bruno is Asha's cousin's pet". An owner is
+// the one who is closest to the other person.
+function petRelationship(kg, nodeMap, a, b) {
+  const owners = id => [...(kg.parents.get(id) || [])].filter(p => nodeMap[p] && !isVirtual(p));
+  const said = (chain, en, guShort) => ({ kind: 'pet', en, gu: null, guShort, chain, steps: describe(kg, nodeMap, chain) });
+  const nearest = (from, x) => from.map(o => [o, findRelationship(kg, nodeMap, ...x(o))]).filter(([, r]) => r.kind !== 'none').sort((p, q) => p[1].chain.length - q[1].chain.length)[0];
+  if (kg.pets.has(a)) {
+    if (owners(a).includes(b)) return said([a, b], 'owner', 'માલિક');
+    const shared = kg.pets.has(b) && owners(a).find(o => owners(b).includes(o));
+    if (shared) return said([a, shared, b], 'owner’s other pet', 'માલિકનું બીજું પાલતુ');
+    const [, r] = nearest(owners(a), o => [o, b]) || [];
+    return !r ? { kind: 'none', chain: [], steps: [] } : r.en ? said([a, ...r.chain], `owner’s ${r.en}`, `માલિકના ${r.guShort || r.en}`) : { ...r, chain: [a, ...r.chain], steps: describe(kg, nodeMap, [a, ...r.chain]) };
+  }
+  if (owners(b).includes(a)) return said([a, b], 'pet', 'પાલતુ');
+  const [, r] = nearest(owners(b), o => [a, o]) || [];
+  return !r ? { kind: 'none', chain: [], steps: [] } : r.en ? said([...r.chain, b], `${r.en}’s pet`, `${r.guShort || r.en}નું પાલતુ`) : { ...r, chain: [...r.chain, b], steps: describe(kg, nodeMap, [...r.chain, b]) };
+}
+
 // The Latin title out of a Gujarati label: "Sasra (સસરા)" → "Sasra"
 const callOf = gu => gu ? gu.replace(/\s*\([^)]*\)/g, '').trim() : null;
 
 function shortestChain(kg, a, b) {
   const prev = new Map([[a, null]]), queue = [a];
   const nbrs = x => [...(kg.parents.get(x) || []), ...(kg.children.get(x) || []), ...(kg.spouses.get(x) || []), ...(kg.siblings.get(x) || [])]
-    .filter(y => !isVirtual(y));
+    .filter(y => !isVirtual(y) && !(kg.pets.has(y) && y !== b));      // sharing a pet doesn't connect two people
   while (queue.length) {
     const x = queue.shift();
     if (x === b) break;
@@ -405,7 +429,9 @@ function describe(kg, nodeMap, chain) {
   for (let i = 1; i < chain.length; i++) {
     const x = chain[i - 1], y = chain[i], gy = g(y);
     let rel;
-    if (has(kg.parents, x, y)) rel = pick(gy, 'father', 'mother', 'parent');
+    if (kg.pets.has(x) && has(kg.parents, x, y)) rel = 'owner';
+    else if (kg.pets.has(y) && has(kg.children, x, y)) rel = 'pet';
+    else if (has(kg.parents, x, y)) rel = pick(gy, 'father', 'mother', 'parent');
     else if (has(kg.children, x, y)) rel = pick(gy, 'son', 'daughter', 'child');
     else if (has(kg.spouses, x, y)) rel = (isPrevious(kg, x, y) ? 'previous ' : '') + pick(gy, 'husband', 'wife', 'spouse');
     else rel = pick(gy, 'brother', 'sister', 'sibling');   // via a shared or stand-in parent
@@ -481,6 +507,8 @@ function familySides(kg, nodeMap, rootId) {
     if (father && !mother) mother = real2.find(p => p !== father);
     if (mother && !father) father = real2.find(p => p !== mother);
   }
+  // With two mothers or two fathers, each has a side of their own, called by their name
+  if (real2.length === 2 && own_g(real2[0]) && own_g(real2[0]) === own_g(real2[1])) { [father, mother] = real2; sides.named = { paternal: father, maternal: mother }; }
   // A parent whose gender isn't known can't be put on either side.
   sides.parentUnknown = real2.some(p => p !== father && p !== mother);
 

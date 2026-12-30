@@ -153,7 +153,7 @@ function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort,
   const below = (x, depth, left) => {
     seen.add(x);
     const children = real(kin.children.get(x));
-    const mates = [...new Set([...real(kin.spouses.get(x)), ...children.flatMap(k => real(kin.parents.get(k)))])].filter(m => m !== x);
+    const mates = [...new Set([...real(kin.spouses.get(x)), ...children.filter(k => !kin.pets?.has(k)).flatMap(k => real(kin.parents.get(k)))])].filter(m => m !== x);
     // A husband or wife's other partner, likewise
     if (near) mates.push(...new Set(mates.flatMap(m => real(kin.spouses.get(m))).filter(m => m !== x && near.has(m) && !mates.includes(m))));
     const b = box([x, ...mates], depth);
@@ -597,7 +597,7 @@ function frameDrawing(d) {
 
 /**
  * The drawing as SVG text, moved so that it starts at 0,0. opts:
- *   card(id) → { full, years, stub }: the whole name, for the tooltip
+ *   card(id) → { full, years, stub, pet }: the whole name, for the tooltip. A pet has a paw print (js/pets.js)
  *   C        = colours: { ink, inkSoft, primary, onPrimary, branches: [{ c, on }], gold, page, box }
  *   mix(a, b, share) → that share of a, mixed into b
  *   esc      = makes text safe
@@ -634,14 +634,15 @@ function drawingShapes(d, { card, C, mix, esc, live, nodeAttrs, trace = new Set(
     const words = (r, colour) => `<text x="${n(b.x)}" y="${n(r.y + r.h / 2 + .5)}" text-anchor="middle" dominant-baseline="central" style="font-size:${n(r.size)}px;font-weight:${r.lead ? 600 : 400};fill:${colour}">${esc(r.label)}</text>`;
     if (b.go) { b.rows.forEach(r => out.push(words(r, b.solid ? onRaw(b.hue) : r.lead ? C.ink : C.inkSoft))); out.push('</g>'); return; }
     b.rows.forEach((r, i) => {
-      const { full, years } = card(r.id);
+      const { full, years, pet } = card(r.id);
       // The whole of the box is theirs to click, shared out between the names
       const top = i ? r.y : b.y - b.h / 2, bottom = i < b.rows.length - 1 ? r.y + r.h : b.y + b.h / 2;
       const chosen = focus === r.id;
       out.push(`<g${live ? ` class="card-g${faint && faint(r.id) ? ' faint' : ''}" ${r.own ? '' : 'data-again="1" '}${nodeAttrs(r.id, r.own)}` : ''}>`
         + (live ? `<title>${esc([full, years].filter(Boolean).join(', '))}</title>` : '')
         + `<rect x="${n(x + 1.5)}" y="${n(top + 1.5)}" width="${n(b.w - 3)}" height="${n(bottom - top - 3)}" rx="${n(Math.min(round, (bottom - top) / 2) - 1)}" style="fill:${chosen ? mix(C.gold, C.box, 45) : 'transparent'};stroke:${chosen ? C.gold : 'none'};stroke-width:2.5"/>`
-        + words(r, chosen ? C.ink : b.solid ? onRaw(b.hue) : r.lead ? C.ink : C.inkSoft) + '</g>');
+        + words(r, chosen ? C.ink : b.solid ? onRaw(b.hue) : r.lead ? C.ink : C.inkSoft)
+        + (pet ? pawBadge(n(x - 3), n(r.y + r.h / 2), 9, { fill: C.primary, on: C.onPrimary }) : '') + '</g>');
     });
     if (live) out.push('</g>');
   });

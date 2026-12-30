@@ -16,7 +16,7 @@
  *     id            the hidden input for the id
  *     year          a birth-year box to fill in, if it is empty
  *     gender        a select to fill in, if it is empty
- *     only          'm' or 'f': leave out people known to be the other
+ *     only          'm' or 'f', or () → one of them: leave out people known to be the other, and pets
  *     after         the card about who was chosen goes after this element
  *     about         true when the entry is about this person, so that the card
  *                   also says what is on file and what is missing
@@ -66,21 +66,26 @@ const TreePick = (() => {
   function relatives(id, kind) {
     if (!person(id)) return [];
     const out = new Set(tree.kin[kind].get(id) || []);
-    if (kind === 'siblings') (tree.kin.parents.get(id) || []).forEach(p => (tree.kin.children.get(p) || []).forEach(c => out.add(c)));
+    if (kind === 'siblings' && !tree.byId[id].pet) (tree.kin.parents.get(id) || []).forEach(p => (tree.kin.children.get(p) || []).forEach(c => out.add(c)));
     out.delete(id);
-    return [...out].map(person).filter(n => n && !n.unnamed && plainName(n));
+    return [...out].map(person).filter(n => n && !(kind === 'siblings' && n.pet) && !n.unnamed && plainName(n));
   }
+
+  // For the boxes of a father or mother: not a pet, and nobody known to be the other one
+  const canBe = (f, n) => { const g = typeof f.only === 'function' ? f.only() : f.only; return f.only === undefined || !n.pet && !(g && G_(n.gender) && G_(n.gender) !== g); };
 
   // "b. 1950 · Vyara · child of Lata and Omkar Bhakta": enough to know which Raman it is
   function facts(n) {
     const names = people => people.map(p => t(PersonName.en(p), PersonName.gu(p))).join(t(' and ', ' અને '));
-    const parents = relatives(n.id, 'parents'), spouses = relatives(n.id, 'spouses'), children = relatives(n.id, 'children').slice(0, 2);
+    const parents = relatives(n.id, 'parents'), spouses = relatives(n.id, 'spouses'), children = relatives(n.id, 'children').filter(c => !c.pet).slice(0, 2);
     const village = String(n.village_origin || '').split(',')[0];
     return [
       born(n) && t(`b. ${born(n)}`, `જન્મ ${Translit.digits(born(n))}`),
       dead(n) && t('deceased', 'સ્વર્ગસ્થ'),
       village && t(village, Translit.toGu(village)),
-      parents.length && t(`child of ${names(parents)}`, `${names(parents)}નું સંતાન`),
+      n.pet && !parents.length && t('pet', 'પાલતુ'),
+      parents.length && n.pet && t(`pet of ${names(parents)}`, `${names(parents)}નું પાલતુ`),
+      parents.length && !n.pet && t(`child of ${names(parents)}`, `${names(parents)}નું સંતાન`),
       spouses.length && t(`married to ${names(spouses)}`, `${names(spouses)}ના જીવનસાથી`),
       !parents.length && !spouses.length && children.length && t(`parent of ${names(children)}`, `${names(children)}ના માતા/પિતા`),
     ].filter(Boolean).join(' · ');
@@ -95,6 +100,7 @@ const TreePick = (() => {
     else if (born(n)) { put(true, 'birth year', 'જન્મ વર્ષ'); if (n.dob_full === false) put(false, 'day and month of birth', 'જન્મનો દિવસ અને મહિનો'); }
     else put(false, 'birthday', 'જન્મ તારીખ');
     put(onFile(n, 'birth_place'), 'birthplace', 'જન્મ સ્થળ');
+    if (n.pet) return { has, missing: missing.slice(0, 1) };      // nothing else is asked about a pet
     put(!!n.village_origin, 'village', 'ગામ');
     put(onFile(n, 'middle_name'), 'middle name', 'મધ્ય નામ');
     if (G_(n.gender) !== 'm') put(onFile(n, 'maiden_name'), 'maiden name', 'જન્મ અટક');
@@ -111,7 +117,7 @@ const TreePick = (() => {
   function suggest(q, f) {
     const toks = q.toLowerCase().split(/\s+/).filter(Boolean), leave = new Set(f.without ? f.without() : []), found = [];
     tree.nodes.forEach(n => {
-      if (n.unnamed || !plainName(n) || leave.has(n.id) || (f.only && G_(n.gender) && G_(n.gender) !== f.only)) return;
+      if (n.unnamed || !plainName(n) || leave.has(n.id) || !canBe(f, n)) return;
       const forms = PersonName.searchable(n), words = forms.flatMap(x => x.split(/\s+/));
       const score = forms.some(x => x.startsWith(toks.join(' '))) ? 0 : toks.every(k => words.some(w => w.startsWith(k))) ? 1 : null;
       if (score !== null) found.push({ n, score: score + (n.is_stub ? .5 : 0), name: plainName(n).toLowerCase() });
@@ -242,7 +248,7 @@ const TreePick = (() => {
   const ASK = 3;
   function ask(f) {
     const same = namesakes(f, true), leave = new Set(f.without ? f.without() : []);
-    const could = same.filter(n => !leave.has(n.id) && !(f.only && G_(n.gender) && G_(n.gender) !== f.only));
+    const could = same.filter(n => !leave.has(n.id) && canBe(f, n));
     if (!could.length || f.first.closest('[data-known]') || [f.first, f.last].includes(document.activeElement)) return;
     const card = f.card = make('div', 'tp-card tp-ask'), text = make('div', 'tp-text'), one = could.length === 1;
     text.append(make('div', 'n', one ? t(`${plainName(could[0])} is already on the tree. Is this the same person?`, `${PersonName.gu(could[0])} વૃક્ષ પર પહેલેથી છે. આ એ જ વ્યક્તિ છે?`)

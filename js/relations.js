@@ -55,6 +55,7 @@ const RELATION_GROUPS = [
     { key:'beti', terms:['Beti','Dikri'],                 gujaratiTerm:'બેટી', label:'Daughter', labelGu:'દીકરી',    gender:'f', branch:'direct', generation:1 },
     { key:'pota', terms:['Pota','Potro'],                 gujaratiTerm:'પૌત્ર', label:'Grandson', labelGu:'દીકરા કે દીકરીનો દીકરો',  gender:'m', branch:'direct', generation:2 },
     { key:'poti', terms:['Poti','Potri'],                 gujaratiTerm:'પૌત્રી', label:'Granddaughter', labelGu:'દીકરા કે દીકરીની દીકરી', gender:'f', branch:'direct', generation:2 },
+    { key:'pet',  terms:['Pet'],                          gujaratiTerm:'પાલતુ', label:'Dog, cat or other family pet', labelGu:'કૂતરો, બિલાડી કે બીજું પાલતુ પ્રાણી', gender:null, branch:'direct', generation:1 },
   ]},
 ];
 // Family titles (js/kinterms.js): "Nana (Kaka)" for father's brother, etc.

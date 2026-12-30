@@ -50,6 +50,16 @@ The form works on any phone, tablet, or computer — no account or app needed.
 
 Anyone viewing the tree sees only "previous marriage", and sees an adopted child like any other child. Why a marriage ended, and who was adopted, is for family with the passphrase: it is written beside the name in a person's details.
 
+### Two mothers, two fathers
+
+- **Two moms or two dads** — choose the small link above the parents. Both boxes then say Mother, or both say Father
+- Nothing is marked on the tree: both are simply shown as the parents. Their two sides of the family go by the parents' names ("Maya's family through Lata")
+
+### Pets
+
+- **Add a pet** — use **+ Add pet** in the list of children, or choose **Pet** as the relationship when adding relatives one by one. On an entry that is already there, tick **This is a pet**
+- A pet is shown below its owners with a paw print, and is never counted as a brother or sister. It isn't on the family map. The paw print is drawn by `js/pets.js`
+
 ### If you already have a family tree
 
 Send it from [the Send a tree page](https://prajay-patel.github.io/bhakta-family-tree/send.html)

@@ -103,7 +103,7 @@ const PersonName = (() => {
   // Any other gender, or none on record, is shown plain.
   function respectful(n, first) {
     const suffix = SUFFIX[String(n.gender || '').trim().toLowerCase()];
-    if (!first || !suffix || n.unnamed || !older.has(n.id)) return first;
+    if (!first || !suffix || n.unnamed || n.pet || !older.has(n.id)) return first;
     const name = String(first).trim(), last = latin(words(name).pop()).toLowerCase();
     if (!/^\p{L}[\p{L}\p{M}]+$/u.test(words(name).pop())) return first;   // an initial, "(Raman)", …
     if ((COMPLETE.test(last) && last !== 'amba') || WESTERN.has(latin(words(name)[0]).toLowerCase())) return first;
@@ -116,6 +116,7 @@ const PersonName = (() => {
   // aren't linked to each other are counted separately, so a young family on
   // its own isn't taken for an old one.
   function olderPeople(nodes, edges, rows) {
+    const pets = new Set(nodes.filter(n => n.pet).map(n => n.id));
     const next = new Map(nodes.map(n => [n.id, []])), seen = new Set(), out = new Set();
     edges.forEach(e => {
       const s = e.source || e.from, t = e.target || e.to;
@@ -127,7 +128,7 @@ const PersonName = (() => {
       seen.add(id);
       for (let i = 0; i < family.length; i++)
         next.get(family[i]).forEach(x => { if (!seen.has(x)) { seen.add(x); family.push(x); } });
-      const latest = family.reduce((m, x) => Math.max(m, rows[x]), 0);
+      const latest = family.reduce((m, x) => pets.has(x) ? m : Math.max(m, rows[x]), 0);      // a pet isn't another generation
       family.forEach(x => { if (rows[x] <= latest - PLAIN_GENERATIONS) out.add(x); });
     });
     return out;
@@ -177,6 +178,7 @@ const PersonName = (() => {
     relatives = new Map();
     const add = (id, kind, other) => {
       if (!twins.has(id) || !byId.has(other)) return;
+      if (kind === 'child' && byId.get(other).pet) return;
       const r = relatives.get(id) || { parent: [], spouse: [], child: [] };
       if (!r[kind].includes(byId.get(other))) r[kind].push(byId.get(other));   // a link can be there both ways
       relatives.set(id, r);
@@ -190,6 +192,7 @@ const PersonName = (() => {
   }
 
   const year = n => n.dob_unknown ? '' : (String(n.dob || n.birth_year || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/) || [''])[0];
+  const petOf = who => SiteLang.t(`pet of ${who}`, `${who}નું પાલતુ`);
   const ofRelative = {
     parent: who => SiteLang.t(`child of ${who}`, `${who}નું સંતાન`),
     spouse: who => SiteLang.t(`married to ${who}`, `${who}ના જીવનસાથી`),
@@ -202,7 +205,7 @@ const PersonName = (() => {
     return [
       by && (g ? `જન્મ ${Translit.digits(by)}` : `b. ${by}`),
       village && (g ? Translit.toGu(village) : village),
-      ...['parent', 'spouse', 'child'].map(kind => r && r[kind].length && ofRelative[kind](nameNow(r[kind][0]))),
+      ...['parent', 'spouse', 'child'].map(kind => r && r[kind].length && (n.pet ? petOf : ofRelative[kind])(nameNow(r[kind][0]))),
     ];
   }
   // The first of: birth year, village, parent, spouse, child that nobody else
@@ -223,7 +226,7 @@ const PersonName = (() => {
     if (!group) return '';
     const parts = p => ['parent', 'spouse', 'child'].map(kind => {
       const names = (relatives.get(p.id)?.[kind] || []).map(nameNow);
-      return names.length ? ofRelative[kind](names.sort().join(SiteLang.t(' and ', ' અને '))) : '';
+      return names.length ? (p.pet ? petOf : ofRelative[kind])(names.sort().join(SiteLang.t(' and ', ' અને '))) : '';
     });
     const mine = parts(n), others = group.filter(o => o !== n).map(parts), said = [];
     for (let i = 0; i < mine.length; i++) {

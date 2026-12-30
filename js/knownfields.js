@@ -116,6 +116,7 @@ const KnownFields = (() => {
   }
 
   function fillPerson(n) {
+    if (n.pet) Object.assign($('aPet'), { checked: true, disabled: true }).dataset.known = '1';
     if (!n.unnamed) {
       set('aFirst', n.first_name);
       set('aLast', n.last_name);
@@ -229,11 +230,23 @@ const KnownFields = (() => {
     const people = ids => [...(ids || [])].filter(id => byId[id] && id !== node.id && !byId[id].unnamed && plainName(byId[id]));
     const parents = people(kin.parents.get(node.id)), spouses = people(kin.spouses.get(node.id)), children = people(kin.children.get(node.id));
     const siblings = new Set(people(kin.siblings.get(node.id)));
-    (kin.parents.get(node.id) || []).forEach(p => people(kin.children.get(p)).forEach(id => siblings.add(id)));
+    if (!node.pet) (kin.parents.get(node.id) || []).forEach(p => people(kin.children.get(p)).forEach(id => { if (!byId[id].pet) siblings.add(id); }));
 
     // A father or mother already there is shown instead of the empty boxes
-    parents.forEach(id => {
-      const g = G_(byId[id].gender), part = $(g === 'm' ? 'fatherPart' : g === 'f' ? 'motherPart' : 'parentPart');
+    // Of two mothers or two fathers, the second takes the other place. So do the owners of a pet
+    const sexes = parents.map(id => G_(byId[id].gender)), two = !node.pet && parents.length === 2 && sexes[0] && sexes[0] === sexes[1];
+    if (two) setParentsAre('aParentsAre', sexes[0] === 'f' ? 'mothers' : 'fathers');
+    const place = i => $((node.pet || two) ? ['fatherPart', 'motherPart', 'parentPart'][Math.min(i, 2)] : { m: 'fatherPart', f: 'motherPart' }[sexes[i]] || 'parentPart');
+    const gone = id => removing.has(`parent:${id}`), there = g => parents.some((id, i) => !gone(id) && sexes[i] === g);
+    const offerTwo = () => {        // "Two moms" can't be said beside a father who is on the tree
+      const sel = $('aParentsAre'), left = parents.filter(id => !gone(id)).length;
+      sel.disabled = left > 1;
+      sel.querySelector('[value=mothers]').disabled = there('m');
+      sel.querySelector('[value=fathers]').disabled = there('f');
+      document.querySelector('[data-parents=aParentsAre]').hidden = node.pet || left > 1;
+    };
+    parents.forEach((id, i) => {
+      const part = place(i);
       part.hidden = false;
       const rows = part.querySelectorAll('.field-row'), box = card(byId[id]);
       rows.forEach(row => { row.hidden = true; });
@@ -242,15 +255,18 @@ const KnownFields = (() => {
         const left = part.querySelectorAll('.known-person:not(.removing)').length;
         rows.forEach(row => { row.hidden = !gone || left > 0; });
         if (!gone) { part.querySelectorAll('input[type=hidden]').forEach(el => { el.value = ''; }); rows.forEach(row => row.querySelectorAll('input').forEach(el => { el.value = ''; })); TreePick.refresh(); }
+        offerTwo(); showParents('aParentsAre');
       });
       part.insertBefore(box, rows[0] || null);
     });
+    offerTwo(); showParents('aParentsAre');
 
     const addRow = (listId, prefix, id, detail, ...extra) => {
       addDynRow(listId, prefix, `${prefix}Name`, `${prefix}DOB`);
       const row = $(listId).lastElementChild;
       row.dataset.known = '1';
-      fillDynRow(row, { name: plainName(byId[id]), ...detail });
+      fillDynRow(row, { name: plainName(byId[id]), pet: !!byId[id].pet, ...detail });
+      if (byId[id].pet) { row.dataset.pet = '1'; row.querySelector('.dyn-ticks').hidden = true; }
       row.dataset.before = row.querySelector('select').value;
       row.querySelectorAll('.field-group:not(.dyn-more), .btn-remove-rel').forEach(el => { el.hidden = true; });
       const box = card(byId[id], ...extra);
@@ -268,7 +284,7 @@ const KnownFields = (() => {
     spouses.forEach(id => addRow('addSpouseList', 'addSpouse', id, {}, isPrevious(kin, node.id, id) && ['previous marriage', 'પહેલાંનું લગ્ન']));
     children.forEach(id => {
       const other = spouses.find(s => kin.parents.get(id)?.has(s));
-      addRow('addChildList', 'addChild', id, { parent: other && plainName(byId[other]) });
+      addRow('addChildList', 'addChild', id, { parent: other && plainName(byId[other]) }, byId[id].pet && ['pet', 'પાલતુ']);
     });
 
     // Not offered again under parents, spouses, children or brothers and sisters
@@ -277,12 +293,12 @@ const KnownFields = (() => {
     const steps = people(stepSiblingsOf(kin, node.id).keys());
     steps.forEach(id => $('siblingCards').append(card(byId[id], ['step', 'સાવકા'])));
     $('siblingHint').hidden = !siblings.size;
-    $('adoptedHint').hidden = !children.length;
+    $('adoptedHint').hidden = !children.some(id => !byId[id].pet);
     if (!may) L('removeHint', 'If someone is linked by mistake, open their form and remove the link there.', 'કોઈ ભૂલથી જોડાયું હોય તો તેમનું ફોર્મ ખોલીને ત્યાં જોડાણ કાઢો.');
     $('familyHint').hidden = !(parents.length || spouses.length || children.length || siblings.size || steps.length);
   }
 
-  function fill(k) { fillPerson(k.node); fillFamily(k); refreshLivesIn(); }
+  function fill(k) { fillPerson(k.node); fillFamily(k); refreshLivesIn(); showPetForm(); }
 
   return { load, fill, news, value, removed: () => [...removing.values()] };
 })();

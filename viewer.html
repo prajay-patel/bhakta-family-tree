@@ -108,6 +108,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .edge-sibling{stroke:var(--mist);stroke-width:.7;fill:none;stroke-dasharray:2 2;opacity:.5}
 .edge.dimmed{opacity:.06}
 
+/* A pet: the paw print is on the corner of the box (js/pets.js) */
+.paw-badge{pointer-events:none}
+.paw-badge circle{stroke:var(--surface);stroke-width:1.2}
+.pet .node-dot{fill:var(--mist)}
+#legPet svg{flex-shrink:0}
+
 /* The whole tree zoomed out: first names only, then dots (js/treezoom.js) */
 .node-first,.dot-name{font-family:'Inter','Noto Sans Gujarati',sans-serif;font-weight:600;fill:var(--ink);pointer-events:none;display:none}
 .node-dot{display:none;fill:var(--forest);stroke:var(--parchment);stroke-width:4}
@@ -116,7 +122,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 #canvas:is(.zoom-names,.zoom-dots) :is(.node-name,.node-sub,.node-stub-label){display:none}
 #canvas.zoom-names .node-first{display:block}
 #canvas:is(.zoom-names,.zoom-dots) .edge{vector-effect:non-scaling-stroke;marker-end:none}
-#canvas.zoom-dots :is(.node-g rect,.hub-badge){display:none}
+#canvas.zoom-dots :is(.node-g rect,.hub-badge,.paw-badge){display:none}
 #canvas.zoom-dots :is(.node-dot,.dot-name.placed){display:block}
 #canvas.zoom-dots .edge.dots-only{display:inline}
 .dot-name{stroke:var(--parchment);stroke-width:.3em;stroke-linejoin:round;paint-order:stroke}
@@ -825,6 +831,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   <div class="legend">
     <div class="leg-row" data-for="people"><div class="leg-swatch person known" style="background:var(--surface);border:1px solid var(--forest)"></div><span data-en="Confirmed" data-gu="પુષ્ટિ થયેલ">Confirmed</span></div>
     <div class="leg-row" data-for="people"><div class="leg-swatch person" style="background:var(--parchment);border:1px dashed var(--mist)"></div><span data-en="Needs details (only name known)" data-gu="વિગત બાકી (ફક્ત નામ)">Needs details (only name known)</span></div>
+    <div class="leg-row" data-for="people" id="legPet" hidden><svg width="22" height="18" viewBox="-11 -9 22 18" aria-hidden="true"></svg><span data-en="Family pet" data-gu="પાલતુ પ્રાણી">Family pet</span></div>
     <div class="leg-row" data-for="people"><div class="leg-line" style="border-color:var(--ink-soft)"></div><span data-en="Parent–child" data-gu="માતા-પિતા–સંતાન">Parent–child</span></div>
     <div class="leg-row" data-for="tree"><div class="leg-line" style="border-color:var(--gold);border-bottom-style:dashed"></div><span data-en="Spouse" data-gu="જીવનસાથી">Spouse</span></div>
     <div class="leg-row" data-for="tree" id="legPrevious" hidden><svg width="22" height="12" aria-hidden="true"><path class="edge-spouse previous" d="M0,6 H22"/><path class="edge-ended" d="M8,12 l6,-12"/></svg><span data-en="Previous marriage" data-gu="પહેલાંનું લગ્ન">Previous marriage</span></div>
@@ -845,6 +852,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 <script src="js/translit.js"></script>
 <script src="js/updatetimes.js"></script>
 <script src="js/names.js"></script>
+<script src="js/pets.js"></script>
 <script src="js/treedata.js"></script>
 <script src="js/unlock.js"></script>
 <script src="js/kinterms.js"></script>
@@ -936,6 +944,9 @@ const countryGu = v => (v && isGu()) ? Translit.country(v) : (v || '');
 // "Mukesh's father's side" etc. (પક્ષ is masculine, so નો in Gujarati)
 function sideLabel(side, fromId) {
   const who = firstNameOf(nodeMap[fromId]);
+  // Two mothers or two fathers: each side goes by that parent's name
+  const parent = sideMapFor(fromId).named?.[side];
+  if (parent) return T(`${who}'s family through ${firstNameOf(nodeMap[parent])}`, `${who}નો પરિવાર, ${firstNameOf(nodeMap[parent])} તરફ`);
   const en = { paternal: `${who}'s father's side`, maternal: `${who}'s mother's side`, inlaw: `${who}'s in-laws`, own: `${who}'s immediate family` }[side];
   const gu = { paternal: `${who}નો પિતૃ પક્ષ`, maternal: `${who}નો મોસાળ પક્ષ`, inlaw: `${who}નો સાસરી પક્ષ`, own: `${who}નો નજીકનો પરિવાર` }[side];
   return T(en, gu);
@@ -947,7 +958,7 @@ function guTerm(r) {
   const m = g.match(/\(([^)]*[\u0A80-\u0AFF][^)]*)\)/);
   return m ? m[1] : (Translit.hasGu(g) ? g : r.en);
 }
-const REL_GU = { father: 'પિતા', mother: 'માતા', parent: 'માતા/પિતા', son: 'દીકરો', daughter: 'દીકરી', child: 'સંતાન',
+const REL_GU = { pet: 'પાલતુ', owner: 'માલિક', father: 'પિતા', mother: 'માતા', parent: 'માતા/પિતા', son: 'દીકરો', daughter: 'દીકરી', child: 'સંતાન',
                  husband: 'પતિ', wife: 'પત્ની', spouse: 'જીવનસાથી', brother: 'ભાઈ', sister: 'બહેન', sibling: 'ભાઈ/બહેન',
                  'previous husband': 'પહેલાંના પતિ', 'previous wife': 'પહેલાંની પત્ની', 'previous spouse': 'પહેલાંના જીવનસાથી' };
 let transform = d3.zoomIdentity;  // proper d3.ZoomTransform, not a plain object
@@ -1036,7 +1047,7 @@ function computeNodeDegrees() {
     const src = e.source || e.from, tgt = e.target || e.to;
     const type = (e.type || '').replace('child_of', 'parent_of');
     const key = [src, tgt].sort().join('|') + '|' + type;
-    if (counted.has(key)) return;
+    if (counted.has(key) || nodeMap[src]?.pet || nodeMap[tgt]?.pet) return;
     counted.add(key);
     if (nodeDegree[src] !== undefined) nodeDegree[src]++;
     if (nodeDegree[tgt] !== undefined) nodeDegree[tgt]++;
@@ -2166,14 +2177,14 @@ function render() {
 
     const isMatch   = matchIds && matchIds.has(n.id);
     const isContext = matchIds && !relPathIds && !isMatch && !isDimmed && !isFocused;
-    const cls = `node-g ${isStub ? 'stub' : 'confirmed'}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}${isMatch ? ' match' : ''}${isContext ? ' context' : ''}`;
+    const cls = `node-g ${isStub ? 'stub' : 'confirmed'}${n.pet ? ' pet' : ''}${isFocused ? ' focused' : ''}${isDimmed ? ' dimmed' : ''}${isMatch ? ' match' : ''}${isContext ? ' context' : ''}`;
     const g = nodeGroup.append('g').attr('class', cls)
       .attr('data-id', n.id)
       .attr('transform', `translate(${x - NODE_W/2},${y - NODE_H/2})`)
       .attr('role', 'button')
       .attr('tabindex', n.id === tabStop ? 0 : -1)
       .attr('aria-pressed', isFocused)
-      .attr('aria-label', [nameOf(n, '?'), subLabel(n), n.is_stub && T('needs details', 'વિગત બાકી')].filter(Boolean).join(', '))
+      .attr('aria-label', [nameOf(n, '?'), n.pet && petWord(), subLabel(n), n.is_stub && T('needs details', 'વિગત બાકી')].filter(Boolean).join(', '))
       .on('click', ev => { ev.stopPropagation(); onNodeClick(n); });
     if (arrangeMode && layoutArranged) attachDrag(g);
 
@@ -2189,6 +2200,8 @@ function render() {
       .attr('text-anchor','middle').attr('dominant-baseline','central').style('font-size', `${sizeToFit(first, 27, true)}px`).text(first);
     g.append('circle').attr('class', 'node-dot').attr('cx', NODE_W/2).attr('cy', NODE_H/2);
     g.append('text').attr('class', 'dot-name').attr('dominant-baseline','central').text(first);
+
+    if (n.pet) g.append('g').html(pawBadge(5, 3, 10, PET_COLOURS));
 
     // Hub badge — a small gold connection-count badge on well-connected
     // confirmed people (usually elders with many recorded children/
@@ -2348,6 +2361,7 @@ function openPanel(n) {
   pdName.title = isGu() ? enName(n) : guName(n);   // the other script on hover
   document.getElementById('pdBadge').innerHTML =
     `<span class="pd-badge ${isStub ? 'pd-stub' : isDeceased ? 'pd-deceased' : 'pd-living'}">${isStub ? T('Needs details', 'વિગત બાકી') : isDeceased ? T('Deceased', 'સ્વર્ગસ્થ') : T('Living', 'જીવિત')}</span>`
+    + (n.pet ? ` <span class="pd-badge pd-stub">${T('Pet', 'પાલતુ')}</span>` : '')
     + (n.needs_review ? ` <span class="pd-badge pd-stub">${T('Being checked', 'ચકાસણી ચાલુ')}</span>` : '');
   const set = (id,val) => { document.getElementById(id).textContent = val || '—'; };
   const dob = displayBirthInfo(n) || (n.dob_unknown ? 'unknown' : null);
@@ -2406,7 +2420,7 @@ function openPanel(n) {
   // The form looks up what the tree has about them itself (js/knownfields.js)
   const addBtn = document.getElementById('pdAddBtn');
   addBtn.href = formLink(n);
-  addBtn.textContent = n.is_stub
+  addBtn.textContent = n.pet ? T('+ Add / update info for this pet', '+ આ પાલતુની માહિતી ઉમેરો / સુધારો') : n.is_stub
     ? T('+ Fill in details for this person', '+ આ વ્યક્તિની વિગતો ભરો')
     : T('+ Add / update info for this person', '+ આ વ્યક્તિની માહિતી ઉમેરો / સુધારો');
   document.getElementById('panel').classList.remove('hidden');
@@ -2416,7 +2430,7 @@ function openPanel(n) {
 // born (js/placehistory.js), and the village on each parent's side, for people
 // born far from it (js/ancestry.js)
 function renderOrigins(n) {
-  const family = Ancestry(nodeMap, id => kinGraph ? [...(kinGraph.parents.get(id) || [])] : []);
+  const family = Ancestry(nodeMap, id => kinGraph && !kinGraph.pets.has(id) ? [...(kinGraph.parents.get(id) || [])] : []);
   const range = n.dob_unknown && !n.birth_year ? family.birthRange(n.id) : (y => y ? [y, y] : family.birthRange(n.id))(birthYearOf(n));
   const guessed = range && range[0] !== range[1];
   const year = !range ? '' : guessed ? T(`by about ${range[1]}, going by their children`, `સંતાનો પરથી, આશરે ${num(range[1])} સુધીમાં`) : num(range[0]);
@@ -2437,7 +2451,8 @@ function renderOrigins(n) {
   row.hidden = !rows.some(r => r.village !== mine);
   document.getElementById('pdAncestral').innerHTML = rows.map(r => {
     const g = nodeMap[r.parent].gender;
-    const side = g === 'male' ? T('father’s side', 'પિતા તરફ') : g === 'female' ? T('mother’s side', 'માતા તરફ')
+    const alike = rows.length > 1 && rows.every(x => nodeMap[x.parent].gender === g);      // two mothers or two fathers
+    const side = !alike && g === 'male' ? T('father’s side', 'પિતા તરફ') : !alike && g === 'female' ? T('mother’s side', 'માતા તરફ')
       : T(`${firstNameOf(nodeMap[r.parent])}’s side`, `${firstNameOf(nodeMap[r.parent])} તરફ`);
     return `<span>${esc(placeGu(r.village))} (${esc(side)})</span>`;
   }).join('');
@@ -2452,11 +2467,13 @@ function renderPanelFamily(n) {
   const real = ids => [...(ids || [])].filter(id => !isVirtual(id) && nodeMap[id] && id !== n.id);
   const parents  = real(kinGraph.parents.get(n.id));
   const spouses  = real(kinGraph.spouses.get(n.id));
-  const children = real(kinGraph.children.get(n.id));
+  const isPet = id => kinGraph.pets.has(id);
+  const [pets, children] = [true, false].map(want => real(kinGraph.children.get(n.id)).filter(id => isPet(id) === want));
   const sibs = new Set(real(kinGraph.siblings.get(n.id)));
   [...(kinGraph.parents.get(n.id) || [])].forEach(p => real(kinGraph.children.get(p)).forEach(c => sibs.add(c)));
-  const step = real(stepSiblingsOf(kinGraph, n.id).keys());
-  const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...step, ...children];
+  [...sibs].forEach(id => { if (isPet(id) || n.pet) sibs.delete(id); });      // a pet isn't a brother or sister
+  const step = n.pet ? [] : real(stepSiblingsOf(kinGraph, n.id).keys()).filter(id => !isPet(id));
+  const shownHere = [n.id, ...parents, ...spouses, ...sibs, ...step, ...children, ...pets];
   const half = [...sibs].filter(id => areHalfSiblings(kinGraph, n.id, id)), full = [...sibs].filter(id => !half.includes(id));
   const before = spouses.filter(id => isPrevious(kinGraph, n.id, id)), now = spouses.filter(id => !before.includes(id));
   // With more than one husband or wife, whose child each one is
@@ -2475,8 +2492,8 @@ function renderPanelFamily(n) {
   // …and so is who was adopted, and by whom
   const adoptedBy = (child, parent) => (nodeMap[child].adopted_by || []).includes(parent);
   const byBirth = (a, b) => (birthYearOf(nodeMap[a]) || 9999) - (birthYearOf(nodeMap[b]) || 9999);
-  [[T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), now], [T('Previous spouse', 'પહેલાંના જીવનસાથી'), before],
-   [T('Siblings', 'ભાઈ-બહેન'), full], [T('Half-siblings', 'સાવકાં ભાઈ-બહેન'), half], [T('Step-siblings', 'સાવકાં ભાઈ-બહેન (માતા-પિતા જુદાં)'), step], ...childRows].forEach(([label, ids]) => {
+  [[n.pet ? T('Owners', 'માલિક') : T('Parents', 'માતા-પિતા'), parents], [T('Spouse', 'જીવનસાથી'), now], [T('Previous spouse', 'પહેલાંના જીવનસાથી'), before],
+   [T('Siblings', 'ભાઈ-બહેન'), full], [T('Half-siblings', 'સાવકાં ભાઈ-બહેન'), half], [T('Step-siblings', 'સાવકાં ભાઈ-બહેન (માતા-પિતા જુદાં)'), step], ...childRows, [T('Pets', 'પાલતુ'), pets]].forEach(([label, ids]) => {
     if (!ids.length) return;
     const row = document.createElement('div'); row.className = 'pf-row';
     const l = document.createElement('span'); l.className = 'pf-label'; l.textContent = label; row.appendChild(l);
@@ -2524,7 +2541,7 @@ const viewItems = () => [...document.querySelectorAll('#viewMenu [data-view]')];
 function updateViewOptions() {
   const btn = document.getElementById('btnView');
   const pid = viewPersonId();
-  const from = pid && nodeMap[pid];
+  const from = pid && !nodeMap[pid]?.pet && nodeMap[pid];      // a pet has no sides
   const sideMap = from ? sideMapFor(pid) : null;
   const count = side => [...sideMap.values()].filter(s => s.has(side)).length;
   viewItems().forEach(o => {
@@ -2880,7 +2897,7 @@ function updateSearchResults() {
     nm.textContent = nameOf(p);
     const by = displayBirthInfo(p);
     const age = ageOf(p);
-    const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, age !== null && !isDeceasedNode(p) && `${T('age', 'ઉંમર')} ${num(age)}`,
+    const meta = [p.pet && petWord(), by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, age !== null && !isDeceasedNode(p) && `${T('age', 'ઉંમર')} ${num(age)}`,
                   isDeceasedNode(p) ? T('deceased', 'સ્વર્ગસ્થ') : (!p.is_stub && T('alive', 'જીવિત')), placeGu(villageOf(p)),
                   p.current_location || countryGu(homeCountry(p) || p.country_emigrated), relativeTag(p), p.is_stub && T('stub', 'અધૂરી માહિતી')].filter(Boolean).join(' · ');
     const mt = document.createElement('div'); mt.className = 'm'; mt.textContent = meta || '\u00a0';
@@ -2997,7 +3014,7 @@ function attachTypeahead(input, onPick) {
       li.className = 'ta-item'; li.id = `${list.id}-${i}`; li.setAttribute('role', 'option');
       const name = Translit.hasGu(q) ? guName(n) : nameOf(n);
       const by = displayBirthInfo(n);
-      const meta = [by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
+      const meta = [n.pet && petWord(), by && `${T('b.', 'જન્મ')} ${num(String(by).slice(-4))}`, isDeceasedNode(n) && T('deceased', 'સ્વર્ગસ્થ'), placeGu(villageOf(n)),
                     PersonName.other(n) && `“${Translit.hasGu(q) || isGu() ? Translit.toGu(PersonName.other(n)) : Translit.toLatin(PersonName.other(n))}”`,   // first name when the nickname is shown, and the other way round
                     !PersonName.family(n) && relativeTag(n), n.is_stub && T('stub', 'અધૂરી માહિતી')]
         .filter(Boolean).join(' · ');
@@ -3133,8 +3150,8 @@ function renderRelated(r) {
       box.appendChild(el('div', 'rel-head', `<b>${B}</b> is <b>${A}</b>’s ${esc(r.en)}.`));
       if (r.gu) box.appendChild(el('div', 'rel-gu', `In Gujarati: <b>${esc(r.gu)}</b>`));
     }
-    renderCalls(box, el, r, A, B);
-    box.appendChild(el('span', 'rel-kind', r.kind === 'blood' ? T('Related by blood', 'લોહીનો સંબંધ') : T('Related by marriage', 'લગ્નથી સંબંધ')));
+    if (r.kind !== 'pet') renderCalls(box, el, r, A, B);
+    box.appendChild(el('span', 'rel-kind', r.kind === 'pet' ? T('Family pet', 'પાલતુ પ્રાણી') : r.kind === 'blood' ? T('Related by blood', 'લોહીનો સંબંધ') : T('Related by marriage', 'લગ્નથી સંબંધ')));
     if (r.commonAncestors && r.commonAncestors.length && !r.commonAncestors.includes(relSel.a) && !r.commonAncestors.includes(relSel.b))
       box.appendChild(el('p', 'rel-note', `${T(`Common ancestor${r.commonAncestors.length > 1 ? 's' : ''}`, 'સમાન પૂર્વજ')}: ${r.commonAncestors.map(id => esc(relName(id))).join(T(' and ', ' અને '))}`));
   }
@@ -3388,12 +3405,15 @@ function useDrawing() {
 function cardOf(id) {
   const n = nodeMap[id], born = birthYearOf(n), died = (String(n.dod || '').match(/\d{4}/) || [''])[0];
   const years = died ? (born ? `${num(born)}–${num(died)}` : T(`d. ${died}`, `અવસાન ${num(died)}`)) : born ? T(`b. ${born}`, `જન્મ ${num(born)}`) : '';
-  return { full: nameOf(n, '?'), years, stub: !!n.is_stub };
+  return { full: nameOf(n, '?'), years, stub: !!n.is_stub, pet: !!n.pet };
 }
 
 // Names are measured to size the boxes, so do it again once the site's fonts are here
 if (document.fonts) document.fonts.ready.then(() => { if (drawing) buildLayout(); else if (dGraph) render(); });
 
+const petWord = () => T('pet', 'પાલતુ');
+const PET_COLOURS = { fill: 'var(--forest-bg)', on: 'var(--on-primary)' };
+document.querySelector('#legPet svg').innerHTML = pawBadge(0, 0, 8.5, PET_COLOURS);
 const drawingColours = C => ({ ink: C.ink, inkSoft: C.inkSoft, primary: C.primary, onPrimary: C.onPrimary, branches: C.branches, gold: C.spouse, page: C.bg, box: C.box });
 function mixHex(a, b, share) {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -3663,6 +3683,7 @@ function showTree3d() {
   document.getElementById('tree').innerHTML = '<g id="root"></g>';
   wholeTree3d = wholeTree3d || Tree3D(host, {
     nameOf: id => nameOf(nodeMap[id], '?'),
+    isPet: id => !!nodeMap[id].pet,
     picked: id => MultiEdit.picked(id),
     clear: () => ({ ...clearArea(), top: document.getElementById('styleBar').offsetHeight + 12 }),
     onChoose: id => { if (id) onNodeClick(nodeMap[id]); else if (focusNodeId) closePanel(); },
@@ -3716,6 +3737,7 @@ function updateStyleBar() {
   document.querySelectorAll('.legend [data-for]').forEach(el => { 
     el.hidden = el.dataset.for === 'people' ? now === 'family' && mapShown : (el.dataset.for === 'tree') !== (now === 'tree')
       || (el.id === 'legPrevious' && !kinGraph.previous.size);
+    if (el.id === 'legPet') el.hidden ||= !kinGraph.pets.size;
   });
   document.querySelectorAll('.style-seg [data-style]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === now)));
   document.getElementById('canvas').classList.toggle('in-3d', map3dShown() || tree3dShown());
@@ -3948,7 +3970,7 @@ function chartCell(id) {
   const year = v => (String(v || '').match(/\d{4}/) || [''])[0];
   const born = year(n.dob) || year(n.birth_year), died = year(n.dod);
   const years = died ? (born ? `${born}–${died}` : T(`d. ${died}`, `અવસાન ${died}`)) : born;
-  return { name, under: [...rest, num(years)].filter(Boolean).join(' '), stub: !!n.is_stub };
+  return { name, under: [...rest, n.pet && petWord(), num(years)].filter(Boolean).join(' '), stub: !!n.is_stub };
 }
 
 // Brothers and sisters in the order they were arranged, or else oldest first
@@ -4160,6 +4182,7 @@ function buildPictureSVG(opts) {
       L.push(`  <rect width="${NODE_W}" height="${NODE_H}" rx="7" fill="${stub ? C.stubBox : C.box}" stroke="${stub ? C.stubStroke : C.boxStroke}" stroke-width="0.8"${stub ? ' stroke-dasharray="5,3"' : ''}/>`);
       nodeTextLines(n, T('needs details', 'વિગત બાકી')).forEach(l => L.push(
         `  <text class="${l.cls}" x="${NODE_W / 2}" y="${l.y}" text-anchor="middle" dominant-baseline="central" font-size="${l.size * 0.95}">${escSVG(l.text)}</text>`));
+      if (n.pet) L.push(pawBadge(5, 3, 10, { fill: C.primary, on: C.onPrimary }));
       L.push(`</g>`);
     });
     L.push(`</g>`);
@@ -4169,6 +4192,7 @@ function buildPictureSVG(opts) {
       const items = [
         { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.box}" stroke="${C.boxStroke}" stroke-width="0.8"/>`, label: T('Confirmed', 'પુષ્ટિ થયેલ') },
         { w: 22, draw: x => `<rect x="${x}" y="${ky - 6}" width="22" height="12" rx="3" fill="${C.stubBox}" stroke="${C.stubStroke}" stroke-width="0.8" stroke-dasharray="3,2"/>`, label: T('Needs details (only name known)', 'વિગત બાકી (ફક્ત નામ જાણીતું)') },
+        ...((shown ? [...shown.nodes.keys()] : layoutNodes.map(n => n.id)).some(id => nodeMap[id].pet) ? [{ w: 18, draw: x => pawBadge(x + 9, ky, 9, { fill: C.primary, on: C.onPrimary }), label: T('Family pet', 'પાલતુ પ્રાણી') }] : []),
         { w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.line}" stroke-width="1.2"/>`, label: T('Parent–child', 'માતા-પિતા–સંતાન') },
         ...(shown ? [] : [{ w: 22, draw: x => `<line x1="${x}" y1="${ky}" x2="${x + 22}" y2="${ky}" stroke="${C.spouse}" stroke-width="1.2" stroke-dasharray="4,3"/>`, label: T('Spouse', 'જીવનસાથી') }]),
         ...(!shown && layoutEdges.some(e => (e.type || '').includes('spouse') && isPrevious(kinGraph, e.source || e.from, e.target || e.to)) ? [{ w: 22, label: T('Previous marriage', 'પહેલાંનું લગ્ન'),
@@ -4228,6 +4252,7 @@ function buildPlainSVG(opts) {
         const lines = nodeTextLines(n).filter(l => l.text);
         L.push(`<g class="person${n.is_stub ? ' name-only' : ''}"><rect x="${x}" y="${y}" width="${NODE_W}" height="${NODE_H}" rx="7" fill="${C.box}" stroke="${C.boxStroke}"/>`);
         lines.forEach((l, i) => L.push(`<text class="${l.cls === 'node-name' ? 'name' : 'details'}" x="${at.x}" y="${at.y + (lines.length > 1 ? [-8, 10][i] : 0)}" dominant-baseline="central" font-size="${l.size}" font-weight="${l.cls === 'node-name' ? 600 : 400}" fill="${l.cls === 'node-name' ? C.ink : C.inkSoft}">${escSVG(l.text)}</text>`));
+        if (n.pet) L.push(pawBadge(x + 5, y + 3, 10, { fill: C.primary, on: C.onPrimary }));
         L.push('</g>');
       });
       L.push('</g>');

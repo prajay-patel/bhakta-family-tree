@@ -299,6 +299,7 @@
         <p class="sub-hint" id="selfSub3Hint" data-en="Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step." data-gu="તમારા માતા-પિતા, જીવનસાથી અને બાળકો. જે ખ્યાલ હોય તે ઉમેરો.">Your parents, spouse(s) and children. Add what you know — you can add more relatives with full details on the next step.</p>
         <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
 
+        <div data-parents="sParentsAre" data-first="sFather" data-second="sMother"></div>
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
           <div class="field-row">
@@ -341,9 +342,10 @@
         </fieldset>
 
         <fieldset class="rel-fieldset">
-          <legend data-en="Children" data-gu="બાળકો">Children</legend>
+          <legend data-en="Children and pets" data-gu="બાળકો અને પાલતુ">Children and pets</legend>
           <div id="selfChildList"></div>
           <button type="button" class="btn-add-rel" onclick="addSelfChild()">+ <span data-en="Add child" data-gu="ઉમેરો">Add child</span></button>
+          <button type="button" class="btn-add-rel" onclick="addSelfChild(); tickPet('selfChildList')">+ <span data-en="Add pet" data-gu="પાલતુ ઉમેરો">Add pet</span></button>
         </fieldset>
 
         <div class="field-group" style="margin-top:.5rem">
@@ -497,7 +499,7 @@
             <label for="pFirst"><span data-en="First name" data-gu="નામ">First name</span> <span class="req">*</span></label>
             <input type="text" id="pFirst" autocomplete="off"/>
             <span class="field-error" id="pFirstErr"></span>
-            <span class="field-hint" data-en="Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)" data-gu="જૂની પેઢી: કાયદેસર નામમાં ભાઈ/બેન હોય તો રાખો (દા.ત. ઓધવભાઈ, શાંતાબેન)">Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)</span>
+            <span class="field-hint not-for-pets" data-en="Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)" data-gu="જૂની પેઢી: કાયદેસર નામમાં ભાઈ/બેન હોય તો રાખો (દા.ત. ઓધવભાઈ, શાંતાબેન)">Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)</span>
           </div>
           <div class="field-group">
             <label for="pAlias" data-en="Home name or nickname" data-gu="ઘરનું નામ">Home name or nickname</label>
@@ -507,7 +509,7 @@
           </div>
         </div>
         <div class="field-row">
-          <div class="field-group"><label for="pMiddle" data-en="Middle name" data-gu="મધ્ય">Middle name</label><input type="text" id="pMiddle" autocomplete="off"/></div>
+          <div class="field-group not-for-pets"><label for="pMiddle" data-en="Middle name" data-gu="મધ્ય">Middle name</label><input type="text" id="pMiddle" autocomplete="off"/></div>
           <div class="field-group"><label for="pLast" data-en="Last name" data-gu="અટક">Last name</label><input type="text" id="pLast" autocomplete="off"/>
             <button type="button" class="through-name same-village" id="sameLast" onclick="useSameLast()" hidden></button></div>
         </div>
@@ -516,8 +518,10 @@
           <span data-en="Nothing to add about them? The relationship is enough." data-gu="તેમના વિશે કંઈ ઉમેરવું નથી? સંબંધ પૂરતો છે.">Nothing to add about them? The relationship is enough.</span>
           <button type="button" class="btn-secondary btn-sm" onclick="saveAndReturn()" data-en="Save" data-gu="સેવ કરો">Save</button>
         </div>
+        <label class="unknown-check pet-own"><input type="checkbox" id="pPet"/><span data-en="This is a pet" data-gu="આ પાલતુ પ્રાણી છે">This is a pet</span></label>
+        <p class="field-hint" id="pPetHint" hidden data-en="The tree shows a paw print beside the name. Anyone viewing the tree can see it." data-gu="વૃક્ષ પર નામની બાજુમાં પંજાનું ચિહ્ન દેખાય છે. વૃક્ષ જોનાર કોઈ પણ તે જોઈ શકે છે."></p>
         <div class="field-row">
-          <div class="field-group"><label for="pMaiden" data-en="Maiden or birth name" data-gu="જન્મ અટક">Maiden or birth name</label><input type="text" id="pMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/></div>
+          <div class="field-group not-for-pets"><label for="pMaiden" data-en="Maiden or birth name" data-gu="જન્મ અટક">Maiden or birth name</label><input type="text" id="pMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/></div>
           <div class="field-group">
             <label for="pGender" data-en="Gender" data-gu="જાતિ">Gender</label>
             <select id="pGender">
@@ -563,7 +567,7 @@
           </div>
         </fieldset>
 
-        <div class="places-block">
+        <div class="places-block not-for-pets">
             <div class="field-row">
               <div class="field-group">
                 <label for="villageOrigin" data-en="Village of origin" data-gu="ગ્રામ">Village of origin</label>
@@ -633,6 +637,7 @@
         <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
 
         <p class="fam-note" id="famNote" hidden></p>
+        <div data-parents="parentsAre" data-first="father" data-second="mother"></div>
         <fieldset class="rel-fieldset">
           <legend data-en="Father" data-gu="પિતા">Father</legend>
           <div class="field-row">
@@ -675,9 +680,10 @@
         </fieldset>
 
         <fieldset class="rel-fieldset">
-          <legend data-en="Children" data-gu="બાળકો">Children</legend>
+          <legend data-en="Children and pets" data-gu="બાળકો અને પાલતુ">Children and pets</legend>
           <div id="childList"></div>
           <button type="button" class="btn-add-rel" onclick="addChild()">+ <span data-en="Add child" data-gu="ઉમેરો">Add child</span></button>
+          <button type="button" class="btn-add-rel" onclick="addChild(); tickPet('childList')">+ <span data-en="Add pet" data-gu="પાલતુ ઉમેરો">Add pet</span></button>
         </fieldset>
 
         <div class="sub-nav">

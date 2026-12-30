@@ -58,6 +58,8 @@ const Draft = (() => {
       .forEach(([box, part]) => toggleHide(part, document.getElementById(box).checked));
     refreshLivesIn();
     document.querySelectorAll('main .adopted-check input').forEach(showAdoptedHint);
+    ['sParentsAre', 'parentsAre'].forEach(showParents);
+    setPet(document.getElementById('pPet').checked);
     Object.entries(LISTS).forEach(([id, add]) => (d.lists[id] || []).forEach(saved => {
       add();
       const row = document.getElementById(id).lastElementChild;

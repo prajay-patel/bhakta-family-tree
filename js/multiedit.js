@@ -73,6 +73,8 @@ const MultiEdit = (() => {
   // Someone known only as "Asha's mother" needs a name before anything else
   const canChoose = n => n && !n.unnamed && n.first_name;
   function add(ids) {
+    if (ids.length === 1 && nodeMap[ids[0]]?.pet) toast(T('That is a pet. Open its own form to change it', 'આ પાલતુ છે. સુધારવા તેનું પોતાનું ફોર્મ ખોલો'), 4000);
+    ids = ids.filter(id => !nodeMap[id]?.pet);      // a village or a country is asked of people only
     let full = false, unnamed = 0;
     ids.forEach(id => {
       if (chosen.has(id)) return;
