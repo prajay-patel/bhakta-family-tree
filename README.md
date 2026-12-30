@@ -58,7 +58,8 @@ Anyone viewing the tree sees only "previous marriage", and sees an adopted child
 ### Pets
 
 - **Add a pet** — use **+ Add pet** in the list of children, or choose **Pet** as the relationship when adding relatives one by one. On an entry that is already there, tick **This is a pet**
-- A pet is shown below its owners with a paw print, and is never counted as a brother or sister. It isn't on the family map. The paw print is drawn by `js/pets.js`
+- Choose **Dog**, **Cat** or **Other pet**. Each has its own paw print: a dog's has claws, a cat's is round without them
+- A pet is shown below its owners with that print, and is never counted as a brother or sister. It isn't on the family map. The paw print is drawn by `js/pets.js`
 
 ### If you already have a family tree
 

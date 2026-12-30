@@ -235,7 +235,7 @@
         </div>
       </div>
 
-      <label class="unknown-check pet-own"><input type="checkbox" id="aPet" onchange="showPetForm()"/><span data-en="This is a pet" data-gu="આ પાલતુ પ્રાણી છે">This is a pet</span></label>
+      <div class="pet-own"><label class="unknown-check"><input type="checkbox" id="aPet" onchange="showPetForm()"/><span data-en="This is a pet" data-gu="આ પાલતુ પ્રાણી છે">This is a pet</span></label><select id="aPetKind" data-pet-kind hidden></select></div>
       <p class="field-hint" id="aPetHint" hidden data-en="The tree shows a paw print beside the name. Anyone viewing the tree can see it." data-gu="વૃક્ષ પર નામની બાજુમાં પંજાનું ચિહ્ન દેખાય છે. વૃક્ષ જોનાર કોઈ પણ તે જોઈ શકે છે."></p>
 
       <!-- ── Dates & places ── -->
@@ -545,7 +545,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   showPetForm = () => {
     const pet = document.getElementById('aPet').checked;
     document.getElementById('addForm').classList.toggle('is-pet', pet);
-    document.getElementById('aPetHint').hidden = !pet;
+    document.getElementById('aPetHint').hidden = document.getElementById('aPetKind').hidden = !pet;
     document.querySelectorAll('.section-divider[data-who]').forEach(el => L(el, ...heads[pet && el.dataset.who === 'parents' ? 'owners' : el.dataset.who]));
     showParents('aParentsAre');
   };
@@ -653,6 +653,7 @@ async function submitUpdate() {
     nameGu:       NameGuField.get('a') && fresh('aNameGu'),
     gender:       fresh('aGender'),
     pet:          ticked('aPet'),
+    petKind:      isPetForm() && petKind('aPetKind') !== (window.knownPetKind || null) ? petKind('aPetKind') : null,
 
     relationBranch: document.getElementById('mergeRelBranch').value || null,
 
@@ -710,7 +711,7 @@ async function submitUpdate() {
   }
 
   // Nothing to send: everything on the form is on the tree already
-  const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender, data.pet,
+  const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender, data.pet, data.petKind,
                  dob, data.dobUnknown, data.approxAge, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.livedIn, data.currentLocation, dod, data.dodUnknown,
                  ...Object.values({ ...data.father, not: null }), ...Object.values({ ...data.mother, not: null }), data.spouses.length, data.children.length, data.siblings.length, data.removed.length, data.notes];
   if (!about.some(Boolean)) {

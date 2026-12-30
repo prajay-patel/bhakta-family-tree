@@ -597,7 +597,7 @@ function frameDrawing(d) {
 
 /**
  * The drawing as SVG text, moved so that it starts at 0,0. opts:
- *   card(id) → { full, years, stub, pet }: the whole name, for the tooltip. A pet has a paw print (js/pets.js)
+ *   card(id) → { full, years, stub, pet }: the whole name, for the tooltip. `pet` is 'dog', 'cat' or 'pet' (js/pets.js)
  *   C        = colours: { ink, inkSoft, primary, onPrimary, branches: [{ c, on }], gold, page, box }
  *   mix(a, b, share) → that share of a, mixed into b
  *   esc      = makes text safe
@@ -642,7 +642,7 @@ function drawingShapes(d, { card, C, mix, esc, live, nodeAttrs, trace = new Set(
         + (live ? `<title>${esc([full, years].filter(Boolean).join(', '))}</title>` : '')
         + `<rect x="${n(x + 1.5)}" y="${n(top + 1.5)}" width="${n(b.w - 3)}" height="${n(bottom - top - 3)}" rx="${n(Math.min(round, (bottom - top) / 2) - 1)}" style="fill:${chosen ? mix(C.gold, C.box, 45) : 'transparent'};stroke:${chosen ? C.gold : 'none'};stroke-width:2.5"/>`
         + words(r, chosen ? C.ink : b.solid ? onRaw(b.hue) : r.lead ? C.ink : C.inkSoft)
-        + (pet ? pawBadge(n(x - 3), n(r.y + r.h / 2), 9, { fill: C.primary, on: C.onPrimary }) : '') + '</g>');
+        + (pet ? pawBadge(n(x - 4), n(r.y + r.h / 2), 10.5, { fill: C.primary, on: C.onPrimary, kind: pet }) : '') + '</g>');
     });
     if (live) out.push('</g>');
   });

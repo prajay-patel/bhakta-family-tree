@@ -178,7 +178,9 @@ input:placeholder-shown ~ .show-as{display:none}
 .dyn-ticks .field-hint{flex-basis:100%}
 .dyn-ticks .unknown-check{text-transform:none;letter-spacing:0;font-weight:400}
 .dyn-ticks .unknown-check[hidden],.dyn-ticks[hidden]{display:none}
-.pet-own{margin-bottom:.4rem}
+.pet-own{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .9rem;margin-bottom:.4rem}
+select[data-pet-kind]{width:auto;font-size:.88rem;padding-top:.35rem;padding-bottom:.35rem}
+select[data-pet-kind][hidden]{display:none}
 .is-pet .not-for-pets{display:none}
 
 /* "Two moms or two dads?" above the boxes for a father and mother */

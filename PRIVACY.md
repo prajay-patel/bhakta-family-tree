@@ -34,7 +34,7 @@ When you submit the form, the following may be collected:
   wives is each child's other parent
 - Optionally, whether a child was adopted, and by which parent
 - Optionally, that someone has two mothers or two fathers
-- Optionally, family pets: a name, birth year and owners
+- Optionally, family pets: a name, whether it is a dog or a cat, birth year and owners
 - Any notes or stories you choose to add
 
 On the main form, only your own name and the first name of each person you add

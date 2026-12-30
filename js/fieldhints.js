@@ -233,7 +233,7 @@ function appendDynRow(listId, rowId, nameField, dobField) {
       <span class="field-hint" hidden data-en="If they divorced or either married again, anyone viewing the tree sees “previous marriage”. Only family with the passphrase sees why it ended." data-gu="છૂટાછેડા થયા હોય કે બેમાંથી કોઈએ ફરી લગ્ન કર્યાં હોય, તો વૃક્ષ જોનારને ફક્ત “પહેલાંનું લગ્ન” દેખાય છે. કારણ ફક્ત પાસફ્રેઝ ધરાવતા કુટુંબીજનો જોઈ શકે છે."></span></div>` : `
     <div class="field-group dyn-more" hidden><label for="${rowId}-other" data-en="Their other parent" data-gu="બાળકના બીજા માતા/પિતા">Their other parent</label>
       <select id="${rowId}-other"></select></div>
-    <div class="field-group dyn-more dyn-ticks"><label class="unknown-check pet-check"><input type="checkbox" id="${rowId}-pet"/><span data-en="Pet" data-gu="પાલતુ">Pet</span></label>
+    <div class="field-group dyn-more dyn-ticks"><label class="unknown-check pet-check"><input type="checkbox" id="${rowId}-pet"/><span data-en="Pet" data-gu="પાલતુ">Pet</span></label><select data-pet-kind hidden></select>
       ${adoptedBox(`${rowId}-adopted`, 'Adopted', 'દત્તક')}</div>`)
     + '<input type="hidden" class="dyn-pick"/>';
   row.querySelector('button').addEventListener('click', () => { row.remove(); refreshOtherParents(); list.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -248,28 +248,40 @@ function appendDynRow(listId, rowId, nameField, dobField) {
     together.addEventListener('change', () => showTogetherHint(row));
   }
   list.appendChild(row);
+  row.querySelectorAll('[data-pet-kind]').forEach(petKinds);
   row.querySelector('.pet-check input')?.addEventListener('change', () => { showPetRow(row); refreshOtherParents(); });
   refreshOtherParents();
   SiteLang.apply(row);
   // Someone already on the tree can be chosen instead of typed (js/treepick.js)
   const [first, year] = row.querySelectorAll('input');
   TreePick.attach({ first, year, id: row.querySelector('.dyn-pick'), after: row.lastElementChild, without: () => notOffered(listId),
-    onChange: () => { const n = TreePick.person(TreePick.read(row.querySelector('.dyn-pick').value).id); if (n && row.querySelector('.pet-check')) setPetRow(row, !!n.pet); } });
+    onChange: () => { const n = TreePick.person(TreePick.read(row.querySelector('.dyn-pick').value).id); if (n && row.querySelector('.pet-check')) setPetRow(row, !!n.pet, n.pet_kind); } });
   return row;
 }
 
 // ── Pets ──
 // Listed with the children: a pet is linked below its owners in the same way
+// Which paw print the tree shows (js/pets.js): <select data-pet-kind>
+const PET_KINDS = [['', 'Dog, cat or other?', 'કૂતરો, બિલાડી કે બીજું?'], ['dog', 'Dog', 'કૂતરો'], ['cat', 'Cat', 'બિલાડી'], ['other', 'Other pet', 'બીજું પાલતુ']];
+function petKinds(sel) {
+  sel.innerHTML = PET_KINDS.map(([v, en, gu]) => `<option value="${v}" data-en="${en}" data-gu="${gu}">${en}</option>`).join('');
+  sel.setAttribute('aria-label', 'Dog, cat or other?');
+}
+document.querySelectorAll('[data-pet-kind]').forEach(petKinds);
+const petKindOf = sel => ['dog', 'cat'].includes(sel?.value) ? sel.value : null, petKind = id => petKindOf(document.getElementById(id));
+const petName = kind => kind === 'dog' ? SiteLang.t('dog', 'કૂતરો') : kind === 'cat' ? SiteLang.t('cat', 'બિલાડી') : SiteLang.t('pet', 'પાલતુ');
 const isPet = row => !!row.querySelector('.pet-check input')?.checked;
 function showPetRow(row) {
   const pet = isPet(row), adopted = row.querySelector('.adopted-check'), name = row.querySelector('input');
   if (pet) { adopted.querySelector('input').checked = false; showAdoptedHint(adopted.querySelector('input')); }
   adopted.hidden = pet;
+  row.querySelector('[data-pet-kind]').hidden = !pet;
   const [en, gu] = pet ? ['Pet’s name', 'પાલતુનું નામ'] : ['Child’s name', 'બાળકનું નામ'];
   name.dataset.enPh = en; name.dataset.guPh = gu; name.placeholder = SiteLang.t(en, gu);
   L(row.querySelector(`label[for="${name.id}"]`), ...(pet ? ['Pet’s name', 'પાલતુનું નામ'] : ['Full name', 'પૂરું નામ']));
 }
-function setPetRow(row, on) {
+function setPetRow(row, on, kind) {
+  if (kind !== undefined || !on) row.querySelector('[data-pet-kind]').value = kind || '';
   row.querySelector('.pet-check input').checked = !!on;
   showPetRow(row);
   refreshOtherParents();
@@ -313,11 +325,11 @@ function collectDynRows(listId, wanted = () => true) {
   const detail = SPOUSES_OF[listId] ? 'parent' : SIBLING_LISTS.includes(listId) ? 'shares' : 'status';
   return [...document.querySelectorAll(`#${listId} .dyn-row`)].filter(wanted).map(row => {
     const [name, year] = [...row.querySelectorAll('input')].map(el => el.value.trim()), more = row.querySelector('select').value, { id, not } = TreePick.read(row.querySelector('.dyn-pick').value);
-    return { name: name || null, dob: year || null, ...(id ? { id } : {}), ...(not ? { not } : {}), ...(more && !isPet(row) ? { [detail]: more } : {}), ...(isPet(row) ? { pet: true } : {}), ...(isAdopted(row) ? { adopted: true } : {}) };
+    return { name: name || null, dob: year || null, ...(id ? { id } : {}), ...(not ? { not } : {}), ...(more && !isPet(row) ? { [detail]: more } : {}), ...(isPet(row) ? { pet: true, ...(petKindOf(row.querySelector('[data-pet-kind]')) ? { petKind: petKindOf(row.querySelector('[data-pet-kind]')) } : {}) } : {}), ...(isAdopted(row) ? { adopted: true } : {}) };
   }).filter(x => x.name || x.dob);
 }
 
-function fillDynRow(row, { name, dob, id, not, status, shares, parent, adopted, pet }) {
+function fillDynRow(row, { name, dob, id, not, status, shares, parent, adopted, pet, petKind }) {
   const [nameEl, yearEl] = row.querySelectorAll('input'), sel = row.querySelector('select');
   nameEl.value = row.dataset.was = name || '';
   yearEl.value = dob || '';
@@ -325,7 +337,7 @@ function fillDynRow(row, { name, dob, id, not, status, shares, parent, adopted, 
   sel.value = status || shares || parent || '';
   if (sel.selectedIndex < 0) sel.value = '';
   const box = row.querySelector('.adopted-check input');
-  if (box) { box.checked = !!adopted; showAdoptedHint(box); setPetRow(row, pet); }
+  if (box) { box.checked = !!adopted; showAdoptedHint(box); setPetRow(row, pet, petKind || ''); }
   else if (row.querySelector('.field-hint')) showTogetherHint(row);
   row.querySelector('.dyn-pick').value = TreePick.value({ id, not });
   TreePick.refresh();

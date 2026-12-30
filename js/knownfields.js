@@ -117,6 +117,7 @@ const KnownFields = (() => {
 
   function fillPerson(n) {
     if (n.pet) Object.assign($('aPet'), { checked: true, disabled: true }).dataset.known = '1';
+    if (n.pet_kind) $('aPetKind').value = window.knownPetKind = n.pet_kind;
     if (!n.unnamed) {
       set('aFirst', n.first_name);
       set('aLast', n.last_name);
@@ -265,7 +266,7 @@ const KnownFields = (() => {
       addDynRow(listId, prefix, `${prefix}Name`, `${prefix}DOB`);
       const row = $(listId).lastElementChild;
       row.dataset.known = '1';
-      fillDynRow(row, { name: plainName(byId[id]), pet: !!byId[id].pet, ...detail });
+      fillDynRow(row, { name: plainName(byId[id]), pet: !!byId[id].pet, petKind: byId[id].pet_kind, ...detail });
       if (byId[id].pet) { row.dataset.pet = '1'; row.querySelector('.dyn-ticks').hidden = true; }
       row.dataset.before = row.querySelector('select').value;
       row.querySelectorAll('.field-group:not(.dyn-more), .btn-remove-rel').forEach(el => { el.hidden = true; });
