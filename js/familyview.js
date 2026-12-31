@@ -38,6 +38,9 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
  *             Others are put in the order that keeps connecting lines short,
  *             with the oldest first where born(id) = birth year is known
  *   hues    = Map(child of the oldest couple → colour), kept from one drawing to the next
+ *   text    also has mark(a, b) = the words after b's name when b is a's half- or step-brother or sister, or '',
+ *             and step = the words for a step-brother or step-sister
+ *   isHalf(a, b) = whether two people are half-brothers or half-sisters; pets = Set of the pets
  *   stepsOf(id) = someone's step-brothers and step-sisters: ids. They get a box beside the children,
  *             with a link if their own place is in another family
  *   near    = Set of the people to show, if not everyone: it then grows from the
@@ -45,7 +48,7 @@ const newDrawing = () => ({ boxes: [], limbs: [], ties: [], links: [], nodes: ne
  *   paper   = for a download: no links or ties, and the children who are listed in
  *             another family are here too, with everyone below them
  */
-function familyBranches(index, family, { say, text, between, fixed, born, hues = new Map(), near, paper, stepsOf = () => [] }) {
+function familyBranches(index, family, { say, text, between, fixed, born, hues = new Map(), near, paper, stepsOf = () => [], isHalf = () => false, pets = new Set() }) {
   const { unitOf, parents } = index;
   const { top, kept } = nearUnits(index, family, near);
   const seen = new Set(), visitors = new Set();
@@ -81,13 +84,14 @@ function familyBranches(index, family, { say, text, between, fixed, born, hues =
     if (lead && shown.length < all.length) more(say.children(all.length - shown.length), lead);
     // Step-brothers and step-sisters of the children: a partner's children from another marriage
     const steps = new Set(kids.filter(k => parents.get(k).includes(lead)).flatMap(stepsOf).filter(k => unitOf.has(k) && !parents.get(k).includes(lead) && (!near || near.has(k))));
+    const mark = markFrom(kids.filter(k => parents.get(k).includes(lead) && !pets.has(k)), steps, isHalf, text);
     const visiting = [...steps].filter(k => !kids.includes(k) && unitOf.get(k).family !== family && !visitors.has(k) && visitors.add(k));
     const visitor = k => ({ ids: [k], own: () => false, depth: depth + 1, hue: 0, kids: [], keep: false, child: k,
       links: paper ? [] : [{ hue: unitOf.get(k).family.index, go: { family: unitOf.get(k).family.key, person: k }, text: say.from(unitOf.get(k).family) }] });
     [...kids, ...visiting].sort((p, q) => (mates.length > 1 ? place(p) - place(q) : 0)).forEach(k => {
       if (seen.has(unitOf.get(k))) return;
       const kid = visiting.includes(k) ? visitor(k) : grow(unitOf.get(k), depth + 1);
-      kid.step = steps.has(k);
+      kid.mark = mark(k);
       kid.place = mates.length > 1 ? place(k) : 0;
       kid.parent = b;
       b.kids.push(kid);
@@ -111,6 +115,20 @@ function familyBranches(index, family, { say, text, between, fixed, born, hues =
   // The larger the family, the more room its branches need to pass each other
   const loose = 1 + .45 * Math.min(1, Math.max(0, (seen.size - 110) / 140));
   return settle(root, { text, between, ties: paper ? [] : ties, loose });
+}
+
+// Among one person's children, which are a half- or step-brother or sister. It
+// takes some of them to compare with: the most who have the same two parents, or
+// the first of them if there are as many of another marriage. Those have no words.
+// steps = the step-children among them, who are always marked as that.
+function markFrom(children, steps, isHalf, text) {
+  const groups = [];
+  children.forEach(k => {
+    const g = groups.find(g => !isHalf(g[0], k));
+    if (g) g.push(k); else groups.push([k]);
+  });
+  const [most] = groups.sort((a, b) => b.length - a.length);
+  return k => (steps.has(k) ? text.step : most && !most.includes(k) ? text.mark(most[0], k) : '');
 }
 
 // The part of a family that has these people in it: the couple they all come
@@ -143,7 +161,7 @@ function nearUnits(index, family, near) {
  * In the middle the person chosen is named first, unless only their husband or
  * wife's family is above.
  */
-function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort, say, text, isFather, stepsOf = () => new Map() }) {
+function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort, say, text, isFather, stepsOf = () => new Map(), isHalf = () => false }) {
   const real = set => [...(set || [])].filter(x => ids.has(x));
   const isNear = x => !near || near.has(x);
   const parentsOf = x => real(kin.parents.get(x));
@@ -164,8 +182,9 @@ function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort,
     const shown = left > 0 ? kids.filter(isNear) : [];
     if (shown.length < kids.length) b.links.push({ quiet: true, text: say.children(kids.length - shown.length), go: { person: x } });
     const steps = new Set(children.flatMap(k => [...stepsOf(k).keys()]).filter(k => ids.has(k) && !children.includes(k)));
-    shown.forEach(k => { if (!seen.has(k)) b.kids.push(Object.assign(below(k, depth + 1, left - 1), { step: steps.has(k) })); });
-    if (!near && left > 0) sort([...steps]).forEach(k => { if (!seen.has(k)) b.kids.push(beside(k, depth + 1, { step: true })); });
+    const mark = markFrom(sort(children.filter(k => !kin.pets?.has(k))), steps, isHalf, text);
+    shown.forEach(k => { if (!seen.has(k)) b.kids.push(Object.assign(below(k, depth + 1, left - 1), { mark: mark(k) })); });
+    if (!near && left > 0) sort([...steps]).forEach(k => { if (!seen.has(k)) b.kids.push(beside(k, depth + 1, { mark: mark(k) })); });
     return b;
   };
   // Someone beside the direct line: just them, with a link to their children
@@ -210,8 +229,8 @@ function personBranches(ids, kin, id, { up, down, above = [], near, hueOf, sort,
         const mine = theirs.filter(k => half(k) && kin.parents.get(k).has(p)).map(sibling).filter(Boolean);
         // A step-brother or step-sister goes with the parent who married theirs
         const steps = sort([...stepsOf(x)].filter(([k, by]) => by === p && ids.has(k) && isNear(k)).map(([k]) => k)).map(sibling).filter(Boolean);
-        steps.forEach(s => { s.step = true; });
         const sides = [...(ps.length > 1 ? mine : both), ...steps];
+        [...mine, ...both, ...steps].forEach(s => { s.mark = text.mark(x, s.child); });
         const further = left > 1 ? beyond(p, depth + 1, left - 1, path.concat(all)) : [];
         if (parentsOf(p).length && !further.length) b.links.push({ quiet: true, text: say.earlier(), go: { person: p } });
         const mid = Math.ceil(sides.length / 2);
@@ -252,7 +271,7 @@ function settle(root, { text, between, ties = [], loose = 1 }) {
     const base = Math.max(NAME_SIZE[Math.min(b.depth, 4)], b.above ? 13 : 0);
     let y = 7, w = 40;
     b.rows = (b.lines || b.ids).map((id, i) => {
-      const size = i ? base * .87 : base, label = b.lines ? id : (i ? '& ' : '') + text.name(id) + (i ? text.partner(id, b.ids) : b.step ? text.step : ''), h = size * 1.28;
+      const size = i ? base * .87 : base, label = b.lines ? id : (i ? '& ' : '') + text.name(id) + (i ? text.partner(id, b.ids) : b.mark || ''), h = size * 1.28;
       w = Math.max(w, text.width(label, size, !i) + 24);
       const row = { id, label, size, lead: !i, own: !b.lines && b.own(id), top: y, h };
       y += h;

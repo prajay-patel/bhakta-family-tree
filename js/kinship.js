@@ -58,6 +58,7 @@ const isPrevious = (kg, a, b) => (kg.previous.get(a) || new Set()).has(b);
 // parent the other doesn't. While one of those isn't known, they count as full
 // brothers and sisters unless the form said otherwise.
 function areHalfSiblings(kg, a, b) {
+  if (kg.pets.has(a) || kg.pets.has(b)) return false;
   if ((kg.halves.get(a) || new Set()).has(b)) return true;
   const pa = [...(kg.parents.get(a) || [])], pb = [...(kg.parents.get(b) || [])];
   const shared = pa.filter(p => pb.includes(p));
