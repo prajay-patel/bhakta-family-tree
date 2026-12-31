@@ -2,6 +2,14 @@
 
 The major changes to the Bhakta Family Tree website, newest first. Small fixes aren't listed.
 
+## 1.10.080: Pets and more kinds of families
+
+December 28–31, 2026
+
+- **Pets on the tree:** add a dog, cat or other pet below its owners, with its own paw print. If a pet has died, you can add the year.
+- **Two mothers or two fathers** can be recorded, and both are shown as the parents.
+- **Step-brothers and step-sisters** can be added on the forms, and are shown in a person's details, Family view and Person view.
+
 ## 1.9.075: The tree in 3D
 
 December 27, 2026
