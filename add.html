@@ -607,7 +607,7 @@ function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 const isNews = row => {
   const choice = row.querySelector('select').value;
   if (row.hasAttribute('data-removed')) return false;
-  return !row.dataset.known || isAdopted(row) || isPet(row) && !row.dataset.pet || !!choice && choice !== row.dataset.before;
+  return !row.dataset.known || isAdopted(row) || isPet(row) && !row.dataset.pet || petDied(row) || !!choice && choice !== row.dataset.before;
 };
 function collectFamily() {
   const children = collectDynRows('addChildList', isNews), others = children.map(c => c.parent);

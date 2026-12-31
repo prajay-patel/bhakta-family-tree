@@ -268,6 +268,9 @@ const KnownFields = (() => {
       row.dataset.known = '1';
       fillDynRow(row, { name: plainName(byId[id]), pet: !!byId[id].pet, petKind: byId[id].pet_kind, ...detail });
       if (byId[id].pet) { row.dataset.pet = '1'; row.querySelector('.dyn-ticks').hidden = true; }
+      const born = yearOf(byId[id].dob || byId[id].birth_year), died = row.querySelector('.pet-died');
+      if (died && born) died.querySelector('input').min = born;
+      if (died && byId[id].pet && byId[id].dod) died.remove();     // said on the card, and corrected on its own form
       row.dataset.before = row.querySelector('select').value;
       row.querySelectorAll('.field-group:not(.dyn-more), .btn-remove-rel').forEach(el => { el.hidden = true; });
       const box = card(byId[id], ...extra);
