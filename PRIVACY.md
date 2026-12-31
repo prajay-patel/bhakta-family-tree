@@ -30,8 +30,8 @@ When you submit the form, the following may be collected:
 - Names and birth years of parents, brothers and sisters, spouses and children
 - Relationship terms (e.g. Masi, Dada) describing how people are connected
 - Optionally, whether a couple is still together (married, divorced or
-  separated, widowed, or never married), and which of someone's husbands or
-  wives is each child's other parent
+  separated, widowed, or never married), and which of someone's spouses
+  is each child's other parent
 - Optionally, whether a child was adopted, and by which parent
 - Optionally, that someone has two mothers or two fathers
 - Optionally, family pets: a name, whether it is a dog or a cat, birth year, the year it died and owners

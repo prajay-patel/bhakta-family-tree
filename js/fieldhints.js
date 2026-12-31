@@ -228,7 +228,7 @@ function appendDynRow(listId, rowId, nameField, dobField) {
   row.className = 'dyn-row'; row.id = rowId;
   row.innerHTML = `
     <div class="field-group"><label for="${rowId}-name" data-en="Full name" data-gu="પૂરું નામ">Full name</label>
-      <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Husband’s, wife’s or partner’s name' : sibling ? 'Brother’s or sister’s name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : sibling ? 'ભાઈ કે બહેનનું નામ' : 'બાળકનું નામ'}"/></div>
+      <input type="text" id="${rowId}-name" name="${nameField}[]" data-en-ph="${spouse ? 'Spouse’s or partner’s name' : sibling ? 'Brother’s or sister’s name' : 'Child’s name'}" data-gu-ph="${spouse ? 'જીવનસાથીનું નામ' : sibling ? 'ભાઈ કે બહેનનું નામ' : 'બાળકનું નામ'}"/></div>
     <div class="field-group"><label for="${rowId}-year" data-en="Birth year" data-gu="જન્મ વર્ષ">Birth year</label>
       <input type="number" id="${rowId}-year" name="${dobField}[]" min="1800" max="${thisYear}" data-en-ph="YYYY" data-gu-ph="વર્ષ"/></div>
     <button type="button" class="btn-remove-rel" data-en-title="Remove" data-gu-title="કાઢી નાખો">✕</button>`

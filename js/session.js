@@ -211,10 +211,10 @@ function applySelfCopy() {
                      me ? 'તમારું નામ'  : `${n} નું નામ`);
   L('selfSub3Label', me ? 'Your immediate family' : `${nP} immediate family`,
                      me ? 'તમારું તાત્કાલિક કુટુંબ' : `${n} નું તાત્કાલિક કુટુંબ`);
-  L('selfSub3Hint',  me ? 'Add your parents, brothers and sisters, husband or wife, and children. Names are enough for now.'
-                        : `Add ${nP} parents, brothers and sisters, husband or wife, and children, not your own. Names are enough for now.`,
-                     me ? 'તમારા માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો ઉમેરો. હમણાં ફક્ત નામ પૂરતાં છે.'
-                        : `${n} ના માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો ઉમેરો, તમારા નહીં. હમણાં ફક્ત નામ પૂરતાં છે.`);
+  L('selfSub3Hint',  me ? 'Add your parents, brothers and sisters, spouse, and children. Names are enough for now.'
+                        : `Add ${nP} parents, brothers and sisters, spouse, and children, not your own. Names are enough for now.`,
+                     me ? 'તમારા માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો ઉમેરો. હમણાં ફક્ત નામ પૂરતાં છે.'
+                        : `${n} ના માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો ઉમેરો, તમારા નહીં. હમણાં ફક્ત નામ પૂરતાં છે.`);
   L('skipSelfBtn',   me ? 'Skip my details and only add relatives' : `Skip ${nP} details and only add relatives`,
                      me ? 'મારી વિગત છોડો, ફક્ત સ્વજન ઉમેરો' : `${n} ની વિગત છોડો, ફક્ત સ્વજન ઉમેરો`);
   L(document.querySelector('#sShowAlias + span'), me ? 'Show me by this name on the tree' : 'Show them by this name on the tree',
@@ -446,7 +446,7 @@ function namedOnly() {
       add([g === 'm' ? 'baap' : 'maa'], g === 'm' ? ['father', 'પિતા'] : ['mother', 'માતા'], owner[who]);
     }
     (owner.siblings || []).forEach(x => add(SIBLING_KEYS[x.shares || ''] || SIBLING_KEYS[''], ['brother or sister', 'ભાઈ કે બહેન'], full(x)));
-    (owner.spouses  || []).forEach(x => add(['husband', 'wife'], ['husband or wife', 'પતિ કે પત્ની'], full(x)));
+    (owner.spouses  || []).forEach(x => add(['husband', 'wife'], ['spouse', 'જીવનસાથી'], full(x)));
     (owner.children || []).forEach(x => add(x.pet ? ['pet'] : x.adopted ? ['adopted_son', 'adopted_daughter'] : ['beta', 'beti'], x.pet ? ['pet', 'પાલતુ'] : ['son or daughter', 'દીકરો કે દીકરી'], full(x)));
   });
   return found;
@@ -671,8 +671,8 @@ function showSubSection(n) {
     L('personFamLabel', f ? `${possessive(f)} immediate family` : 'Their immediate family',
                         f ? `${f} નું તાત્કાલિક કુટુંબ` : 'તેઓનું કુટુંબ');
     L('personFamHint',
-      `${f ? possessive(f) : 'This person’s'} own parents, brothers and sisters, husband or wife, and children, not ${me ? 'yours' : possessive(ref.firstName)}. Names are enough, and home names are fine too.`,
-      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, પતિ કે પત્ની અને બાળકો. ફક્ત નામ પૂરતાં છે. ઘરનું નામ પણ ચાલે.`);
+      `${f ? possessive(f) : 'This person’s'} own parents, brothers and sisters, spouse, and children, not ${me ? 'yours' : possessive(ref.firstName)}. Names are enough, and home names are fine too.`,
+      `${f || 'આ વ્યક્તિ'} ના પોતાના માતા-પિતા, ભાઈ-બહેન, જીવનસાથી અને બાળકો. ફક્ત નામ પૂરતાં છે. ઘરનું નામ પણ ચાલે.`);
     famNote(f || SiteLang.t('This person', 'આ વ્યક્તિ'), me ? null : ref.firstName);
   }
   if (n === 2) offerLast();
@@ -750,7 +750,7 @@ function famNote(f, a) {
               `${f} આપોઆપ ${a ? `${a} ના` : 'તમારાં'} જ માતા-પિતા સાથે જોડાશે. કંઈ ખૂટતું હોય તો જ માતા-પિતા અહીં ભરો.`],
     child:   [`${a ? `${a} is` : 'You are'} already connected as a parent. Add only the other parent.`, `${a || 'તમે'} માતા કે પિતા તરીકે પહેલેથી જોડાયેલા છો. ફક્ત બીજા માતા કે પિતા ઉમેરો.`],
     parent:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} child. Add only the others.`, `${a || 'તમે'} સંતાન તરીકે પહેલેથી જોડાયેલા છો. ફક્ત બીજાં ઉમેરો.`],
-    spouse:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} husband or wife. Add only a previous marriage.`, `${a || 'તમે'} પતિ કે પત્ની તરીકે પહેલેથી જોડાયેલા છો. ફક્ત પહેલાંનાં લગ્ન ઉમેરો.`],
+    spouse:  [`${a ? `${a} is` : 'You are'} already connected as ${f === 'This person' ? 'their' : possessive(f)} spouse. Add only a previous marriage.`, `${a || 'તમે'} જીવનસાથી તરીકે પહેલેથી જોડાયેલા છો. ફક્ત પહેલાંનાં લગ્ન ઉમેરો.`],
     stepF:   [`Add the mother of ${f === 'This person' ? 'this person' : f} here. She is the wife of ${a ? possessive(a) : 'your'} father.`, `${f} ની માતા અહીં ઉમેરો. તે ${a ? `${a} ના` : 'તમારા'} પિતાની પત્ની છે.`],
     stepM:   [`Add the father of ${f === 'This person' ? 'this person' : f} here. He is the husband of ${a ? possessive(a) : 'your'} mother.`, `${f} ના પિતા અહીં ઉમેરો. તે ${a ? `${a} ની` : 'તમારી'} માતાના પતિ છે.`],
   }[{ bhai: 'parents', bhen: 'parents', beta: 'child', beti: 'child', adopted_son: 'child', adopted_daughter: 'child', baap: 'parent', maa: 'parent', husband: 'spouse', wife: 'spouse',
