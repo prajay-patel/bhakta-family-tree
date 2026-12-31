@@ -471,7 +471,7 @@ function addNamed({ key, owner, among, person }) {
   const only = among.length === 1 ? among[0] : null;
   openPersonForm(null, {
     firstName: person.firstName, middleName: person.middleName || null, lastName: person.lastName || null, maidenName: person.maidenName || null,
-    villageOrigin: person.village || null, dob: person.dob || null, notIds: person.not || null, relationKey: only, pet: only === 'pet', petKind: person.petKind || null, gender: { baap: 'male', maa: 'female' }[only] || null,
+    villageOrigin: person.village || null, dob: person.dob || null, notIds: person.not || null, relationKey: only, pet: only === 'pet', petKind: person.petKind || null, dod: person.dod || null, gender: { baap: 'male', maa: 'female' }[only] || null,
     // Relatives are said by the name on the owner's own entry
     anchorFirstName: key === 'self' ? session.subject.firstName : callName(owner), anchorLastName: key === 'self' ? session.subject.lastName : owner.lastName,
     _anchor: { key, id: null }, _among: only ? null : among,
@@ -1022,7 +1022,7 @@ function buildPersonSummary() {
     const [, en, gu] = TOGETHER.find(([v]) => v && v !== 'married' && v === x.status) || [];
     const more = en ? { widowed: t('until one of them died', gu), divorced: t('divorced or separated', 'છૂટાછેડા કે અલગ'), unmarried: t('never married', 'લગ્ન નહોતાં થયાં') }[x.status]
       : x.shares === 'father' ? t('same father', 'પિતા એક') : x.shares === 'mother' ? t('same mother', 'માતા એક') : /^step_/.test(x.shares) ? t('step-sibling', 'સાવકાં') : x.parent && t(`with ${x.parent}`, `${x.parent} સાથે`);
-    const said = [x.pet && petName(x.petKind), x.adopted && t('adopted', 'દત્તક'), more].filter(Boolean).join(', ');
+    const said = [x.pet && petName(x.petKind), x.dod && t(`died ${x.dod}`, `અવસાન ${x.dod}`), x.adopted && t('adopted', 'દત્તક'), more].filter(Boolean).join(', ');
     return x.name + (said ? ` (${said})` : '');
   }).join(', ');
   const checked = id => document.getElementById(id).checked;

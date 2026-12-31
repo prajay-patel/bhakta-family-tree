@@ -2310,6 +2310,7 @@ function subLabel(n) {
   if (tag && !(dob && tag.includes(num(dob.slice(-4))))) return tag.length > 26 ? tag.slice(0, 25).trimEnd() + '…' : tag;
   if (dob && dod) return `${num(dob.slice(-4))} – ${num(dod.slice(-4))}`;
   if (dob) return `${T('b.', 'જન્મ')} ${num(dob.slice(-4))}`;
+  if (dod && n.pet) return `${T('d.', 'અવસાન')} ${num(dod.slice(-4))}`;
   if (n.dob_unknown) return T('DOB unknown', 'જન્મ તારીખ અજ્ઞાત');
   if (n.village_origin) return placeGu(n.village_origin.split(',')[0]);
   return '';
