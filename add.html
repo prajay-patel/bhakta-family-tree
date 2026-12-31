@@ -386,11 +386,11 @@
       </fieldset>
 
       <!-- ── Spouse & children ── -->
-      <div class="section-divider not-for-pets" data-who="family">Their husband or wife, and children</div>
+      <div class="section-divider not-for-pets" data-who="family">Their spouse and children</div>
       <fieldset class="rel-fieldset not-for-pets">
-        <legend data-en="Husband, wife or partner" data-gu="જીવનસાથી">Husband, wife or partner</legend>
+        <legend data-en="Spouse or partner" data-gu="જીવનસાથી">Spouse or partner</legend>
         <div id="addSpouseList"></div>
-        <button type="button" class="btn-add-rel" onclick="addDynRow('addSpouseList','addSpouse','addSpouseName','addSpouseDOB')">+ <span data-en="Add husband, wife or partner" data-gu="ઉમેરો">Add husband, wife or partner</span></button>
+        <button type="button" class="btn-add-rel" onclick="addDynRow('addSpouseList','addSpouse','addSpouseName','addSpouseDOB')">+ <span data-en="Add spouse or partner" data-gu="ઉમેરો">Add spouse or partner</span></button>
       </fieldset>
       <fieldset class="rel-fieldset not-for-pets">
         <legend data-en="Children and pets" data-gu="બાળકો અને પાલતુ">Children and pets</legend>
@@ -540,7 +540,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const pos = /s$/i.test(who) ? `${who}'` : `${who}'s`;
   const whoGu = (typeof Translit !== 'undefined' && who !== 'them') ? Translit.toGu(who) : who;   // name in Gujarati script for the Gujarati text
   const heads = { name: [`${pos} name`, `${whoGu} નું નામ`], dates: [`${pos} dates & places`, `${whoGu} ની તારીખ અને સ્થળ`],
-                  parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} husband or wife, and children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
+                  parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} spouse and children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
   heads.owners = [`${pos} owners`, `${whoGu} ના માલિક`];
   showPetForm = () => {
     const pet = document.getElementById('aPet').checked;

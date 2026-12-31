@@ -236,7 +236,9 @@ const KnownFields = (() => {
     // A father or mother already there is shown instead of the empty boxes
     // Of two mothers or two fathers, the second takes the other place. So do the owners of a pet
     const sexes = parents.map(id => G_(byId[id].gender)), two = !node.pet && parents.length === 2 && sexes[0] && sexes[0] === sexes[1];
-    if (two) setParentsAre('aParentsAre', sexes[0] === 'f' ? 'mothers' : 'fathers');
+    // One mother on the tree who is married to a woman: the box that is left is for a second mother, not a father
+    const couple = !node.pet && parents.length === 1 && sexes[0] && people(kin.spouses.get(parents[0])).some(id => G_(byId[id].gender) === sexes[0] && !isPrevious(kin, parents[0], id));
+    if (two || couple) setParentsAre('aParentsAre', sexes[0] === 'f' ? 'mothers' : 'fathers');
     const place = i => $((node.pet || two) ? ['fatherPart', 'motherPart', 'parentPart'][Math.min(i, 2)] : { m: 'fatherPart', f: 'motherPart' }[sexes[i]] || 'parentPart');
     const gone = id => removing.has(`parent:${id}`), there = g => parents.some((id, i) => !gone(id) && sexes[i] === g);
     const offerTwo = () => {        // "Two moms" can't be said beside a father who is on the tree

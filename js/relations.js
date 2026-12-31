@@ -71,7 +71,7 @@ if (typeof kinTerm !== 'undefined') RELATION_GROUPS.forEach(g => g.relations.for
 // python/kin_links.py), so the form can show them, and ask for who is in between.
 const STEP_WORDS = {
   father: ['father', 'પિતા'], mother: ['mother', 'માતા'], parents: ['parents', 'માતા-પિતા'], brother: ['brother', 'ભાઈ'], sister: ['sister', 'બહેન'],
-  son: ['son', 'દીકરો'], daughter: ['daughter', 'દીકરી'], husband: ['husband', 'પતિ'], wife: ['wife', 'પત્ની'], spouse: ['husband or wife', 'પતિ કે પત્ની'],
+  son: ['son', 'દીકરો'], daughter: ['daughter', 'દીકરી'], husband: ['husband', 'પતિ'], wife: ['wife', 'પત્ની'], spouse: ['spouse', 'જીવનસાથી'],
   child: ['son or daughter', 'દીકરો કે દીકરી'], sisterOrCousin: ['sister or cousin', 'બહેન કે પિતરાઈ બહેન'], brotherOrCousin: ['brother or cousin', 'ભાઈ કે પિતરાઈ ભાઈ'],
 };
 const RELATION_STEPS = {
