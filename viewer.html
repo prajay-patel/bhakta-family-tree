@@ -3316,7 +3316,7 @@ function makeDrawing(visible) {
 
 function familyDrawing(more) {
   return frameDrawing(familyBranches(families, familyShown(), { say: drawingWords, text: drawingText, fixed: orderChosen, born: id => birthYearOf(nodeMap[id]), ...more,
-    stepsOf: id => [...stepSiblingsOf(kinGraph, id).keys()],
+    stepsOf: id => [...stepSiblingsOf(kinGraph, id).keys()], isHalf: (a, b) => areHalfSiblings(kinGraph, a, b), pets: kinGraph.pets,
     ...(generationsLimited() ? { near: generationsAround(kinGraph, genFromId, currentGenDepth), hues: nearHues() } : { hues: branchHues }) }));
 }
 
@@ -3358,7 +3358,7 @@ function personDrawing(visible) {
   const near = generationsLimited() ? generationsAround(kinGraph, middleId, currentGenDepth) : null;
   return frameDrawing(personBranches(ids, kinGraph, middleId, {
     up: 99, down: 99, near, above: near ? partners : currentFilter === 'inlaw' ? partners.slice(0, 1) : [],
-    stepsOf: id => new Map([...stepSiblingsOf(kinGraph, id)].map(([k, chain]) => [k, chain[1]])),
+    stepsOf: id => new Map([...stepSiblingsOf(kinGraph, id)].map(([k, chain]) => [k, chain[1]])), isHalf: (a, b) => areHalfSiblings(kinGraph, a, b),
     hueOf: id => familyOf(id).index, sort: arrangedOrder, say: drawingWords, text: drawingText,
     isFather: id => (/^m/i.test(nodeMap[id].gender || '') ? 1 : 0),
   }));
@@ -3378,6 +3378,15 @@ const drawingWords = {
 
 const drawingText = {
   get step() { return T(' (step)', ' (સાવકા)'); },
+  // Gujarati has one word for both, so a half-brother or half-sister has the parent they share: "same father"
+  mark: (a, b) => {
+    if (areHalfSiblings(kinGraph, a, b)) {
+      const of = kinGraph.parents.get(b) || new Set(), shared = [...(kinGraph.parents.get(a) || [])].filter(p => of.has(p) && nodeMap[p]);
+      const g = shared.length === 1 ? (nodeMap[shared[0]].gender || '')[0] : '';
+      return T(' (half)', g === 'm' ? ' (પિતા એક)' : g === 'f' ? ' (માતા એક)' : ' (સાવકા)');
+    }
+    return stepSiblingsOf(kinGraph, a).has(b) ? drawingText.step : '';
+  },
   name: id => firstNameOf(nodeMap[id]) || '?',
   // Partners are all shown the same way. Only someone further along a chain of
   // marriages, who isn't the first person's partner, needs to say whose.
