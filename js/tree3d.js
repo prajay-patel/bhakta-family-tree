@@ -11,7 +11,7 @@
  *       lines = [[from, to, married]…], by position in ids. from can be -1 - k,
  *               a place in `joints` for parents who aren't recorded
  *       hues  = a colour for each person; tops = [{ i, size, hue }], the oldest of each family
- *   Tree3D(host, { nameOf, picked, clear, onChoose }) → { show, hide, zoomBy, reset, redraw }
+ *   Tree3D(host, { nameOf, petKind, picked, clear, onChoose }) → { show, hide, zoomBy, reset, redraw }
  */
 const TREE3D_NEAR = 1.7;     // couples closer than this push each other away; parent to child is about 1
 
@@ -159,7 +159,7 @@ function placePeople(index) {
   return { ids, at: Float32Array.from(spots, (v, i) => (v - mid[i % 3]) / reach), lines, hues, tops, byBranch, step: 1.1 / reach };
 }
 
-function Tree3D(host, { nameOf, picked, clear, onChoose }) {
+function Tree3D(host, { nameOf, petKind, picked, clear, onChoose }) {
   const canvas = host.querySelector('canvas'), pen = canvas.getContext('2d'), hint = host.querySelector('.map3d-hint');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const view = { yaw: .5, pitch: -.3, zoom: 1 }, pivot = [0, 0, 0];
@@ -240,6 +240,8 @@ function Tree3D(host, { nameOf, picked, clear, onChoose }) {
       if (!onScreen(i)) continue;
       const on = lit && lit.has(i), p = group(on ? `9 ${tone(i)}` : lit ? '0 f' : `${1 + depth(i)} ${tone(i)}`);
       const r = base * xy[i * 3 + 2] * (on ? 1.5 : 1);
+      const pet = petKind(tree.ids[i]);
+      if (pet && r > 2) { addPaw(p, xy[i * 3], xy[i * 3 + 1], r * 3, pet); continue; }      // a paw print instead of a dot (js/pets.js)
       p.moveTo(xy[i * 3] + r, xy[i * 3 + 1]); p.arc(xy[i * 3], xy[i * 3 + 1], r, 0, 7);
     }
     [...groups.entries()].sort((a, b) => a[0][0] - b[0][0]).forEach(([key, path]) => {

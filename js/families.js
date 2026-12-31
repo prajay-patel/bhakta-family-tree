@@ -32,7 +32,8 @@ function familyIndex(ids, kin, { sort = x => x } = {}) {
     const here = all.filter(inside);
     here.forEach(p => { parents.get(id).push(p); kids.get(p).push(id); });
     // Someone adopted can have their birth parents here too: then only a marriage makes two of them a couple
-    if (here.length <= 2) here.forEach(p => here.forEach(q => { if (p !== q) partners.get(p).add(q); }));
+    // …and sharing a pet doesn't
+    if (here.length <= 2 && !kin.pets?.has(id)) here.forEach(p => here.forEach(q => { if (p !== q) partners.get(p).add(q); }));
     (kin.spouses.get(id) || []).forEach(s => { if (inside(s) && s !== id) partners.get(id).add(s); });
     // Brothers and sisters whose parents aren't shown still belong together
     if (all.length && !here.length) {

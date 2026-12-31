@@ -33,6 +33,8 @@ When you submit the form, the following may be collected:
   separated, widowed, or never married), and which of someone's husbands or
   wives is each child's other parent
 - Optionally, whether a child was adopted, and by which parent
+- Optionally, that someone has two mothers or two fathers
+- Optionally, family pets: a name, whether it is a dog or a cat, birth year and owners
 - Any notes or stories you choose to add
 
 On the main form, only your own name and the first name of each person you add
@@ -89,7 +91,9 @@ The processed family tree is published on this website in two tiers:
   which marriage, and so who are half-brothers and half-sisters, can be seen
   from the links to their parents. An adopted child is shown like any other
   child. If their birth parents are on the tree as well, all of them are shown
-  as parents, without saying who adopted them. On the family map, homes appear by country
+  as parents, without saying who adopted them. Two mothers or two fathers are
+  shown as the parents like any others, with no label. A pet is marked with a
+  paw print, which anyone can see. On the family map, homes appear by country
   only.
 - **Family details — only with the family passphrase.** This part is optional
   and is only on the site if the curator publishes it. Full dates of birth

@@ -193,7 +193,7 @@
         <div class="field-group">
           <label for="aFirst" data-en="First name" data-gu="નામ">First name</label>
           <input type="text" id="aFirst" autocomplete="off"/>
-          <span class="field-hint" data-en="Older generations: keep Bhai/Ben if it&#x27;s part of their legal name (e.g. Odhavbhai, Shantaben)" data-gu="જૂની પેઢી: કાયદેસર નામમાં ભાઈ/બેન હોય તો રાખો (દા.ત. ઓધવભાઈ, શાંતાબેન)">Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)</span>
+          <span class="field-hint not-for-pets" data-en="Older generations: keep Bhai/Ben if it&#x27;s part of their legal name (e.g. Odhavbhai, Shantaben)" data-gu="જૂની પેઢી: કાયદેસર નામમાં ભાઈ/બેન હોય તો રાખો (દા.ત. ઓધવભાઈ, શાંતાબેન)">Older generations: keep Bhai/Ben if it's part of their legal name (e.g. Odhavbhai, Shantaben)</span>
         </div>
         <div class="field-group">
           <label for="aAlias" data-en="Home name or nickname" data-gu="ઘરનું નામ">Home name or nickname</label>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="field-row">
-        <div class="field-group">
+        <div class="field-group not-for-pets">
           <label for="aMiddle" data-en="Middle name" data-gu="મધ્ય નામ">Middle name</label>
           <input type="text" id="aMiddle" autocomplete="off"/>
         </div>
@@ -219,7 +219,7 @@
       </div>
       <div id="aNameGuField"></div>
       <div class="field-row">
-        <div class="field-group">
+        <div class="field-group not-for-pets">
           <label for="aMaiden" data-en="Maiden or birth name" data-gu="જન્મ અટક">Maiden or birth name</label>
           <input type="text" id="aMaiden" placeholder="If different" data-en-ph="If different" data-gu-ph="અલગ હોય તો" autocomplete="off"/>
         </div>
@@ -234,6 +234,9 @@
           </select>
         </div>
       </div>
+
+      <div class="pet-own"><label class="unknown-check"><input type="checkbox" id="aPet" onchange="showPetForm()"/><span data-en="This is a pet" data-gu="આ પાલતુ પ્રાણી છે">This is a pet</span></label><select id="aPetKind" data-pet-kind hidden></select></div>
+      <p class="field-hint" id="aPetHint" hidden data-en="The tree shows a paw print beside the name. Anyone viewing the tree can see it." data-gu="વૃક્ષ પર નામની બાજુમાં પંજાનું ચિહ્ન દેખાય છે. વૃક્ષ જોનાર કોઈ પણ તે જોઈ શકે છે."></p>
 
       <!-- ── Dates & places ── -->
       <div class="section-divider" data-who="dates">Their dates &amp; places</div>
@@ -275,7 +278,7 @@
         </div>
       </fieldset>
 
-      <div class="places-block">
+      <div class="places-block not-for-pets">
         <div class="field-row">
           <div class="field-group">
             <label for="aVillageOrigin" data-en="Village of origin" data-gu="ગ્રામ / મૂળ">Village of origin</label>
@@ -342,6 +345,7 @@
       <div class="section-divider" data-who="parents">Their parents</div>
       <p class="field-hint pick-hint" data-en="Start typing a name. If they are already on the tree, choose them from the list to connect them." data-gu="નામ લખતાં જ વૃક્ષ પર હોય તે લોકો બતાવાશે. તેમને પસંદ કરો, એટલે આપોઆપ જોડાઈ જશે.">Start typing a name. If they are already on the tree, choose them from the list to connect them.</p>
       <p class="field-hint" id="familyHint" style="margin:-.2rem 0 .7rem" hidden><span data-en="People already on the tree are listed here. To add or correct their details, open their own form." data-gu="વૃક્ષ પર પહેલેથી હોય તે લોકો અહીં બતાવ્યા છે. તેમની વિગત ઉમેરવા કે સુધારવા તેમનું પોતાનું ફોર્મ ખોલો."></span> <span id="removeHint" data-en="If someone is linked by mistake, choose Remove beside their name. The curator checks it before anything changes." data-gu="કોઈ ભૂલથી જોડાયું હોય તો તેમના નામની બાજુમાં “કાઢી નાખો” પસંદ કરો. કંઈ બદલાય તે પહેલાં સંચાલક તપાસશે."></span></p>
+      <div data-parents="aParentsAre" data-first="aFather" data-second="aMother"></div>
       <fieldset class="rel-fieldset" id="parentPart" hidden>
         <legend data-en="Parent" data-gu="માતા કે પિતા">Parent</legend>
       </fieldset>
@@ -373,7 +377,7 @@
         <div data-adopted-by="aMotherAdopted"></div>
       </fieldset>
 
-      <fieldset class="rel-fieldset" id="siblingPart">
+      <fieldset class="rel-fieldset not-for-pets" id="siblingPart">
         <legend data-en="Brothers and sisters" data-gu="ભાઈ-બહેન">Brothers and sisters</legend>
         <div id="siblingCards"></div>
         <p class="field-hint" id="siblingHint" style="margin:0 0 .5rem" hidden data-en="To remove one, open their form and remove the parent there." data-gu="કોઈને કાઢવા, તેમનું ફોર્મ ખોલીને ત્યાં માતા કે પિતા કાઢો."></p>
@@ -382,17 +386,18 @@
       </fieldset>
 
       <!-- ── Spouse & children ── -->
-      <div class="section-divider" data-who="family">Their husband or wife, and children</div>
-      <fieldset class="rel-fieldset">
+      <div class="section-divider not-for-pets" data-who="family">Their husband or wife, and children</div>
+      <fieldset class="rel-fieldset not-for-pets">
         <legend data-en="Husband, wife or partner" data-gu="જીવનસાથી">Husband, wife or partner</legend>
         <div id="addSpouseList"></div>
         <button type="button" class="btn-add-rel" onclick="addDynRow('addSpouseList','addSpouse','addSpouseName','addSpouseDOB')">+ <span data-en="Add husband, wife or partner" data-gu="ઉમેરો">Add husband, wife or partner</span></button>
       </fieldset>
-      <fieldset class="rel-fieldset">
-        <legend data-en="Children" data-gu="બાળકો">Children</legend>
+      <fieldset class="rel-fieldset not-for-pets">
+        <legend data-en="Children and pets" data-gu="બાળકો અને પાલતુ">Children and pets</legend>
         <p class="field-hint" id="adoptedHint" style="margin:0 0 .5rem" hidden data-en="Whether someone was adopted isn’t shown here for privacy. It may already be recorded." data-gu="કોઈ દત્તક છે કે નહીં તે ગોપનીયતા માટે અહીં બતાવ્યું નથી. કદાચ પહેલેથી નોંધાયેલું હોય."></p>
         <div id="addChildList"></div>
         <button type="button" class="btn-add-rel" onclick="addDynRow('addChildList','addChild','addChildName','addChildDOB')">+ <span data-en="Add child" data-gu="ઉમેરો">Add child</span></button>
+        <button type="button" class="btn-add-rel" onclick="addDynRow('addChildList','addChild','addChildName','addChildDOB'); tickPet('addChildList')">+ <span data-en="Add pet" data-gu="પાલતુ ઉમેરો">Add pet</span></button>
       </fieldset>
 
       <!-- ── Notes ── -->
@@ -491,6 +496,9 @@ const NODE_VILLAGE = params.get('village') || '';
 const IS_STUB   = params.get('stub')   === '1';
 const UNNAMED   = params.get('unnamed') === '1';   // NODE_SHOW then says who they are to someone
 
+// Set once it is known whose form this is: what a pet has no use for is left out
+let showPetForm = () => {};
+
 // ── Phase helpers ─────────────────────────────────────────────
 function showPhase(id) {
   document.querySelectorAll('.phase').forEach(p => { p.hidden = true; p.classList.remove('active'); });
@@ -533,7 +541,15 @@ window.addEventListener('DOMContentLoaded', async () => {
   const whoGu = (typeof Translit !== 'undefined' && who !== 'them') ? Translit.toGu(who) : who;   // name in Gujarati script for the Gujarati text
   const heads = { name: [`${pos} name`, `${whoGu} નું નામ`], dates: [`${pos} dates & places`, `${whoGu} ની તારીખ અને સ્થળ`],
                   parents: [`${pos} parents`, `${whoGu} ના માતા-પિતા`], family: [`${pos} husband or wife, and children`, `${whoGu} ના જીવનસાથી અને બાળકો`] };
-  document.querySelectorAll('.section-divider[data-who]').forEach(el => L(el, ...heads[el.dataset.who]));
+  heads.owners = [`${pos} owners`, `${whoGu} ના માલિક`];
+  showPetForm = () => {
+    const pet = document.getElementById('aPet').checked;
+    document.getElementById('addForm').classList.toggle('is-pet', pet);
+    document.getElementById('aPetHint').hidden = document.getElementById('aPetKind').hidden = !pet;
+    document.querySelectorAll('.section-divider[data-who]').forEach(el => L(el, ...heads[pet && el.dataset.who === 'parents' ? 'owners' : el.dataset.who]));
+    showParents('aParentsAre');
+  };
+  showPetForm();
   L('aNotesLabel', `Anything else about ${who}: work, stories, memories`, `${whoGu} વિશે બીજું કંઈ: વ્યવસાય, વાતો, યાદો`);
   L('submitterIntro', `Optional. This is your own name and email, not ${pos}, so that we can ask if something is unclear. They aren't added to the tree. An update without a name is checked by hand before it's used.`,
                       `વૈકલ્પિક. તમારું પોતાનું નામ અને ઈ-મેઈલ, ${whoGu} નું નહીં, જેથી જરૂર પડે તો સંપર્ક કરી શકીએ. તે વૃક્ષમાં ઉમેરાતાં નથી. નામ વગરનો સુધારો વાપરતા પહેલાં તપાસવામાં આવે છે.`);
@@ -553,7 +569,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // this on load, so this only matters if that ran before the form existed.
   if (typeof attachAllVillagePickers === 'function') attachAllVillagePickers();
   NameGuField.attach('aNameGuField', 'a', ['aFirst', 'aMiddle', 'aLast']);
-  for (const [who, g] of [['aFather', 'm'], ['aMother', 'f']]) TreePick.attachPart(who, g).without = () => window.notRelatives ? window.notRelatives() : [NODE_ID];
+  for (const [who, g] of [['aFather', 'm'], ['aMother', 'f']]) TreePick.attachPart(who, () => parentSex('aParentsAre', g)).without = () => window.notRelatives ? window.notRelatives() : [NODE_ID];
   if (known) {
     document.getElementById('mergeRelBranch').value = known.node.relation_branch || '';
     KnownFields.fill(known);
@@ -591,7 +607,7 @@ function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 const isNews = row => {
   const choice = row.querySelector('select').value;
   if (row.hasAttribute('data-removed')) return false;
-  return !row.dataset.known || isAdopted(row) || !!choice && choice !== row.dataset.before;
+  return !row.dataset.known || isAdopted(row) || isPet(row) && !row.dataset.pet || !!choice && choice !== row.dataset.before;
 };
 function collectFamily() {
   const children = collectDynRows('addChildList', isNews), others = children.map(c => c.parent);
@@ -636,6 +652,8 @@ async function submitUpdate() {
     gotra:        fresh('aGotra'),
     nameGu:       NameGuField.get('a') && fresh('aNameGu'),
     gender:       fresh('aGender'),
+    pet:          ticked('aPet'),
+    petKind:      isPetForm() && petKind('aPetKind') !== (window.knownPetKind || null) ? petKind('aPetKind') : null,
 
     relationBranch: document.getElementById('mergeRelBranch').value || null,
 
@@ -650,10 +668,12 @@ async function submitUpdate() {
     dod, dodUnknown: ticked('aDodUnknown'),
 
     // Parents
+    parentsAre: (v('aFatherFirst') || v('aMotherFirst')) && !isPetForm() ? parentsAre('aParentsAre') : null,   // 'mothers' or 'fathers': the two below are both one
     father: {
       ...TreePick.read(v('aFatherPick')),   // id: chosen from the tree. not: a new person
       firstName: v('aFatherFirst') || null,
       lastName:  v('aFatherLast')  || null,
+      maidenName: maidenOf('aParentsAre', 'aFather', 'm'),
       dob:       v('aFatherDOB')   || null,
       village:   v('aFatherVillage') || null,
       adopted:   document.getElementById('aFatherAdopted').checked || null,
@@ -662,7 +682,7 @@ async function submitUpdate() {
       ...TreePick.read(v('aMotherPick')),
       firstName:  v('aMotherFirst')  || null,
       lastName:   v('aMotherLast')   || null,
-      maidenName: v('aMotherMaiden') || null,
+      maidenName: maidenOf('aParentsAre', 'aMother', 'f'),
       dob:        v('aMotherDOB')    || null,
       village:    v('aMotherVillage') || null,
       adopted:    document.getElementById('aMotherAdopted').checked || null,
@@ -684,8 +704,14 @@ async function submitUpdate() {
     anchorLastName:  document.getElementById('mergeTargetName').value.split(' ').slice(-1)[0] || '',
   };
 
+  // Boxes that aren't there for a pet can hold something from before it was ticked
+  if (isPetForm()) {
+    Object.assign(data, { middleName: null, maidenName: null, gotra: null, villageOrigin: null, countryEmigrated: null, livedIn: null, currentLocation: null, spouses: [], children: [], siblings: [] });
+    data.father.adopted = data.mother.adopted = null;
+  }
+
   // Nothing to send: everything on the form is on the tree already
-  const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender,
+  const about = [fresh('aFirst'), fresh('aLast'), data.alias, data.showAs, data.middleName, data.maidenName, data.gotra, data.nameGu, data.gender, data.pet, data.petKind,
                  dob, data.dobUnknown, data.approxAge, data.birthPlace, data.villageOrigin, data.countryEmigrated, data.livedIn, data.currentLocation, dod, data.dodUnknown,
                  ...Object.values({ ...data.father, not: null }), ...Object.values({ ...data.mother, not: null }), data.spouses.length, data.children.length, data.siblings.length, data.removed.length, data.notes];
   if (!about.some(Boolean)) {

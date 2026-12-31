@@ -832,9 +832,12 @@ SiteLang.onChange(() => {
 
 (async () => {
   const file = name => fetchFeatures(`data/geo/${name}.json`);
-  const [{ nodes, edges, paths }, countries, districts, lakes, cities] = await Promise.all([
+  const [tree, countries, districts, lakes, cities] = await Promise.all([
     loadTreeData(), file('countries'), file('districts_south_gujarat'), file('lakes'), file('cities')]);
   base.draw({ countries, lakes });
+  // Pets are on the tree, but the map is about where people went
+  const pets = new Set(tree.nodes.filter(n => n.pet).map(n => n.id));
+  const nodes = tree.nodes.filter(n => !n.pet), edges = tree.edges.filter(e => !pets.has(e.source || e.from) && !pets.has(e.target || e.to)), { paths } = tree;
   GEO.countries = countries; GEO.districts = districts; GEO.cities = cities;
   NODES = nodes; EDGES = edges; PATHS = paths;
   PersonName.index(nodes, edges, treeGenerations(nodes.map(n => n.id), familyLinks(edges)));

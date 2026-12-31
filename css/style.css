@@ -43,7 +43,7 @@ a.btn-primary{display:inline-block;text-decoration:none}
 
 /* Fields */
 .field-group{display:flex;flex-direction:column;gap:.25rem;margin-bottom:.9rem}
-.field-group[hidden]{display:none}
+.field-group[hidden],.field-row[hidden]{display:none}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
 .field-row.triple{grid-template-columns:1fr 2fr 1.4fr}
 label{font-size:.76rem;font-weight:500;color:var(--ink-soft);letter-spacing:.025em;text-transform:uppercase}
@@ -172,6 +172,24 @@ input:placeholder-shown ~ .show-as{display:none}
 .unknown-row{margin-bottom:.6rem}
 .unknown-check{min-height:32px;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--ink-soft);cursor:pointer}
 .unknown-check input{width:20px;height:20px;flex-shrink:0;cursor:pointer;accent-color:var(--forest)}
+
+/* Pets (js/fieldhints.js), and what isn't asked about them */
+.dyn-ticks{flex-direction:row;flex-wrap:wrap;gap:.1rem 1.1rem}
+.dyn-ticks .field-hint{flex-basis:100%}
+.dyn-ticks .unknown-check{text-transform:none;letter-spacing:0;font-weight:400}
+.dyn-ticks .unknown-check[hidden],.dyn-ticks[hidden]{display:none}
+.pet-own{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .9rem;margin-bottom:.4rem}
+select[data-pet-kind]{width:auto;font-size:.88rem;padding-top:.35rem;padding-bottom:.35rem}
+select[data-pet-kind][hidden]{display:none}
+.is-pet .not-for-pets{display:none}
+
+/* "Two moms or two dads?" above the boxes for a father and mother */
+.parents-choice{display:flex;justify-content:flex-end;margin:0 0 .3rem}
+.parents-choice[hidden],.parents-choice [hidden]{display:none}
+.parents-choice select{width:auto;font-size:.82rem}
+.parents-link{min-height:32px;background:none;border:none;padding:.2rem .3rem;font:inherit;font-size:.78rem;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.parents-link:hover{color:var(--forest)}
+.is-pet .parents-choice{display:none}
 
 /* A question that doesn't apply (js/fieldhints.js: where someone who has died lives) */
 .not-asked label{opacity:.55}
